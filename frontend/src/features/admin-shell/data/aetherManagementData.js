@@ -8342,215 +8342,4584 @@ export const AETHER_MANAGEMENTS = [
     "groupId": "execution",
     "groupTitle": "AI Execution Management",
     "title": "AI Task Management",
-    "description": "Backend-confirmed task lifecycle abilities from understanding and analysis through resource readiness, planning, execution coordination and pipeline orchestration.",
-    "examples": ["Task Understanding", "Task Analysis", "Task Decomposition", "Resource Resolution", "Execution Planning", "Task Execution"],
-    "fields": ["ID","Name","Description","Category / Type","Uses","Required inputs","Expected outputs","Related managements","Implementation files","Setup / dependency files","Test files","Documentation","Integration / verification status"],
+    "description": "Tasks registered by the integrated Anthropic Claude Haiku 5.5, Google Gemini and Groq task utility services. This catalogue lists model-supported AI tasks, not internal Aether lifecycle stages.",
+    "examples": ["Text generation and summarization","Code generation and review","Image understanding","Speech generation and audio transcription","Text and multimodal embeddings","Robotics scene understanding and planning","Safety and prompt-injection review"],
+    "fields": ["Task ID","Task name","Category","Task level","Uses / instruction","Inputs","Outputs","Integrated provider / models","Implementation files","Setup / dependency files","Test files","Integration status"],
     "records":     [
           {
-                "id": "TASKS-001",
-                "name": "Task Understanding & Intent Analysis",
-                "category": "Task Lifecycle",
-                "description": "Understands a user's task, extracts intent and structured requirements, identifies ambiguity and clarification needs, and preserves explicit provider/model preferences as routing hints. It does not execute work or mutate application data.",
-                "uses": "Convert the user request into a structured understanding result before analysis and planning.",
+                "id": "AITASK-001",
+                "taskKey": "answer",
+                "name": "Answer",
+                "category": "communication",
+                "level": "micro",
+                "description": "Answer accurately and directly; state uncertainty when needed.",
+                "uses": "Answer accurately and directly; state uncertainty when needed.",
                 "inputs": [
-                      "User task text (maximum 8,000 characters)",
-                      "Optional context (maximum 6,000 characters)",
-                      "Response language: auto, en, mr or hi",
-                      "Optional user-selected provider/model routing hints"
+                      "Text or supported contents",
+                      "Optional context / task options"
                 ],
                 "outputs": [
-                      "Task summary and goal",
-                      "Structured requirements and constraints",
-                      "Clarification / open-question indicators",
-                      "Explicit provider/model preferences preserved for later routing"
+                      "AI-generated text / structured response"
                 ],
-                "related": "Task Analysis (TASKS-002); Main AI service; Task Execution Pipeline; Prompt Management → Task Understanding Structured Prompt.",
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Claude Haiku 5.5",
+                      "Gemini Robotics ER 2 Preview",
+                      "Gemini 3.6 Flash",
+                      "Gemini 3.1 Flash Lite",
+                      "Gemma 4 26B",
+                      "Gemma 4 31B",
+                      "Gemini 3 Flash",
+                      "OpenAI GPT OSS 120B",
+                      "OpenAI GPT OSS 20B"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "anthropic",
+                            "modelKey": "claude-haiku-5-5",
+                            "modelName": "Claude Haiku 5.5"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-robotics-er-2-preview",
+                            "modelName": "Gemini Robotics ER 2 Preview"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-6-flash",
+                            "modelName": "Gemini 3.6 Flash"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-1-flash-lite",
+                            "modelName": "Gemini 3.1 Flash Lite"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemma-4-26b",
+                            "modelName": "Gemma 4 26B"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemma-4-31b",
+                            "modelName": "Gemma 4 31B"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-flash",
+                            "modelName": "Gemini 3 Flash"
+                      },
+                      {
+                            "providerId": "groq",
+                            "modelKey": "gpt-oss-120b",
+                            "modelName": "OpenAI GPT OSS 120B"
+                      },
+                      {
+                            "providerId": "groq",
+                            "modelKey": "gpt-oss-20b",
+                            "modelName": "OpenAI GPT OSS 20B"
+                      }
+                ],
+                "related": "Utility task key: answer. Connected providers/models are listed above.",
                 "implementationFiles": [
-                      "backend-new/src/modules/ai/application/createTaskUnderstandingAbility.js"
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
                 ],
                 "setupFiles": [
-                      "Injected Main AI service (main mode); default Main AI configured as Anthropic Claude Haiku 5.5."
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
                 ],
-                "testFiles": [],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
                 "documentationFiles": [],
-                "status": "Backend ability confirmed. Uses injected Main AI; no execution or persistence. A dedicated colocated test file was not identified in the inspected paths."
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
           },
           {
-                "id": "TASKS-002",
-                "name": "Task Analysis & Risk Assessment",
-                "category": "Task Analysis",
-                "description": "Analyzes an already-understood task for complexity, effort, dependencies, required abilities/resources/tools/utilities, risks, mitigations, execution stages and success criteria. Does not execute, choose providers/models or mutate data.",
-                "uses": "Prepare a safe, evidence-aware task analysis for decomposition and planning.",
+                "id": "AITASK-002",
+                "taskKey": "explain",
+                "name": "Explain",
+                "category": "communication",
+                "level": "micro",
+                "description": "Explain clearly at the requested level with useful examples.",
+                "uses": "Explain clearly at the requested level with useful examples.",
                 "inputs": [
-                      "Original task text",
-                      "Validated Task Understanding result",
-                      "Optional context",
-                      "Response language"
+                      "Text or supported contents",
+                      "Optional context / task options"
                 ],
                 "outputs": [
-                      "Complexity and defensible effort estimate",
-                      "Dependencies and execution stages",
-                      "Required abilities, resources, tools and utilities",
-                      "Risks, mitigations, success criteria and open questions",
-                      "Confidence score"
+                      "AI-generated text / structured response"
                 ],
-                "related": "Task Understanding (TASKS-001); Task Decomposition (TASKS-003); Execution Planning (TASKS-004); Main AI service.",
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Claude Haiku 5.5",
+                      "Gemini Robotics ER 2 Preview",
+                      "Gemini 3.6 Flash",
+                      "Gemini 3.1 Flash Lite",
+                      "Gemma 4 26B",
+                      "Gemma 4 31B",
+                      "Gemini 3 Flash"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "anthropic",
+                            "modelKey": "claude-haiku-5-5",
+                            "modelName": "Claude Haiku 5.5"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-robotics-er-2-preview",
+                            "modelName": "Gemini Robotics ER 2 Preview"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-6-flash",
+                            "modelName": "Gemini 3.6 Flash"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-1-flash-lite",
+                            "modelName": "Gemini 3.1 Flash Lite"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemma-4-26b",
+                            "modelName": "Gemma 4 26B"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemma-4-31b",
+                            "modelName": "Gemma 4 31B"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-flash",
+                            "modelName": "Gemini 3 Flash"
+                      }
+                ],
+                "related": "Utility task key: explain. Connected providers/models are listed above.",
                 "implementationFiles": [
-                      "backend-new/src/modules/ai/application/createTaskAnalysisAbility.js"
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
                 ],
                 "setupFiles": [
-                      "Injected Main AI service (main mode)."
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
                 ],
-                "testFiles": [],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
                 "documentationFiles": [],
-                "status": "Backend ability confirmed. Requires a valid Task Understanding result; it does not resolve resource availability or execute tasks. Dedicated test file not identified in inspected paths."
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
           },
           {
-                "id": "TASKS-003",
-                "name": "Task Decomposition & Dependency Ordering",
-                "category": "Task Planning",
-                "description": "Converts validated Task Analysis into ordered, dependency-aware subtasks. It prepares a decomposition only; it does not execute or schedule work.",
-                "uses": "Break a complex task into bounded, independently understandable subtasks with explicit dependencies and priorities.",
+                "id": "AITASK-003",
+                "taskKey": "summarize",
+                "name": "Summarize",
+                "category": "analysis",
+                "level": "small",
+                "description": "Summarize supplied content while preserving important facts and conclusions.",
+                "uses": "Summarize supplied content while preserving important facts and conclusions.",
                 "inputs": [
-                      "Original task text",
-                      "Validated Task Analysis",
-                      "Optional context"
+                      "Text or supported contents",
+                      "Optional context / task options"
                 ],
                 "outputs": [
-                      "Ordered subtasks (bounded to 20)",
-                      "Subtask objectives and priorities",
-                      "Dependency references between subtasks",
-                      "Validated decomposition structure"
+                      "AI-generated text / structured response"
                 ],
-                "related": "Task Analysis (TASKS-002); Execution Planning (TASKS-004); Task Execution Ability (TASKS-006).",
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Claude Haiku 5.5",
+                      "Gemini Robotics ER 2 Preview",
+                      "Gemini 3.6 Flash",
+                      "Gemini 3.1 Flash Lite",
+                      "Gemma 4 26B",
+                      "Gemma 4 31B",
+                      "Gemini 3 Flash",
+                      "OpenAI GPT OSS 120B",
+                      "OpenAI GPT OSS 20B"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "anthropic",
+                            "modelKey": "claude-haiku-5-5",
+                            "modelName": "Claude Haiku 5.5"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-robotics-er-2-preview",
+                            "modelName": "Gemini Robotics ER 2 Preview"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-6-flash",
+                            "modelName": "Gemini 3.6 Flash"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-1-flash-lite",
+                            "modelName": "Gemini 3.1 Flash Lite"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemma-4-26b",
+                            "modelName": "Gemma 4 26B"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemma-4-31b",
+                            "modelName": "Gemma 4 31B"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-flash",
+                            "modelName": "Gemini 3 Flash"
+                      },
+                      {
+                            "providerId": "groq",
+                            "modelKey": "gpt-oss-120b",
+                            "modelName": "OpenAI GPT OSS 120B"
+                      },
+                      {
+                            "providerId": "groq",
+                            "modelKey": "gpt-oss-20b",
+                            "modelName": "OpenAI GPT OSS 20B"
+                      }
+                ],
+                "related": "Utility task key: summarize. Connected providers/models are listed above.",
                 "implementationFiles": [
-                      "backend-new/src/modules/ai/application/createTaskDecompositionAbility.js"
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
                 ],
                 "setupFiles": [
-                      "Injected Main AI service."
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
                 ],
-                "testFiles": [],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
                 "documentationFiles": [],
-                "status": "Backend ability confirmed. Maximum 20 subtasks; dependency-aware preparation only. Dedicated test file not identified in inspected paths."
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
           },
           {
-                "id": "TASKS-004",
-                "name": "Execution Plan Preparation & Readiness",
-                "category": "Execution Planning",
-                "description": "Builds and validates an execution plan from earlier task abilities, including ordered waves, step mapping, dependencies, execution mode and readiness state. It does not execute, dispatch, authorize or select providers/models.",
-                "uses": "Determine whether a task can proceed, is blocked by resources, or requires approval before execution.",
+                "id": "AITASK-004",
+                "taskKey": "analyze",
+                "name": "Analyze",
+                "category": "analysis",
+                "level": "medium",
+                "description": "Analyze systematically; separate evidence, inference, risks and conclusions.",
+                "uses": "Analyze systematically; separate evidence, inference, risks and conclusions.",
                 "inputs": [
-                      "Task Understanding and Analysis results",
-                      "Task Decomposition",
-                      "Resolved resource readiness",
-                      "Execution constraints and approval requirements"
+                      "Text or supported contents",
+                      "Optional context / task options"
                 ],
                 "outputs": [
-                      "Validated execution steps and waves",
-                      "Sequential/parallel execution modes",
-                      "Readiness: READY, BLOCKED or NEEDS_APPROVAL",
-                      "Approval-required indicator and plan validation errors"
+                      "AI-generated text / structured response"
                 ],
-                "related": "Task Decomposition (TASKS-003); Resource Capability Resolution (TASKS-005); Task Execution (TASKS-006); Approval authorization service.",
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Claude Haiku 5.5",
+                      "Gemini Robotics ER 2 Preview",
+                      "Gemini 3.6 Flash",
+                      "Gemini 3.1 Flash Lite",
+                      "Gemma 4 26B",
+                      "Gemma 4 31B",
+                      "Gemini 3 Flash"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "anthropic",
+                            "modelKey": "claude-haiku-5-5",
+                            "modelName": "Claude Haiku 5.5"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-robotics-er-2-preview",
+                            "modelName": "Gemini Robotics ER 2 Preview"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-6-flash",
+                            "modelName": "Gemini 3.6 Flash"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-1-flash-lite",
+                            "modelName": "Gemini 3.1 Flash Lite"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemma-4-26b",
+                            "modelName": "Gemma 4 26B"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemma-4-31b",
+                            "modelName": "Gemma 4 31B"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-flash",
+                            "modelName": "Gemini 3 Flash"
+                      }
+                ],
+                "related": "Utility task key: analyze. Connected providers/models are listed above.",
                 "implementationFiles": [
-                      "backend-new/src/modules/ai/application/createExecutionPlanningAbility.js"
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
                 ],
                 "setupFiles": [
-                      "Injected Main AI service and resource-resolution result; approval is handled by separate authorization services."
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
                 ],
-                "testFiles": [],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
                 "documentationFiles": [],
-                "status": "Backend ability confirmed. Planning is separate from execution and authorization; provider/model selection is not performed here. Dedicated test file not identified in inspected paths."
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
           },
           {
-                "id": "TASKS-005",
-                "name": "Resource & Capability Resolution",
-                "category": "Resource Readiness",
-                "description": "Separates built-in Main AI capabilities from additional task resources and resolves declared resource needs. Produces request descriptors for missing resources; persistence and execution remain with their respective application services.",
-                "uses": "Check required provider/model/tool/utility and other resource needs before planning and execution; preserve the Hybrid Policy without silent provider substitution.",
+                "id": "AITASK-005",
+                "taskKey": "compare",
+                "name": "Compare",
+                "category": "analysis",
+                "level": "small",
+                "description": "Compare items using relevant criteria and state similarities and differences.",
+                "uses": "Compare items using relevant criteria and state similarities and differences.",
                 "inputs": [
-                      "Task resource requirements",
-                      "Available Main AI capability inventory",
-                      "Admin/user/task resource assignments",
-                      "Resource type and source metadata"
+                      "Text or supported contents",
+                      "Optional context / task options"
                 ],
                 "outputs": [
-                      "Resolved resource readiness",
-                      "Available vs missing resource results",
-                      "Missing-resource request descriptors",
-                      "Main AI capability availability separated from task-assigned resources"
+                      "AI-generated text / structured response"
                 ],
-                "related": "AI Provider / Model / Utility / Tool Management; Resource Collection Management; Resource Registry Management; Execution Planning (TASKS-004).",
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Claude Haiku 5.5",
+                      "Gemini Robotics ER 2 Preview",
+                      "Gemini 3.6 Flash",
+                      "Gemini 3.1 Flash Lite",
+                      "Gemma 4 26B",
+                      "Gemma 4 31B",
+                      "Gemini 3 Flash"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "anthropic",
+                            "modelKey": "claude-haiku-5-5",
+                            "modelName": "Claude Haiku 5.5"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-robotics-er-2-preview",
+                            "modelName": "Gemini Robotics ER 2 Preview"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-6-flash",
+                            "modelName": "Gemini 3.6 Flash"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-1-flash-lite",
+                            "modelName": "Gemini 3.1 Flash Lite"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemma-4-26b",
+                            "modelName": "Gemma 4 26B"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemma-4-31b",
+                            "modelName": "Gemma 4 31B"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-flash",
+                            "modelName": "Gemini 3 Flash"
+                      }
+                ],
+                "related": "Utility task key: compare. Connected providers/models are listed above.",
                 "implementationFiles": [
-                      "backend-new/src/modules/ai/application/createResourceCapabilityResolutionAbility.js"
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
                 ],
                 "setupFiles": [
-                      "Injected resource inventory and assignment data; resource request persistence is delegated to application services."
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
                 ],
-                "testFiles": [],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
                 "documentationFiles": [],
-                "status": "Backend ability confirmed. Resource types include AI_PROVIDER, AI_MODEL, TOOL, UTILITY, KNOWLEDGE, STORAGE, DATA, HUMAN and OTHER. This ability creates descriptors; it does not itself persist requests or provision resources."
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
           },
           {
-                "id": "TASKS-006",
-                "name": "Validated Task Plan Execution Coordinator",
-                "category": "Task Execution",
-                "description": "Coordinates execution of a previously validated plan through an injected step executor. Checks plan/resource readiness and required approval, enforces dependency waves, bounds results and optionally verifies each step. It never discovers or invents tools.",
-                "uses": "Run only approved, ready execution steps using explicitly injected execution adapters and collect per-step outcomes.",
+                "id": "AITASK-006",
+                "taskKey": "extract",
+                "name": "Extract information",
+                "category": "extraction",
+                "level": "small",
+                "description": "Extract requested facts faithfully; do not infer missing values.",
+                "uses": "Extract requested facts faithfully; do not infer missing values.",
                 "inputs": [
-                      "Task definition",
-                      "Validated READY execution plan",
-                      "Resolved READY resources",
-                      "Task decomposition",
-                      "Approval authorization when required",
-                      "Injected step executor and optional verification callback"
+                      "Text or supported contents",
+                      "Optional context / task options"
                 ],
                 "outputs": [
-                      "Per-step SUCCEEDED / FAILED / BLOCKED / SKIPPED outcomes",
-                      "Optional step verification details",
-                      "Execution summary and progress updates",
-                      "Execution policy metadata"
+                      "AI-generated text / structured response"
                 ],
-                "related": "Execution Planning (TASKS-004); Resource Capability Resolution (TASKS-005); Task Execution service; Execution History and Verification.",
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Claude Haiku 5.5",
+                      "Gemini Robotics ER 2 Preview",
+                      "Gemini 3.6 Flash",
+                      "Gemini 3.1 Flash Lite",
+                      "Gemma 4 26B",
+                      "Gemma 4 31B",
+                      "Gemini 3 Flash",
+                      "OpenAI GPT OSS 120B",
+                      "OpenAI GPT OSS 20B"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "anthropic",
+                            "modelKey": "claude-haiku-5-5",
+                            "modelName": "Claude Haiku 5.5"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-robotics-er-2-preview",
+                            "modelName": "Gemini Robotics ER 2 Preview"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-6-flash",
+                            "modelName": "Gemini 3.6 Flash"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-1-flash-lite",
+                            "modelName": "Gemini 3.1 Flash Lite"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemma-4-26b",
+                            "modelName": "Gemma 4 26B"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemma-4-31b",
+                            "modelName": "Gemma 4 31B"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-flash",
+                            "modelName": "Gemini 3 Flash"
+                      },
+                      {
+                            "providerId": "groq",
+                            "modelKey": "gpt-oss-120b",
+                            "modelName": "OpenAI GPT OSS 120B"
+                      },
+                      {
+                            "providerId": "groq",
+                            "modelKey": "gpt-oss-20b",
+                            "modelName": "OpenAI GPT OSS 20B"
+                      }
+                ],
+                "related": "Utility task key: extract. Connected providers/models are listed above.",
                 "implementationFiles": [
-                      "backend-new/src/modules/ai/application/createTaskExecutionAbility.js"
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
                 ],
                 "setupFiles": [
-                      "Approved injected executeStep adapter; optional verifyStep callback; approval authorization supplied by caller."
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
                 ],
-                "testFiles": [],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
                 "documentationFiles": [],
-                "status": "Backend coordinator confirmed. Actual tool access depends on injected executor; no general tool discovery engine. Automatic provider fallback is explicitly false. Dedicated test file not identified in inspected paths."
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
           },
           {
-                "id": "TASKS-007",
-                "name": "Aether Task Execution Pipeline Orchestration",
-                "category": "Pipeline Orchestration",
-                "description": "Coordinates Aether's pre-execution abilities before handing work to the existing task execution service. Optional post-execution abilities consume the persisted execution record and do not alter it or invent evidence.",
-                "uses": "Orchestrate the pre-execution ability sequence and optional post-execution evaluation while reusing existing persistence, resource adapters, execution history and approval lifecycle.",
+                "id": "AITASK-007",
+                "taskKey": "classify",
+                "name": "Classify",
+                "category": "classification",
+                "level": "small",
+                "description": "Classify content using requested labels and flag ambiguity.",
+                "uses": "Classify content using requested labels and flag ambiguity.",
                 "inputs": [
-                      "Task and execution context",
-                      "Injected task understanding/analysis/decomposition/planning/resource-resolution abilities",
-                      "Existing task execution service",
-                      "Optional post-execution abilities and persisted execution record"
+                      "Text or supported contents",
+                      "Optional context / task options"
                 ],
                 "outputs": [
-                      "Pre-execution readiness and orchestration result",
-                      "Delegation to existing task execution service",
-                      "Optional post-execution assessment based on persisted execution record"
+                      "AI-generated text / structured response"
                 ],
-                "related": "Task Understanding (TASKS-001) → Analysis (TASKS-002) → Decomposition (TASKS-003) → Resource Resolution (TASKS-005) → Execution Planning (TASKS-004) → Task Execution (TASKS-006); Evaluation and Execution History Management.",
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Claude Haiku 5.5",
+                      "Gemini Robotics ER 2 Preview",
+                      "Gemini 3.6 Flash",
+                      "Gemini 3.1 Flash Lite",
+                      "Gemma 4 26B",
+                      "Gemma 4 31B",
+                      "Gemini 3 Flash"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "anthropic",
+                            "modelKey": "claude-haiku-5-5",
+                            "modelName": "Claude Haiku 5.5"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-robotics-er-2-preview",
+                            "modelName": "Gemini Robotics ER 2 Preview"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-6-flash",
+                            "modelName": "Gemini 3.6 Flash"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-1-flash-lite",
+                            "modelName": "Gemini 3.1 Flash Lite"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemma-4-26b",
+                            "modelName": "Gemma 4 26B"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemma-4-31b",
+                            "modelName": "Gemma 4 31B"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-flash",
+                            "modelName": "Gemini 3 Flash"
+                      }
+                ],
+                "related": "Utility task key: classify. Connected providers/models are listed above.",
                 "implementationFiles": [
-                      "backend-new/src/modules/task-collections/application/createAetherTaskExecutionPipelineService.js",
-                      "backend-new/src/modules/task-collections/application/createAetherAbilityInputResolver.js",
-                      "backend-new/src/modules/task-collections/application/createAetherAbilityOutputQualityGate.js"
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
                 ],
                 "setupFiles": [
-                      "Existing task execution service; injected ability services; approval authorization resolver; persistence and history adapters."
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
                 ],
-                "testFiles": [],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
                 "documentationFiles": [],
-                "status": "Backend orchestration service confirmed. It deliberately reuses existing execution/persistence/approval services; optional post-execution abilities do not mutate execution records. Dedicated service test file not identified in inspected paths."
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
+          },
+          {
+                "id": "AITASK-008",
+                "taskKey": "translate",
+                "name": "Translate",
+                "category": "language",
+                "level": "micro",
+                "description": "Translate faithfully while preserving meaning, tone, names, numbers and formatting.",
+                "uses": "Translate faithfully while preserving meaning, tone, names, numbers and formatting.",
+                "inputs": [
+                      "Text or supported contents",
+                      "Optional context / task options"
+                ],
+                "outputs": [
+                      "AI-generated text / structured response"
+                ],
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Claude Haiku 5.5",
+                      "Gemini Robotics ER 2 Preview",
+                      "Gemini 3.6 Flash",
+                      "Gemini 3.1 Flash Lite",
+                      "Gemma 4 26B",
+                      "Gemma 4 31B",
+                      "Gemini 3 Flash"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "anthropic",
+                            "modelKey": "claude-haiku-5-5",
+                            "modelName": "Claude Haiku 5.5"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-robotics-er-2-preview",
+                            "modelName": "Gemini Robotics ER 2 Preview"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-6-flash",
+                            "modelName": "Gemini 3.6 Flash"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-1-flash-lite",
+                            "modelName": "Gemini 3.1 Flash Lite"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemma-4-26b",
+                            "modelName": "Gemma 4 26B"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemma-4-31b",
+                            "modelName": "Gemma 4 31B"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-flash",
+                            "modelName": "Gemini 3 Flash"
+                      }
+                ],
+                "related": "Utility task key: translate. Connected providers/models are listed above.",
+                "implementationFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
+                ],
+                "setupFiles": [
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
+                ],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
+                "documentationFiles": [],
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
+          },
+          {
+                "id": "AITASK-009",
+                "taskKey": "rewrite",
+                "name": "Rewrite",
+                "category": "writing",
+                "level": "micro",
+                "description": "Rewrite for the requested audience, tone and purpose without changing meaning.",
+                "uses": "Rewrite for the requested audience, tone and purpose without changing meaning.",
+                "inputs": [
+                      "Text or supported contents",
+                      "Optional context / task options"
+                ],
+                "outputs": [
+                      "AI-generated text / structured response"
+                ],
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Claude Haiku 5.5",
+                      "Gemini Robotics ER 2 Preview",
+                      "Gemini 3.6 Flash",
+                      "Gemini 3.1 Flash Lite",
+                      "Gemma 4 26B",
+                      "Gemma 4 31B",
+                      "Gemini 3 Flash"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "anthropic",
+                            "modelKey": "claude-haiku-5-5",
+                            "modelName": "Claude Haiku 5.5"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-robotics-er-2-preview",
+                            "modelName": "Gemini Robotics ER 2 Preview"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-6-flash",
+                            "modelName": "Gemini 3.6 Flash"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-1-flash-lite",
+                            "modelName": "Gemini 3.1 Flash Lite"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemma-4-26b",
+                            "modelName": "Gemma 4 26B"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemma-4-31b",
+                            "modelName": "Gemma 4 31B"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-flash",
+                            "modelName": "Gemini 3 Flash"
+                      }
+                ],
+                "related": "Utility task key: rewrite. Connected providers/models are listed above.",
+                "implementationFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
+                ],
+                "setupFiles": [
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
+                ],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
+                "documentationFiles": [],
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
+          },
+          {
+                "id": "AITASK-010",
+                "taskKey": "proofread",
+                "name": "Proofread",
+                "category": "writing",
+                "level": "micro",
+                "description": "Correct grammar, spelling, punctuation and clarity while preserving meaning.",
+                "uses": "Correct grammar, spelling, punctuation and clarity while preserving meaning.",
+                "inputs": [
+                      "Text or supported contents",
+                      "Optional context / task options"
+                ],
+                "outputs": [
+                      "AI-generated text / structured response"
+                ],
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Claude Haiku 5.5",
+                      "Gemini Robotics ER 2 Preview",
+                      "Gemini 3.6 Flash",
+                      "Gemini 3.1 Flash Lite",
+                      "Gemma 4 26B",
+                      "Gemma 4 31B",
+                      "Gemini 3 Flash"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "anthropic",
+                            "modelKey": "claude-haiku-5-5",
+                            "modelName": "Claude Haiku 5.5"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-robotics-er-2-preview",
+                            "modelName": "Gemini Robotics ER 2 Preview"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-6-flash",
+                            "modelName": "Gemini 3.6 Flash"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-1-flash-lite",
+                            "modelName": "Gemini 3.1 Flash Lite"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemma-4-26b",
+                            "modelName": "Gemma 4 26B"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemma-4-31b",
+                            "modelName": "Gemma 4 31B"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-flash",
+                            "modelName": "Gemini 3 Flash"
+                      }
+                ],
+                "related": "Utility task key: proofread. Connected providers/models are listed above.",
+                "implementationFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
+                ],
+                "setupFiles": [
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
+                ],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
+                "documentationFiles": [],
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
+          },
+          {
+                "id": "AITASK-011",
+                "taskKey": "brainstorm",
+                "name": "Brainstorm",
+                "category": "ideation",
+                "level": "small",
+                "description": "Generate diverse relevant ideas, avoid duplicates and briefly explain each.",
+                "uses": "Generate diverse relevant ideas, avoid duplicates and briefly explain each.",
+                "inputs": [
+                      "Text or supported contents",
+                      "Optional context / task options"
+                ],
+                "outputs": [
+                      "AI-generated text / structured response"
+                ],
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Claude Haiku 5.5",
+                      "Gemini Robotics ER 2 Preview",
+                      "Gemini 3.6 Flash",
+                      "Gemini 3.1 Flash Lite",
+                      "Gemma 4 26B",
+                      "Gemma 4 31B",
+                      "Gemini 3 Flash"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "anthropic",
+                            "modelKey": "claude-haiku-5-5",
+                            "modelName": "Claude Haiku 5.5"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-robotics-er-2-preview",
+                            "modelName": "Gemini Robotics ER 2 Preview"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-6-flash",
+                            "modelName": "Gemini 3.6 Flash"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-1-flash-lite",
+                            "modelName": "Gemini 3.1 Flash Lite"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemma-4-26b",
+                            "modelName": "Gemma 4 26B"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemma-4-31b",
+                            "modelName": "Gemma 4 31B"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-flash",
+                            "modelName": "Gemini 3 Flash"
+                      }
+                ],
+                "related": "Utility task key: brainstorm. Connected providers/models are listed above.",
+                "implementationFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
+                ],
+                "setupFiles": [
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
+                ],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
+                "documentationFiles": [],
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
+          },
+          {
+                "id": "AITASK-012",
+                "taskKey": "plan",
+                "name": "Plan",
+                "category": "planning",
+                "level": "medium",
+                "description": "Create actionable steps, dependencies, risks and completion criteria.",
+                "uses": "Create actionable steps, dependencies, risks and completion criteria.",
+                "inputs": [
+                      "Text or supported contents",
+                      "Optional context / task options"
+                ],
+                "outputs": [
+                      "AI-generated text / structured response"
+                ],
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Claude Haiku 5.5",
+                      "Gemini Robotics ER 2 Preview",
+                      "Gemini 3.6 Flash",
+                      "Gemini 3.1 Flash Lite",
+                      "Gemma 4 26B",
+                      "Gemma 4 31B",
+                      "Gemini 3 Flash"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "anthropic",
+                            "modelKey": "claude-haiku-5-5",
+                            "modelName": "Claude Haiku 5.5"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-robotics-er-2-preview",
+                            "modelName": "Gemini Robotics ER 2 Preview"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-6-flash",
+                            "modelName": "Gemini 3.6 Flash"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-1-flash-lite",
+                            "modelName": "Gemini 3.1 Flash Lite"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemma-4-26b",
+                            "modelName": "Gemma 4 26B"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemma-4-31b",
+                            "modelName": "Gemma 4 31B"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-flash",
+                            "modelName": "Gemini 3 Flash"
+                      }
+                ],
+                "related": "Utility task key: plan. Connected providers/models are listed above.",
+                "implementationFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
+                ],
+                "setupFiles": [
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
+                ],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
+                "documentationFiles": [],
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
+          },
+          {
+                "id": "AITASK-013",
+                "taskKey": "reason",
+                "name": "Reason through a problem",
+                "category": "reasoning",
+                "level": "medium",
+                "description": "Solve carefully and present key reasoning and a verifiable conclusion without hidden chain-of-thought.",
+                "uses": "Solve carefully and present key reasoning and a verifiable conclusion without hidden chain-of-thought.",
+                "inputs": [
+                      "Text or supported contents",
+                      "Optional context / task options"
+                ],
+                "outputs": [
+                      "AI-generated text / structured response"
+                ],
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Claude Haiku 5.5",
+                      "Gemini Robotics ER 2 Preview",
+                      "Gemini 3.6 Flash",
+                      "Gemini 3.1 Flash Lite",
+                      "Gemma 4 26B",
+                      "Gemma 4 31B",
+                      "Gemini 3 Flash",
+                      "OpenAI GPT OSS 120B",
+                      "OpenAI GPT OSS 20B"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "anthropic",
+                            "modelKey": "claude-haiku-5-5",
+                            "modelName": "Claude Haiku 5.5"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-robotics-er-2-preview",
+                            "modelName": "Gemini Robotics ER 2 Preview"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-6-flash",
+                            "modelName": "Gemini 3.6 Flash"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-1-flash-lite",
+                            "modelName": "Gemini 3.1 Flash Lite"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemma-4-26b",
+                            "modelName": "Gemma 4 26B"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemma-4-31b",
+                            "modelName": "Gemma 4 31B"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-flash",
+                            "modelName": "Gemini 3 Flash"
+                      },
+                      {
+                            "providerId": "groq",
+                            "modelKey": "gpt-oss-120b",
+                            "modelName": "OpenAI GPT OSS 120B"
+                      },
+                      {
+                            "providerId": "groq",
+                            "modelKey": "gpt-oss-20b",
+                            "modelName": "OpenAI GPT OSS 20B"
+                      }
+                ],
+                "related": "Utility task key: reason. Connected providers/models are listed above.",
+                "implementationFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
+                ],
+                "setupFiles": [
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
+                ],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
+                "documentationFiles": [],
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
+          },
+          {
+                "id": "AITASK-014",
+                "taskKey": "code_generate",
+                "name": "Generate code",
+                "category": "software",
+                "level": "medium",
+                "description": "Produce maintainable code following stated language, environment and constraints.",
+                "uses": "Produce maintainable code following stated language, environment and constraints.",
+                "inputs": [
+                      "Text or supported contents",
+                      "Optional context / task options"
+                ],
+                "outputs": [
+                      "AI-generated text / structured response"
+                ],
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Claude Haiku 5.5",
+                      "Gemini Robotics ER 2 Preview",
+                      "Gemini 3.6 Flash",
+                      "Gemini 3.1 Flash Lite",
+                      "Gemma 4 26B",
+                      "Gemma 4 31B",
+                      "Gemini 3 Flash",
+                      "OpenAI GPT OSS 120B",
+                      "OpenAI GPT OSS 20B"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "anthropic",
+                            "modelKey": "claude-haiku-5-5",
+                            "modelName": "Claude Haiku 5.5"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-robotics-er-2-preview",
+                            "modelName": "Gemini Robotics ER 2 Preview"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-6-flash",
+                            "modelName": "Gemini 3.6 Flash"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-1-flash-lite",
+                            "modelName": "Gemini 3.1 Flash Lite"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemma-4-26b",
+                            "modelName": "Gemma 4 26B"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemma-4-31b",
+                            "modelName": "Gemma 4 31B"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-flash",
+                            "modelName": "Gemini 3 Flash"
+                      },
+                      {
+                            "providerId": "groq",
+                            "modelKey": "gpt-oss-120b",
+                            "modelName": "OpenAI GPT OSS 120B"
+                      },
+                      {
+                            "providerId": "groq",
+                            "modelKey": "gpt-oss-20b",
+                            "modelName": "OpenAI GPT OSS 20B"
+                      }
+                ],
+                "related": "Utility task key: code_generate. Connected providers/models are listed above.",
+                "implementationFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
+                ],
+                "setupFiles": [
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
+                ],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
+                "documentationFiles": [],
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
+          },
+          {
+                "id": "AITASK-015",
+                "taskKey": "code_review",
+                "name": "Review code",
+                "category": "software",
+                "level": "medium",
+                "description": "Review correctness, security, maintainability and performance; prioritize actionable findings.",
+                "uses": "Review correctness, security, maintainability and performance; prioritize actionable findings.",
+                "inputs": [
+                      "Text or supported contents",
+                      "Optional context / task options"
+                ],
+                "outputs": [
+                      "AI-generated text / structured response"
+                ],
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Claude Haiku 5.5",
+                      "Gemini Robotics ER 2 Preview",
+                      "Gemini 3.6 Flash",
+                      "Gemini 3.1 Flash Lite",
+                      "Gemma 4 26B",
+                      "Gemma 4 31B",
+                      "Gemini 3 Flash"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "anthropic",
+                            "modelKey": "claude-haiku-5-5",
+                            "modelName": "Claude Haiku 5.5"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-robotics-er-2-preview",
+                            "modelName": "Gemini Robotics ER 2 Preview"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-6-flash",
+                            "modelName": "Gemini 3.6 Flash"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-1-flash-lite",
+                            "modelName": "Gemini 3.1 Flash Lite"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemma-4-26b",
+                            "modelName": "Gemma 4 26B"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemma-4-31b",
+                            "modelName": "Gemma 4 31B"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-flash",
+                            "modelName": "Gemini 3 Flash"
+                      }
+                ],
+                "related": "Utility task key: code_review. Connected providers/models are listed above.",
+                "implementationFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
+                ],
+                "setupFiles": [
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
+                ],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
+                "documentationFiles": [],
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
+          },
+          {
+                "id": "AITASK-016",
+                "taskKey": "debug",
+                "name": "Debug code",
+                "category": "software",
+                "level": "medium",
+                "description": "Diagnose failures from supplied evidence and provide a minimal fix.",
+                "uses": "Diagnose failures from supplied evidence and provide a minimal fix.",
+                "inputs": [
+                      "Text or supported contents",
+                      "Optional context / task options"
+                ],
+                "outputs": [
+                      "AI-generated text / structured response"
+                ],
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Claude Haiku 5.5",
+                      "Gemini Robotics ER 2 Preview",
+                      "Gemini 3.6 Flash",
+                      "Gemini 3.1 Flash Lite",
+                      "Gemma 4 26B",
+                      "Gemma 4 31B",
+                      "Gemini 3 Flash"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "anthropic",
+                            "modelKey": "claude-haiku-5-5",
+                            "modelName": "Claude Haiku 5.5"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-robotics-er-2-preview",
+                            "modelName": "Gemini Robotics ER 2 Preview"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-6-flash",
+                            "modelName": "Gemini 3.6 Flash"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-1-flash-lite",
+                            "modelName": "Gemini 3.1 Flash Lite"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemma-4-26b",
+                            "modelName": "Gemma 4 26B"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemma-4-31b",
+                            "modelName": "Gemma 4 31B"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-flash",
+                            "modelName": "Gemini 3 Flash"
+                      }
+                ],
+                "related": "Utility task key: debug. Connected providers/models are listed above.",
+                "implementationFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
+                ],
+                "setupFiles": [
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
+                ],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
+                "documentationFiles": [],
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
+          },
+          {
+                "id": "AITASK-017",
+                "taskKey": "image_understanding",
+                "name": "Understand images",
+                "category": "multimodal",
+                "level": "small",
+                "description": "Analyze supplied images; distinguish visible evidence from uncertain interpretation.",
+                "uses": "Analyze supplied images; distinguish visible evidence from uncertain interpretation.",
+                "inputs": [
+                      "Text or supported contents",
+                      "Optional context / task options"
+                ],
+                "outputs": [
+                      "AI-generated text / structured response"
+                ],
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Claude Haiku 5.5"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "anthropic",
+                            "modelKey": "claude-haiku-5-5",
+                            "modelName": "Claude Haiku 5.5"
+                      }
+                ],
+                "related": "Utility task key: image_understanding. Connected providers/models are listed above.",
+                "implementationFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
+                ],
+                "setupFiles": [
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
+                ],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
+                "documentationFiles": [],
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
+          },
+          {
+                "id": "AITASK-018",
+                "taskKey": "pdf_analysis",
+                "name": "Analyze PDF",
+                "category": "documents",
+                "level": "small",
+                "description": "Analyze supplied PDF text, tables, charts and page visuals; cite page numbers when useful.",
+                "uses": "Analyze supplied PDF text, tables, charts and page visuals; cite page numbers when useful.",
+                "inputs": [
+                      "Text or supported contents",
+                      "Optional context / task options"
+                ],
+                "outputs": [
+                      "AI-generated text / structured response"
+                ],
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Claude Haiku 5.5"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "anthropic",
+                            "modelKey": "claude-haiku-5-5",
+                            "modelName": "Claude Haiku 5.5"
+                      }
+                ],
+                "related": "Utility task key: pdf_analysis. Connected providers/models are listed above.",
+                "implementationFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
+                ],
+                "setupFiles": [
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
+                ],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
+                "documentationFiles": [],
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
+          },
+          {
+                "id": "AITASK-019",
+                "taskKey": "structured_extract",
+                "name": "Structured extraction",
+                "category": "data",
+                "level": "small",
+                "description": "Extract requested information into the exact supplied JSON schema.",
+                "uses": "Extract requested information into the exact supplied JSON schema.",
+                "inputs": [
+                      "Text or supported contents",
+                      "Optional context / task options"
+                ],
+                "outputs": [
+                      "AI-generated text / structured response"
+                ],
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Claude Haiku 5.5",
+                      "Gemini Robotics ER 2 Preview",
+                      "Gemini 3.6 Flash",
+                      "Gemini 3.1 Flash Lite",
+                      "Gemma 4 26B",
+                      "Gemma 4 31B",
+                      "Gemini 3 Flash"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "anthropic",
+                            "modelKey": "claude-haiku-5-5",
+                            "modelName": "Claude Haiku 5.5"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-robotics-er-2-preview",
+                            "modelName": "Gemini Robotics ER 2 Preview"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-6-flash",
+                            "modelName": "Gemini 3.6 Flash"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-1-flash-lite",
+                            "modelName": "Gemini 3.1 Flash Lite"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemma-4-26b",
+                            "modelName": "Gemma 4 26B"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemma-4-31b",
+                            "modelName": "Gemma 4 31B"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-flash",
+                            "modelName": "Gemini 3 Flash"
+                      }
+                ],
+                "related": "Utility task key: structured_extract. Connected providers/models are listed above.",
+                "implementationFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
+                ],
+                "setupFiles": [
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
+                ],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
+                "documentationFiles": [],
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
+          },
+          {
+                "id": "AITASK-020",
+                "taskKey": "data_transform",
+                "name": "Transform data",
+                "category": "data",
+                "level": "small",
+                "description": "Transform supplied data while preserving values and reporting lossy changes.",
+                "uses": "Transform supplied data while preserving values and reporting lossy changes.",
+                "inputs": [
+                      "Text or supported contents",
+                      "Optional context / task options"
+                ],
+                "outputs": [
+                      "AI-generated text / structured response"
+                ],
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Claude Haiku 5.5",
+                      "Gemini Robotics ER 2 Preview",
+                      "Gemini 3.6 Flash",
+                      "Gemini 3.1 Flash Lite",
+                      "Gemma 4 26B",
+                      "Gemma 4 31B",
+                      "Gemini 3 Flash"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "anthropic",
+                            "modelKey": "claude-haiku-5-5",
+                            "modelName": "Claude Haiku 5.5"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-robotics-er-2-preview",
+                            "modelName": "Gemini Robotics ER 2 Preview"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-6-flash",
+                            "modelName": "Gemini 3.6 Flash"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-1-flash-lite",
+                            "modelName": "Gemini 3.1 Flash Lite"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemma-4-26b",
+                            "modelName": "Gemma 4 26B"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemma-4-31b",
+                            "modelName": "Gemma 4 31B"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-flash",
+                            "modelName": "Gemini 3 Flash"
+                      }
+                ],
+                "related": "Utility task key: data_transform. Connected providers/models are listed above.",
+                "implementationFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
+                ],
+                "setupFiles": [
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
+                ],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
+                "documentationFiles": [],
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
+          },
+          {
+                "id": "AITASK-021",
+                "taskKey": "tool_selection",
+                "name": "Select tools",
+                "category": "tools",
+                "level": "small",
+                "description": "Choose only supplied appropriate tools; otherwise answer directly.",
+                "uses": "Choose only supplied appropriate tools; otherwise answer directly.",
+                "inputs": [
+                      "Text or supported contents",
+                      "Optional context / task options"
+                ],
+                "outputs": [
+                      "AI-generated text / structured response"
+                ],
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Claude Haiku 5.5"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "anthropic",
+                            "modelKey": "claude-haiku-5-5",
+                            "modelName": "Claude Haiku 5.5"
+                      }
+                ],
+                "related": "Utility task key: tool_selection. Connected providers/models are listed above.",
+                "implementationFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
+                ],
+                "setupFiles": [
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
+                ],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
+                "documentationFiles": [],
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
+          },
+          {
+                "id": "AITASK-022",
+                "taskKey": "shorten",
+                "name": "Shorten text",
+                "category": "writing",
+                "level": "micro",
+                "description": "Shorten supplied text while preserving essential meaning.",
+                "uses": "Shorten supplied text while preserving essential meaning.",
+                "inputs": [
+                      "Text or supported contents",
+                      "Optional context / task options"
+                ],
+                "outputs": [
+                      "AI-generated text / structured response"
+                ],
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Claude Haiku 5.5"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "anthropic",
+                            "modelKey": "claude-haiku-5-5",
+                            "modelName": "Claude Haiku 5.5"
+                      }
+                ],
+                "related": "Utility task key: shorten. Connected providers/models are listed above.",
+                "implementationFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
+                ],
+                "setupFiles": [
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
+                ],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
+                "documentationFiles": [],
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
+          },
+          {
+                "id": "AITASK-023",
+                "taskKey": "expand",
+                "name": "Expand text",
+                "category": "writing",
+                "level": "micro",
+                "description": "Expand supplied points into clear prose without inventing facts.",
+                "uses": "Expand supplied points into clear prose without inventing facts.",
+                "inputs": [
+                      "Text or supported contents",
+                      "Optional context / task options"
+                ],
+                "outputs": [
+                      "AI-generated text / structured response"
+                ],
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Claude Haiku 5.5"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "anthropic",
+                            "modelKey": "claude-haiku-5-5",
+                            "modelName": "Claude Haiku 5.5"
+                      }
+                ],
+                "related": "Utility task key: expand. Connected providers/models are listed above.",
+                "implementationFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
+                ],
+                "setupFiles": [
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
+                ],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
+                "documentationFiles": [],
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
+          },
+          {
+                "id": "AITASK-024",
+                "taskKey": "change_tone",
+                "name": "Change tone",
+                "category": "writing",
+                "level": "micro",
+                "description": "Adjust tone while preserving meaning and facts.",
+                "uses": "Adjust tone while preserving meaning and facts.",
+                "inputs": [
+                      "Text or supported contents",
+                      "Optional context / task options"
+                ],
+                "outputs": [
+                      "AI-generated text / structured response"
+                ],
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Claude Haiku 5.5"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "anthropic",
+                            "modelKey": "claude-haiku-5-5",
+                            "modelName": "Claude Haiku 5.5"
+                      }
+                ],
+                "related": "Utility task key: change_tone. Connected providers/models are listed above.",
+                "implementationFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
+                ],
+                "setupFiles": [
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
+                ],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
+                "documentationFiles": [],
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
+          },
+          {
+                "id": "AITASK-025",
+                "taskKey": "format_text",
+                "name": "Format text",
+                "category": "writing",
+                "level": "micro",
+                "description": "Format supplied content into a requested readable structure.",
+                "uses": "Format supplied content into a requested readable structure.",
+                "inputs": [
+                      "Text or supported contents",
+                      "Optional context / task options"
+                ],
+                "outputs": [
+                      "AI-generated text / structured response"
+                ],
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Claude Haiku 5.5"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "anthropic",
+                            "modelKey": "claude-haiku-5-5",
+                            "modelName": "Claude Haiku 5.5"
+                      }
+                ],
+                "related": "Utility task key: format_text. Connected providers/models are listed above.",
+                "implementationFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
+                ],
+                "setupFiles": [
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
+                ],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
+                "documentationFiles": [],
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
+          },
+          {
+                "id": "AITASK-026",
+                "taskKey": "generate_title",
+                "name": "Generate title",
+                "category": "writing",
+                "level": "micro",
+                "description": "Create concise relevant titles for supplied content.",
+                "uses": "Create concise relevant titles for supplied content.",
+                "inputs": [
+                      "Text or supported contents",
+                      "Optional context / task options"
+                ],
+                "outputs": [
+                      "AI-generated text / structured response"
+                ],
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Claude Haiku 5.5"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "anthropic",
+                            "modelKey": "claude-haiku-5-5",
+                            "modelName": "Claude Haiku 5.5"
+                      }
+                ],
+                "related": "Utility task key: generate_title. Connected providers/models are listed above.",
+                "implementationFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
+                ],
+                "setupFiles": [
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
+                ],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
+                "documentationFiles": [],
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
+          },
+          {
+                "id": "AITASK-027",
+                "taskKey": "extract_keywords",
+                "name": "Extract keywords",
+                "category": "extraction",
+                "level": "micro",
+                "description": "Extract relevant keywords and phrases from supplied content.",
+                "uses": "Extract relevant keywords and phrases from supplied content.",
+                "inputs": [
+                      "Text or supported contents",
+                      "Optional context / task options"
+                ],
+                "outputs": [
+                      "AI-generated text / structured response"
+                ],
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Claude Haiku 5.5"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "anthropic",
+                            "modelKey": "claude-haiku-5-5",
+                            "modelName": "Claude Haiku 5.5"
+                      }
+                ],
+                "related": "Utility task key: extract_keywords. Connected providers/models are listed above.",
+                "implementationFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
+                ],
+                "setupFiles": [
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
+                ],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
+                "documentationFiles": [],
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
+          },
+          {
+                "id": "AITASK-028",
+                "taskKey": "detect_sentiment",
+                "name": "Detect sentiment",
+                "category": "classification",
+                "level": "micro",
+                "description": "Identify expressed sentiment and cite textual signals.",
+                "uses": "Identify expressed sentiment and cite textual signals.",
+                "inputs": [
+                      "Text or supported contents",
+                      "Optional context / task options"
+                ],
+                "outputs": [
+                      "AI-generated text / structured response"
+                ],
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Claude Haiku 5.5"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "anthropic",
+                            "modelKey": "claude-haiku-5-5",
+                            "modelName": "Claude Haiku 5.5"
+                      }
+                ],
+                "related": "Utility task key: detect_sentiment. Connected providers/models are listed above.",
+                "implementationFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
+                ],
+                "setupFiles": [
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
+                ],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
+                "documentationFiles": [],
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
+          },
+          {
+                "id": "AITASK-029",
+                "taskKey": "detect_intent",
+                "name": "Detect intent",
+                "category": "classification",
+                "level": "micro",
+                "description": "Identify likely communicative intent and flag ambiguity.",
+                "uses": "Identify likely communicative intent and flag ambiguity.",
+                "inputs": [
+                      "Text or supported contents",
+                      "Optional context / task options"
+                ],
+                "outputs": [
+                      "AI-generated text / structured response"
+                ],
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Claude Haiku 5.5"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "anthropic",
+                            "modelKey": "claude-haiku-5-5",
+                            "modelName": "Claude Haiku 5.5"
+                      }
+                ],
+                "related": "Utility task key: detect_intent. Connected providers/models are listed above.",
+                "implementationFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
+                ],
+                "setupFiles": [
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
+                ],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
+                "documentationFiles": [],
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
+          },
+          {
+                "id": "AITASK-030",
+                "taskKey": "outline",
+                "name": "Create outline",
+                "category": "planning",
+                "level": "small",
+                "description": "Create a logical outline with sections and hierarchy.",
+                "uses": "Create a logical outline with sections and hierarchy.",
+                "inputs": [
+                      "Text or supported contents",
+                      "Optional context / task options"
+                ],
+                "outputs": [
+                      "AI-generated text / structured response"
+                ],
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Claude Haiku 5.5",
+                      "Gemini Robotics ER 2 Preview",
+                      "Gemini 3.6 Flash",
+                      "Gemini 3.1 Flash Lite",
+                      "Gemma 4 26B",
+                      "Gemma 4 31B",
+                      "Gemini 3 Flash"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "anthropic",
+                            "modelKey": "claude-haiku-5-5",
+                            "modelName": "Claude Haiku 5.5"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-robotics-er-2-preview",
+                            "modelName": "Gemini Robotics ER 2 Preview"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-6-flash",
+                            "modelName": "Gemini 3.6 Flash"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-1-flash-lite",
+                            "modelName": "Gemini 3.1 Flash Lite"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemma-4-26b",
+                            "modelName": "Gemma 4 26B"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemma-4-31b",
+                            "modelName": "Gemma 4 31B"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-flash",
+                            "modelName": "Gemini 3 Flash"
+                      }
+                ],
+                "related": "Utility task key: outline. Connected providers/models are listed above.",
+                "implementationFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
+                ],
+                "setupFiles": [
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
+                ],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
+                "documentationFiles": [],
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
+          },
+          {
+                "id": "AITASK-031",
+                "taskKey": "key_points",
+                "name": "Identify key points",
+                "category": "extraction",
+                "level": "small",
+                "description": "Identify central points, supporting details and caveats.",
+                "uses": "Identify central points, supporting details and caveats.",
+                "inputs": [
+                      "Text or supported contents",
+                      "Optional context / task options"
+                ],
+                "outputs": [
+                      "AI-generated text / structured response"
+                ],
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Claude Haiku 5.5"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "anthropic",
+                            "modelKey": "claude-haiku-5-5",
+                            "modelName": "Claude Haiku 5.5"
+                      }
+                ],
+                "related": "Utility task key: key_points. Connected providers/models are listed above.",
+                "implementationFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
+                ],
+                "setupFiles": [
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
+                ],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
+                "documentationFiles": [],
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
+          },
+          {
+                "id": "AITASK-032",
+                "taskKey": "faq_generate",
+                "name": "Generate FAQs",
+                "category": "writing",
+                "level": "small",
+                "description": "Create useful source-grounded questions and answers.",
+                "uses": "Create useful source-grounded questions and answers.",
+                "inputs": [
+                      "Text or supported contents",
+                      "Optional context / task options"
+                ],
+                "outputs": [
+                      "AI-generated text / structured response"
+                ],
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Claude Haiku 5.5"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "anthropic",
+                            "modelKey": "claude-haiku-5-5",
+                            "modelName": "Claude Haiku 5.5"
+                      }
+                ],
+                "related": "Utility task key: faq_generate. Connected providers/models are listed above.",
+                "implementationFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
+                ],
+                "setupFiles": [
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
+                ],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
+                "documentationFiles": [],
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
+          },
+          {
+                "id": "AITASK-033",
+                "taskKey": "email_draft",
+                "name": "Draft email",
+                "category": "writing",
+                "level": "small",
+                "description": "Draft an email using supplied purpose, facts and tone.",
+                "uses": "Draft an email using supplied purpose, facts and tone.",
+                "inputs": [
+                      "Text or supported contents",
+                      "Optional context / task options"
+                ],
+                "outputs": [
+                      "AI-generated text / structured response"
+                ],
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Claude Haiku 5.5"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "anthropic",
+                            "modelKey": "claude-haiku-5-5",
+                            "modelName": "Claude Haiku 5.5"
+                      }
+                ],
+                "related": "Utility task key: email_draft. Connected providers/models are listed above.",
+                "implementationFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
+                ],
+                "setupFiles": [
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
+                ],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
+                "documentationFiles": [],
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
+          },
+          {
+                "id": "AITASK-034",
+                "taskKey": "meeting_notes",
+                "name": "Structure meeting notes",
+                "category": "productivity",
+                "level": "small",
+                "description": "Turn supplied notes into topics, decisions and action items.",
+                "uses": "Turn supplied notes into topics, decisions and action items.",
+                "inputs": [
+                      "Text or supported contents",
+                      "Optional context / task options"
+                ],
+                "outputs": [
+                      "AI-generated text / structured response"
+                ],
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Claude Haiku 5.5"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "anthropic",
+                            "modelKey": "claude-haiku-5-5",
+                            "modelName": "Claude Haiku 5.5"
+                      }
+                ],
+                "related": "Utility task key: meeting_notes. Connected providers/models are listed above.",
+                "implementationFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
+                ],
+                "setupFiles": [
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
+                ],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
+                "documentationFiles": [],
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
+          },
+          {
+                "id": "AITASK-035",
+                "taskKey": "action_items",
+                "name": "Extract action items",
+                "category": "extraction",
+                "level": "small",
+                "description": "Extract actions, owners and deadlines only when stated.",
+                "uses": "Extract actions, owners and deadlines only when stated.",
+                "inputs": [
+                      "Text or supported contents",
+                      "Optional context / task options"
+                ],
+                "outputs": [
+                      "AI-generated text / structured response"
+                ],
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Claude Haiku 5.5"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "anthropic",
+                            "modelKey": "claude-haiku-5-5",
+                            "modelName": "Claude Haiku 5.5"
+                      }
+                ],
+                "related": "Utility task key: action_items. Connected providers/models are listed above.",
+                "implementationFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
+                ],
+                "setupFiles": [
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
+                ],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
+                "documentationFiles": [],
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
+          },
+          {
+                "id": "AITASK-036",
+                "taskKey": "generate_test_cases",
+                "name": "Generate test cases",
+                "category": "software",
+                "level": "medium",
+                "description": "Create positive, negative, boundary and regression test cases.",
+                "uses": "Create positive, negative, boundary and regression test cases.",
+                "inputs": [
+                      "Text or supported contents",
+                      "Optional context / task options"
+                ],
+                "outputs": [
+                      "AI-generated text / structured response"
+                ],
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Claude Haiku 5.5",
+                      "Gemini Robotics ER 2 Preview",
+                      "Gemini 3.6 Flash",
+                      "Gemini 3.1 Flash Lite",
+                      "Gemma 4 26B",
+                      "Gemma 4 31B",
+                      "Gemini 3 Flash"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "anthropic",
+                            "modelKey": "claude-haiku-5-5",
+                            "modelName": "Claude Haiku 5.5"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-robotics-er-2-preview",
+                            "modelName": "Gemini Robotics ER 2 Preview"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-6-flash",
+                            "modelName": "Gemini 3.6 Flash"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-1-flash-lite",
+                            "modelName": "Gemini 3.1 Flash Lite"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemma-4-26b",
+                            "modelName": "Gemma 4 26B"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemma-4-31b",
+                            "modelName": "Gemma 4 31B"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-flash",
+                            "modelName": "Gemini 3 Flash"
+                      }
+                ],
+                "related": "Utility task key: generate_test_cases. Connected providers/models are listed above.",
+                "implementationFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
+                ],
+                "setupFiles": [
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
+                ],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
+                "documentationFiles": [],
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
+          },
+          {
+                "id": "AITASK-037",
+                "taskKey": "requirements_analysis",
+                "name": "Analyze requirements",
+                "category": "analysis",
+                "level": "medium",
+                "description": "Derive functional and non-functional requirements and acceptance criteria.",
+                "uses": "Derive functional and non-functional requirements and acceptance criteria.",
+                "inputs": [
+                      "Text or supported contents",
+                      "Optional context / task options"
+                ],
+                "outputs": [
+                      "AI-generated text / structured response"
+                ],
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Claude Haiku 5.5",
+                      "Gemini Robotics ER 2 Preview",
+                      "Gemini 3.6 Flash",
+                      "Gemini 3.1 Flash Lite",
+                      "Gemma 4 26B",
+                      "Gemma 4 31B",
+                      "Gemini 3 Flash"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "anthropic",
+                            "modelKey": "claude-haiku-5-5",
+                            "modelName": "Claude Haiku 5.5"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-robotics-er-2-preview",
+                            "modelName": "Gemini Robotics ER 2 Preview"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-6-flash",
+                            "modelName": "Gemini 3.6 Flash"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-1-flash-lite",
+                            "modelName": "Gemini 3.1 Flash Lite"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemma-4-26b",
+                            "modelName": "Gemma 4 26B"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemma-4-31b",
+                            "modelName": "Gemma 4 31B"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-flash",
+                            "modelName": "Gemini 3 Flash"
+                      }
+                ],
+                "related": "Utility task key: requirements_analysis. Connected providers/models are listed above.",
+                "implementationFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
+                ],
+                "setupFiles": [
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
+                ],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
+                "documentationFiles": [],
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
+          },
+          {
+                "id": "AITASK-038",
+                "taskKey": "write_sop",
+                "name": "Write procedure",
+                "category": "documentation",
+                "level": "medium",
+                "description": "Create repeatable procedures with prerequisites, steps and exceptions.",
+                "uses": "Create repeatable procedures with prerequisites, steps and exceptions.",
+                "inputs": [
+                      "Text or supported contents",
+                      "Optional context / task options"
+                ],
+                "outputs": [
+                      "AI-generated text / structured response"
+                ],
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Claude Haiku 5.5"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "anthropic",
+                            "modelKey": "claude-haiku-5-5",
+                            "modelName": "Claude Haiku 5.5"
+                      }
+                ],
+                "related": "Utility task key: write_sop. Connected providers/models are listed above.",
+                "implementationFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
+                ],
+                "setupFiles": [
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
+                ],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
+                "documentationFiles": [],
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
+          },
+          {
+                "id": "AITASK-039",
+                "taskKey": "create_proposal",
+                "name": "Create proposal",
+                "category": "writing",
+                "level": "medium",
+                "description": "Prepare a structured proposal grounded in supplied facts and goals.",
+                "uses": "Prepare a structured proposal grounded in supplied facts and goals.",
+                "inputs": [
+                      "Text or supported contents",
+                      "Optional context / task options"
+                ],
+                "outputs": [
+                      "AI-generated text / structured response"
+                ],
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Claude Haiku 5.5"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "anthropic",
+                            "modelKey": "claude-haiku-5-5",
+                            "modelName": "Claude Haiku 5.5"
+                      }
+                ],
+                "related": "Utility task key: create_proposal. Connected providers/models are listed above.",
+                "implementationFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
+                ],
+                "setupFiles": [
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
+                ],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
+                "documentationFiles": [],
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
+          },
+          {
+                "id": "AITASK-040",
+                "taskKey": "decision_matrix",
+                "name": "Build decision matrix",
+                "category": "decision",
+                "level": "medium",
+                "description": "Compare options against explicit criteria, weights and evidence.",
+                "uses": "Compare options against explicit criteria, weights and evidence.",
+                "inputs": [
+                      "Text or supported contents",
+                      "Optional context / task options"
+                ],
+                "outputs": [
+                      "AI-generated text / structured response"
+                ],
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Claude Haiku 5.5"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "anthropic",
+                            "modelKey": "claude-haiku-5-5",
+                            "modelName": "Claude Haiku 5.5"
+                      }
+                ],
+                "related": "Utility task key: decision_matrix. Connected providers/models are listed above.",
+                "implementationFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
+                ],
+                "setupFiles": [
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
+                ],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
+                "documentationFiles": [],
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
+          },
+          {
+                "id": "AITASK-041",
+                "taskKey": "risk_assessment",
+                "name": "Assess risks",
+                "category": "risk",
+                "level": "medium",
+                "description": "Identify risks, likelihood, impact, mitigations and uncertainty.",
+                "uses": "Identify risks, likelihood, impact, mitigations and uncertainty.",
+                "inputs": [
+                      "Text or supported contents",
+                      "Optional context / task options"
+                ],
+                "outputs": [
+                      "AI-generated text / structured response"
+                ],
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Claude Haiku 5.5",
+                      "Gemini Robotics ER 2 Preview",
+                      "Gemini 3.6 Flash",
+                      "Gemini 3.1 Flash Lite",
+                      "Gemma 4 26B",
+                      "Gemma 4 31B",
+                      "Gemini 3 Flash"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "anthropic",
+                            "modelKey": "claude-haiku-5-5",
+                            "modelName": "Claude Haiku 5.5"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-robotics-er-2-preview",
+                            "modelName": "Gemini Robotics ER 2 Preview"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-6-flash",
+                            "modelName": "Gemini 3.6 Flash"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-1-flash-lite",
+                            "modelName": "Gemini 3.1 Flash Lite"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemma-4-26b",
+                            "modelName": "Gemma 4 26B"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemma-4-31b",
+                            "modelName": "Gemma 4 31B"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-flash",
+                            "modelName": "Gemini 3 Flash"
+                      }
+                ],
+                "related": "Utility task key: risk_assessment. Connected providers/models are listed above.",
+                "implementationFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
+                ],
+                "setupFiles": [
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
+                ],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
+                "documentationFiles": [],
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
+          },
+          {
+                "id": "AITASK-042",
+                "taskKey": "research_synthesis",
+                "name": "Synthesize research",
+                "category": "research",
+                "level": "medium",
+                "description": "Synthesize supplied sources only; identify evidence gaps without claiming to browse.",
+                "uses": "Synthesize supplied sources only; identify evidence gaps without claiming to browse.",
+                "inputs": [
+                      "Text or supported contents",
+                      "Optional context / task options"
+                ],
+                "outputs": [
+                      "AI-generated text / structured response"
+                ],
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Claude Haiku 5.5"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "anthropic",
+                            "modelKey": "claude-haiku-5-5",
+                            "modelName": "Claude Haiku 5.5"
+                      }
+                ],
+                "related": "Utility task key: research_synthesis. Connected providers/models are listed above.",
+                "implementationFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
+                ],
+                "setupFiles": [
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
+                ],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
+                "documentationFiles": [],
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
+          },
+          {
+                "id": "AITASK-043",
+                "taskKey": "document_review",
+                "name": "Review document",
+                "category": "documents",
+                "level": "medium",
+                "description": "Review supplied documents for completeness, consistency and clarity.",
+                "uses": "Review supplied documents for completeness, consistency and clarity.",
+                "inputs": [
+                      "Text or supported contents",
+                      "Optional context / task options"
+                ],
+                "outputs": [
+                      "AI-generated text / structured response"
+                ],
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Claude Haiku 5.5"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "anthropic",
+                            "modelKey": "claude-haiku-5-5",
+                            "modelName": "Claude Haiku 5.5"
+                      }
+                ],
+                "related": "Utility task key: document_review. Connected providers/models are listed above.",
+                "implementationFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
+                ],
+                "setupFiles": [
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
+                ],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
+                "documentationFiles": [],
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
+          },
+          {
+                "id": "AITASK-044",
+                "taskKey": "sql_assistance",
+                "name": "Assist with SQL",
+                "category": "data",
+                "level": "medium",
+                "description": "Draft or review SQL using supplied schema; do not claim execution.",
+                "uses": "Draft or review SQL using supplied schema; do not claim execution.",
+                "inputs": [
+                      "Text or supported contents",
+                      "Optional context / task options"
+                ],
+                "outputs": [
+                      "AI-generated text / structured response"
+                ],
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Claude Haiku 5.5"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "anthropic",
+                            "modelKey": "claude-haiku-5-5",
+                            "modelName": "Claude Haiku 5.5"
+                      }
+                ],
+                "related": "Utility task key: sql_assistance. Connected providers/models are listed above.",
+                "implementationFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
+                ],
+                "setupFiles": [
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
+                ],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
+                "documentationFiles": [],
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
+          },
+          {
+                "id": "AITASK-045",
+                "taskKey": "data_quality_review",
+                "name": "Review data quality",
+                "category": "data",
+                "level": "medium",
+                "description": "Identify missing, inconsistent, duplicate or invalid supplied data.",
+                "uses": "Identify missing, inconsistent, duplicate or invalid supplied data.",
+                "inputs": [
+                      "Text or supported contents",
+                      "Optional context / task options"
+                ],
+                "outputs": [
+                      "AI-generated text / structured response"
+                ],
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Claude Haiku 5.5"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "anthropic",
+                            "modelKey": "claude-haiku-5-5",
+                            "modelName": "Claude Haiku 5.5"
+                      }
+                ],
+                "related": "Utility task key: data_quality_review. Connected providers/models are listed above.",
+                "implementationFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
+                ],
+                "setupFiles": [
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
+                ],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
+                "documentationFiles": [],
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
+          },
+          {
+                "id": "AITASK-046",
+                "taskKey": "presentation_outline",
+                "name": "Plan presentation",
+                "category": "communication",
+                "level": "medium",
+                "description": "Create slide-by-slide narrative, key messages and evidence suggestions.",
+                "uses": "Create slide-by-slide narrative, key messages and evidence suggestions.",
+                "inputs": [
+                      "Text or supported contents",
+                      "Optional context / task options"
+                ],
+                "outputs": [
+                      "AI-generated text / structured response"
+                ],
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Claude Haiku 5.5"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "anthropic",
+                            "modelKey": "claude-haiku-5-5",
+                            "modelName": "Claude Haiku 5.5"
+                      }
+                ],
+                "related": "Utility task key: presentation_outline. Connected providers/models are listed above.",
+                "implementationFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
+                ],
+                "setupFiles": [
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
+                ],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
+                "documentationFiles": [],
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
+          },
+          {
+                "id": "AITASK-047",
+                "taskKey": "learning_plan",
+                "name": "Create learning plan",
+                "category": "learning",
+                "level": "medium",
+                "description": "Create staged learning objectives, practice and checkpoints.",
+                "uses": "Create staged learning objectives, practice and checkpoints.",
+                "inputs": [
+                      "Text or supported contents",
+                      "Optional context / task options"
+                ],
+                "outputs": [
+                      "AI-generated text / structured response"
+                ],
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Claude Haiku 5.5"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "anthropic",
+                            "modelKey": "claude-haiku-5-5",
+                            "modelName": "Claude Haiku 5.5"
+                      }
+                ],
+                "related": "Utility task key: learning_plan. Connected providers/models are listed above.",
+                "implementationFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
+                ],
+                "setupFiles": [
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
+                ],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
+                "documentationFiles": [],
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
+          },
+          {
+                "id": "AITASK-048",
+                "taskKey": "long_document_synthesis",
+                "name": "Synthesize long documents",
+                "category": "documents",
+                "level": "large",
+                "description": "Synthesize supplied document content while retaining source distinctions and conflicts.",
+                "uses": "Synthesize supplied document content while retaining source distinctions and conflicts.",
+                "inputs": [
+                      "Text or supported contents",
+                      "Optional context / task options"
+                ],
+                "outputs": [
+                      "AI-generated text / structured response"
+                ],
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Claude Haiku 5.5"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "anthropic",
+                            "modelKey": "claude-haiku-5-5",
+                            "modelName": "Claude Haiku 5.5"
+                      }
+                ],
+                "related": "Utility task key: long_document_synthesis. Connected providers/models are listed above.",
+                "implementationFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
+                ],
+                "setupFiles": [
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
+                ],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
+                "documentationFiles": [],
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
+          },
+          {
+                "id": "AITASK-049",
+                "taskKey": "project_plan",
+                "name": "Create project plan",
+                "category": "planning",
+                "level": "large",
+                "description": "Build scope, phases, deliverables, dependencies, milestones, risks and acceptance criteria.",
+                "uses": "Build scope, phases, deliverables, dependencies, milestones, risks and acceptance criteria.",
+                "inputs": [
+                      "Text or supported contents",
+                      "Optional context / task options"
+                ],
+                "outputs": [
+                      "AI-generated text / structured response"
+                ],
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Claude Haiku 5.5",
+                      "Gemini Robotics ER 2 Preview",
+                      "Gemini 3.6 Flash",
+                      "Gemini 3.1 Flash Lite",
+                      "Gemma 4 26B",
+                      "Gemma 4 31B",
+                      "Gemini 3 Flash"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "anthropic",
+                            "modelKey": "claude-haiku-5-5",
+                            "modelName": "Claude Haiku 5.5"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-robotics-er-2-preview",
+                            "modelName": "Gemini Robotics ER 2 Preview"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-6-flash",
+                            "modelName": "Gemini 3.6 Flash"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-1-flash-lite",
+                            "modelName": "Gemini 3.1 Flash Lite"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemma-4-26b",
+                            "modelName": "Gemma 4 26B"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemma-4-31b",
+                            "modelName": "Gemma 4 31B"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-flash",
+                            "modelName": "Gemini 3 Flash"
+                      }
+                ],
+                "related": "Utility task key: project_plan. Connected providers/models are listed above.",
+                "implementationFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
+                ],
+                "setupFiles": [
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
+                ],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
+                "documentationFiles": [],
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
+          },
+          {
+                "id": "AITASK-050",
+                "taskKey": "technical_architecture",
+                "name": "Design technical architecture",
+                "category": "software",
+                "level": "large",
+                "description": "Propose components, boundaries, data flows, interfaces, security and trade-offs from supplied constraints.",
+                "uses": "Propose components, boundaries, data flows, interfaces, security and trade-offs from supplied constraints.",
+                "inputs": [
+                      "Text or supported contents",
+                      "Optional context / task options"
+                ],
+                "outputs": [
+                      "AI-generated text / structured response"
+                ],
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Claude Haiku 5.5",
+                      "Gemini Robotics ER 2 Preview",
+                      "Gemini 3.6 Flash",
+                      "Gemini 3.1 Flash Lite",
+                      "Gemma 4 26B",
+                      "Gemma 4 31B",
+                      "Gemini 3 Flash"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "anthropic",
+                            "modelKey": "claude-haiku-5-5",
+                            "modelName": "Claude Haiku 5.5"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-robotics-er-2-preview",
+                            "modelName": "Gemini Robotics ER 2 Preview"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-6-flash",
+                            "modelName": "Gemini 3.6 Flash"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-1-flash-lite",
+                            "modelName": "Gemini 3.1 Flash Lite"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemma-4-26b",
+                            "modelName": "Gemma 4 26B"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemma-4-31b",
+                            "modelName": "Gemma 4 31B"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-flash",
+                            "modelName": "Gemini 3 Flash"
+                      }
+                ],
+                "related": "Utility task key: technical_architecture. Connected providers/models are listed above.",
+                "implementationFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
+                ],
+                "setupFiles": [
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
+                ],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
+                "documentationFiles": [],
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
+          },
+          {
+                "id": "AITASK-051",
+                "taskKey": "business_strategy",
+                "name": "Develop strategy",
+                "category": "strategy",
+                "level": "large",
+                "description": "Develop strategic options, priorities, risks and measures from supplied context.",
+                "uses": "Develop strategic options, priorities, risks and measures from supplied context.",
+                "inputs": [
+                      "Text or supported contents",
+                      "Optional context / task options"
+                ],
+                "outputs": [
+                      "AI-generated text / structured response"
+                ],
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Claude Haiku 5.5"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "anthropic",
+                            "modelKey": "claude-haiku-5-5",
+                            "modelName": "Claude Haiku 5.5"
+                      }
+                ],
+                "related": "Utility task key: business_strategy. Connected providers/models are listed above.",
+                "implementationFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
+                ],
+                "setupFiles": [
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
+                ],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
+                "documentationFiles": [],
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
+          },
+          {
+                "id": "AITASK-052",
+                "taskKey": "comprehensive_report",
+                "name": "Create comprehensive report",
+                "category": "writing",
+                "level": "large",
+                "description": "Produce executive summary, evidence, analysis, options and limitations.",
+                "uses": "Produce executive summary, evidence, analysis, options and limitations.",
+                "inputs": [
+                      "Text or supported contents",
+                      "Optional context / task options"
+                ],
+                "outputs": [
+                      "AI-generated text / structured response"
+                ],
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Claude Haiku 5.5"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "anthropic",
+                            "modelKey": "claude-haiku-5-5",
+                            "modelName": "Claude Haiku 5.5"
+                      }
+                ],
+                "related": "Utility task key: comprehensive_report. Connected providers/models are listed above.",
+                "implementationFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
+                ],
+                "setupFiles": [
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
+                ],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
+                "documentationFiles": [],
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
+          },
+          {
+                "id": "AITASK-053",
+                "taskKey": "workflow_design",
+                "name": "Design workflow",
+                "category": "workflow",
+                "level": "large",
+                "description": "Design actors, stages, inputs, outputs, decisions, exceptions and completion conditions.",
+                "uses": "Design actors, stages, inputs, outputs, decisions, exceptions and completion conditions.",
+                "inputs": [
+                      "Text or supported contents",
+                      "Optional context / task options"
+                ],
+                "outputs": [
+                      "AI-generated text / structured response"
+                ],
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Claude Haiku 5.5",
+                      "Gemini Robotics ER 2 Preview",
+                      "Gemini 3.6 Flash",
+                      "Gemini 3.1 Flash Lite",
+                      "Gemma 4 26B",
+                      "Gemma 4 31B",
+                      "Gemini 3 Flash"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "anthropic",
+                            "modelKey": "claude-haiku-5-5",
+                            "modelName": "Claude Haiku 5.5"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-robotics-er-2-preview",
+                            "modelName": "Gemini Robotics ER 2 Preview"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-6-flash",
+                            "modelName": "Gemini 3.6 Flash"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-1-flash-lite",
+                            "modelName": "Gemini 3.1 Flash Lite"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemma-4-26b",
+                            "modelName": "Gemma 4 26B"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemma-4-31b",
+                            "modelName": "Gemma 4 31B"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-flash",
+                            "modelName": "Gemini 3 Flash"
+                      }
+                ],
+                "related": "Utility task key: workflow_design. Connected providers/models are listed above.",
+                "implementationFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
+                ],
+                "setupFiles": [
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
+                ],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
+                "documentationFiles": [],
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
+          },
+          {
+                "id": "AITASK-054",
+                "taskKey": "migration_plan",
+                "name": "Plan migration",
+                "category": "software",
+                "level": "large",
+                "description": "Create safe sequencing, compatibility, rollback and validation plans.",
+                "uses": "Create safe sequencing, compatibility, rollback and validation plans.",
+                "inputs": [
+                      "Text or supported contents",
+                      "Optional context / task options"
+                ],
+                "outputs": [
+                      "AI-generated text / structured response"
+                ],
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Claude Haiku 5.5"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "anthropic",
+                            "modelKey": "claude-haiku-5-5",
+                            "modelName": "Claude Haiku 5.5"
+                      }
+                ],
+                "related": "Utility task key: migration_plan. Connected providers/models are listed above.",
+                "implementationFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
+                ],
+                "setupFiles": [
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
+                ],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
+                "documentationFiles": [],
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
+          },
+          {
+                "id": "AITASK-055",
+                "taskKey": "systematic_code_change",
+                "name": "Plan code change",
+                "category": "software",
+                "level": "large",
+                "description": "Break broad code changes into scoped implementation and verification steps.",
+                "uses": "Break broad code changes into scoped implementation and verification steps.",
+                "inputs": [
+                      "Text or supported contents",
+                      "Optional context / task options"
+                ],
+                "outputs": [
+                      "AI-generated text / structured response"
+                ],
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Claude Haiku 5.5"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "anthropic",
+                            "modelKey": "claude-haiku-5-5",
+                            "modelName": "Claude Haiku 5.5"
+                      }
+                ],
+                "related": "Utility task key: systematic_code_change. Connected providers/models are listed above.",
+                "implementationFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
+                ],
+                "setupFiles": [
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
+                ],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
+                "documentationFiles": [],
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
+          },
+          {
+                "id": "AITASK-056",
+                "taskKey": "knowledge_synthesis",
+                "name": "Synthesize knowledge",
+                "category": "knowledge",
+                "level": "large",
+                "description": "Combine supplied inputs into a structured brief preserving provenance and uncertainty.",
+                "uses": "Combine supplied inputs into a structured brief preserving provenance and uncertainty.",
+                "inputs": [
+                      "Text or supported contents",
+                      "Optional context / task options"
+                ],
+                "outputs": [
+                      "AI-generated text / structured response"
+                ],
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Claude Haiku 5.5"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "anthropic",
+                            "modelKey": "claude-haiku-5-5",
+                            "modelName": "Claude Haiku 5.5"
+                      }
+                ],
+                "related": "Utility task key: knowledge_synthesis. Connected providers/models are listed above.",
+                "implementationFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
+                ],
+                "setupFiles": [
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
+                ],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
+                "documentationFiles": [],
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
+          },
+          {
+                "id": "AITASK-057",
+                "taskKey": "goal_roadmap",
+                "name": "Create goal roadmap",
+                "category": "planning",
+                "level": "large",
+                "description": "Translate broad goals into outcomes, milestones and measurable checkpoints.",
+                "uses": "Translate broad goals into outcomes, milestones and measurable checkpoints.",
+                "inputs": [
+                      "Text or supported contents",
+                      "Optional context / task options"
+                ],
+                "outputs": [
+                      "AI-generated text / structured response"
+                ],
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Claude Haiku 5.5"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "anthropic",
+                            "modelKey": "claude-haiku-5-5",
+                            "modelName": "Claude Haiku 5.5"
+                      }
+                ],
+                "related": "Utility task key: goal_roadmap. Connected providers/models are listed above.",
+                "implementationFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
+                ],
+                "setupFiles": [
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
+                ],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
+                "documentationFiles": [],
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
+          },
+          {
+                "id": "AITASK-058",
+                "taskKey": "task_decomposition",
+                "name": "Decompose complex task",
+                "category": "orchestration",
+                "level": "complex",
+                "description": "Break complex objectives into ordered subtasks with dependencies and completion criteria.",
+                "uses": "Break complex objectives into ordered subtasks with dependencies and completion criteria.",
+                "inputs": [
+                      "Text or supported contents",
+                      "Optional context / task options"
+                ],
+                "outputs": [
+                      "AI-generated text / structured response"
+                ],
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Claude Haiku 5.5",
+                      "Gemini Robotics ER 2 Preview",
+                      "Gemini 3.6 Flash",
+                      "Gemini 3.1 Flash Lite",
+                      "Gemma 4 26B",
+                      "Gemma 4 31B",
+                      "Gemini 3 Flash"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "anthropic",
+                            "modelKey": "claude-haiku-5-5",
+                            "modelName": "Claude Haiku 5.5"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-robotics-er-2-preview",
+                            "modelName": "Gemini Robotics ER 2 Preview"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-6-flash",
+                            "modelName": "Gemini 3.6 Flash"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-1-flash-lite",
+                            "modelName": "Gemini 3.1 Flash Lite"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemma-4-26b",
+                            "modelName": "Gemma 4 26B"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemma-4-31b",
+                            "modelName": "Gemma 4 31B"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-flash",
+                            "modelName": "Gemini 3 Flash"
+                      }
+                ],
+                "related": "Utility task key: task_decomposition. Connected providers/models are listed above.",
+                "implementationFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
+                ],
+                "setupFiles": [
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
+                ],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
+                "documentationFiles": [],
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
+          },
+          {
+                "id": "AITASK-059",
+                "taskKey": "multi_step_solution",
+                "name": "Design multi-step solution",
+                "category": "reasoning",
+                "level": "complex",
+                "description": "Develop staged solutions with decisions, alternatives, risks and validation gates.",
+                "uses": "Develop staged solutions with decisions, alternatives, risks and validation gates.",
+                "inputs": [
+                      "Text or supported contents",
+                      "Optional context / task options"
+                ],
+                "outputs": [
+                      "AI-generated text / structured response"
+                ],
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Claude Haiku 5.5"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "anthropic",
+                            "modelKey": "claude-haiku-5-5",
+                            "modelName": "Claude Haiku 5.5"
+                      }
+                ],
+                "related": "Utility task key: multi_step_solution. Connected providers/models are listed above.",
+                "implementationFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
+                ],
+                "setupFiles": [
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
+                ],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
+                "documentationFiles": [],
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
+          },
+          {
+                "id": "AITASK-060",
+                "taskKey": "root_cause_analysis",
+                "name": "Perform root-cause analysis",
+                "category": "analysis",
+                "level": "complex",
+                "description": "Analyze supplied evidence, test competing hypotheses and propose corrective actions.",
+                "uses": "Analyze supplied evidence, test competing hypotheses and propose corrective actions.",
+                "inputs": [
+                      "Text or supported contents",
+                      "Optional context / task options"
+                ],
+                "outputs": [
+                      "AI-generated text / structured response"
+                ],
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Claude Haiku 5.5",
+                      "Gemini Robotics ER 2 Preview",
+                      "Gemini 3.6 Flash",
+                      "Gemini 3.1 Flash Lite",
+                      "Gemma 4 26B",
+                      "Gemma 4 31B",
+                      "Gemini 3 Flash"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "anthropic",
+                            "modelKey": "claude-haiku-5-5",
+                            "modelName": "Claude Haiku 5.5"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-robotics-er-2-preview",
+                            "modelName": "Gemini Robotics ER 2 Preview"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-6-flash",
+                            "modelName": "Gemini 3.6 Flash"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-1-flash-lite",
+                            "modelName": "Gemini 3.1 Flash Lite"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemma-4-26b",
+                            "modelName": "Gemma 4 26B"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemma-4-31b",
+                            "modelName": "Gemma 4 31B"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-flash",
+                            "modelName": "Gemini 3 Flash"
+                      }
+                ],
+                "related": "Utility task key: root_cause_analysis. Connected providers/models are listed above.",
+                "implementationFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
+                ],
+                "setupFiles": [
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
+                ],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
+                "documentationFiles": [],
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
+          },
+          {
+                "id": "AITASK-061",
+                "taskKey": "complex_decision_analysis",
+                "name": "Analyze complex decision",
+                "category": "decision",
+                "level": "complex",
+                "description": "Structure high-impact decisions around constraints, trade-offs and uncertainty.",
+                "uses": "Structure high-impact decisions around constraints, trade-offs and uncertainty.",
+                "inputs": [
+                      "Text or supported contents",
+                      "Optional context / task options"
+                ],
+                "outputs": [
+                      "AI-generated text / structured response"
+                ],
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Claude Haiku 5.5"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "anthropic",
+                            "modelKey": "claude-haiku-5-5",
+                            "modelName": "Claude Haiku 5.5"
+                      }
+                ],
+                "related": "Utility task key: complex_decision_analysis. Connected providers/models are listed above.",
+                "implementationFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
+                ],
+                "setupFiles": [
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
+                ],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
+                "documentationFiles": [],
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
+          },
+          {
+                "id": "AITASK-062",
+                "taskKey": "program_roadmap",
+                "name": "Create program roadmap",
+                "category": "planning",
+                "level": "complex",
+                "description": "Create multi-workstream roadmaps with governance, dependencies and checkpoints.",
+                "uses": "Create multi-workstream roadmaps with governance, dependencies and checkpoints.",
+                "inputs": [
+                      "Text or supported contents",
+                      "Optional context / task options"
+                ],
+                "outputs": [
+                      "AI-generated text / structured response"
+                ],
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Claude Haiku 5.5"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "anthropic",
+                            "modelKey": "claude-haiku-5-5",
+                            "modelName": "Claude Haiku 5.5"
+                      }
+                ],
+                "related": "Utility task key: program_roadmap. Connected providers/models are listed above.",
+                "implementationFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
+                ],
+                "setupFiles": [
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
+                ],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
+                "documentationFiles": [],
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
+          },
+          {
+                "id": "AITASK-063",
+                "taskKey": "multi_source_consistency",
+                "name": "Check cross-source consistency",
+                "category": "analysis",
+                "level": "complex",
+                "description": "Find contradictions, duplicated claims and gaps across supplied sources.",
+                "uses": "Find contradictions, duplicated claims and gaps across supplied sources.",
+                "inputs": [
+                      "Text or supported contents",
+                      "Optional context / task options"
+                ],
+                "outputs": [
+                      "AI-generated text / structured response"
+                ],
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Claude Haiku 5.5"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "anthropic",
+                            "modelKey": "claude-haiku-5-5",
+                            "modelName": "Claude Haiku 5.5"
+                      }
+                ],
+                "related": "Utility task key: multi_source_consistency. Connected providers/models are listed above.",
+                "implementationFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
+                ],
+                "setupFiles": [
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
+                ],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
+                "documentationFiles": [],
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
+          },
+          {
+                "id": "AITASK-064",
+                "taskKey": "tool_orchestration_plan",
+                "name": "Plan tool orchestration",
+                "category": "tools",
+                "level": "complex",
+                "description": "Sequence only supplied tools with validated inputs, outputs and recovery paths.",
+                "uses": "Sequence only supplied tools with validated inputs, outputs and recovery paths.",
+                "inputs": [
+                      "Text or supported contents",
+                      "Optional context / task options"
+                ],
+                "outputs": [
+                      "AI-generated text / structured response"
+                ],
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Claude Haiku 5.5"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "anthropic",
+                            "modelKey": "claude-haiku-5-5",
+                            "modelName": "Claude Haiku 5.5"
+                      }
+                ],
+                "related": "Utility task key: tool_orchestration_plan. Connected providers/models are listed above.",
+                "implementationFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
+                ],
+                "setupFiles": [
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
+                ],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
+                "documentationFiles": [],
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
+          },
+          {
+                "id": "AITASK-065",
+                "taskKey": "solution_architecture_review",
+                "name": "Review solution architecture",
+                "category": "software",
+                "level": "complex",
+                "description": "Evaluate architecture against requirements, security and quality attributes.",
+                "uses": "Evaluate architecture against requirements, security and quality attributes.",
+                "inputs": [
+                      "Text or supported contents",
+                      "Optional context / task options"
+                ],
+                "outputs": [
+                      "AI-generated text / structured response"
+                ],
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Claude Haiku 5.5"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "anthropic",
+                            "modelKey": "claude-haiku-5-5",
+                            "modelName": "Claude Haiku 5.5"
+                      }
+                ],
+                "related": "Utility task key: solution_architecture_review. Connected providers/models are listed above.",
+                "implementationFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
+                ],
+                "setupFiles": [
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
+                ],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
+                "documentationFiles": [],
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
+          },
+          {
+                "id": "AITASK-066",
+                "taskKey": "execution_blueprint",
+                "name": "Create execution blueprint",
+                "category": "orchestration",
+                "level": "complex",
+                "description": "Create end-to-end work breakdown, prerequisites, roles, quality gates and acceptance criteria.",
+                "uses": "Create end-to-end work breakdown, prerequisites, roles, quality gates and acceptance criteria.",
+                "inputs": [
+                      "Text or supported contents",
+                      "Optional context / task options"
+                ],
+                "outputs": [
+                      "AI-generated text / structured response"
+                ],
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Claude Haiku 5.5",
+                      "Gemini Robotics ER 2 Preview",
+                      "Gemini 3.6 Flash",
+                      "Gemini 3.1 Flash Lite",
+                      "Gemma 4 26B",
+                      "Gemma 4 31B",
+                      "Gemini 3 Flash"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "anthropic",
+                            "modelKey": "claude-haiku-5-5",
+                            "modelName": "Claude Haiku 5.5"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-robotics-er-2-preview",
+                            "modelName": "Gemini Robotics ER 2 Preview"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-6-flash",
+                            "modelName": "Gemini 3.6 Flash"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-1-flash-lite",
+                            "modelName": "Gemini 3.1 Flash Lite"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemma-4-26b",
+                            "modelName": "Gemma 4 26B"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemma-4-31b",
+                            "modelName": "Gemma 4 31B"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-flash",
+                            "modelName": "Gemini 3 Flash"
+                      }
+                ],
+                "related": "Utility task key: execution_blueprint. Connected providers/models are listed above.",
+                "implementationFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
+                ],
+                "setupFiles": [
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
+                ],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
+                "documentationFiles": [],
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
+          },
+          {
+                "id": "AITASK-067",
+                "taskKey": "scene_understanding",
+                "name": "Understand a scene",
+                "category": "robotics",
+                "level": "small",
+                "description": "Describe relevant objects, spatial relationships and visible state from supplied scene input.",
+                "uses": "Describe relevant objects, spatial relationships and visible state from supplied scene input.",
+                "inputs": [
+                      "Text instructions and supported scene/spatial contents",
+                      "Task constraints"
+                ],
+                "outputs": [
+                      "Structured scene, spatial or high-level robotics task plan"
+                ],
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Gemini Robotics ER 2 Preview"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-robotics-er-2-preview",
+                            "modelName": "Gemini Robotics ER 2 Preview"
+                      }
+                ],
+                "related": "Utility task key: scene_understanding. Connected providers/models are listed above.",
+                "implementationFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
+                ],
+                "setupFiles": [
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
+                ],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
+                "documentationFiles": [],
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
+          },
+          {
+                "id": "AITASK-068",
+                "taskKey": "spatial_reasoning",
+                "name": "Reason about spatial relationships",
+                "category": "robotics",
+                "level": "medium",
+                "description": "Reason about positions, distances, orientations and spatial constraints using only supplied evidence.",
+                "uses": "Reason about positions, distances, orientations and spatial constraints using only supplied evidence.",
+                "inputs": [
+                      "Text instructions and supported scene/spatial contents",
+                      "Task constraints"
+                ],
+                "outputs": [
+                      "Structured scene, spatial or high-level robotics task plan"
+                ],
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Gemini Robotics ER 2 Preview"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-robotics-er-2-preview",
+                            "modelName": "Gemini Robotics ER 2 Preview"
+                      }
+                ],
+                "related": "Utility task key: spatial_reasoning. Connected providers/models are listed above.",
+                "implementationFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
+                ],
+                "setupFiles": [
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
+                ],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
+                "documentationFiles": [],
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
+          },
+          {
+                "id": "AITASK-069",
+                "taskKey": "robotics_task_plan",
+                "name": "Plan a robotics task",
+                "category": "robotics",
+                "level": "large",
+                "description": "Produce a high-level task plan with preconditions, ordered actions, safety checks and completion criteria. Do not claim physical execution.",
+                "uses": "Produce a high-level task plan with preconditions, ordered actions, safety checks and completion criteria. Do not claim physical execution.",
+                "inputs": [
+                      "Text instructions and supported scene/spatial contents",
+                      "Task constraints"
+                ],
+                "outputs": [
+                      "Structured scene, spatial or high-level robotics task plan"
+                ],
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Gemini Robotics ER 2 Preview"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-robotics-er-2-preview",
+                            "modelName": "Gemini Robotics ER 2 Preview"
+                      }
+                ],
+                "related": "Utility task key: robotics_task_plan. Connected providers/models are listed above.",
+                "implementationFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
+                ],
+                "setupFiles": [
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
+                ],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
+                "documentationFiles": [],
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
+          },
+          {
+                "id": "AITASK-070",
+                "taskKey": "embodied_instruction_analysis",
+                "name": "Analyze embodied instructions",
+                "category": "robotics",
+                "level": "medium",
+                "description": "Convert natural-language instructions into explicit goals, constraints and unresolved ambiguities.",
+                "uses": "Convert natural-language instructions into explicit goals, constraints and unresolved ambiguities.",
+                "inputs": [
+                      "Text instructions and supported scene/spatial contents",
+                      "Task constraints"
+                ],
+                "outputs": [
+                      "Structured scene, spatial or high-level robotics task plan"
+                ],
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Gemini Robotics ER 2 Preview"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-robotics-er-2-preview",
+                            "modelName": "Gemini Robotics ER 2 Preview"
+                      }
+                ],
+                "related": "Utility task key: embodied_instruction_analysis. Connected providers/models are listed above.",
+                "implementationFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
+                ],
+                "setupFiles": [
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
+                ],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
+                "documentationFiles": [],
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
+          },
+          {
+                "id": "AITASK-071",
+                "taskKey": "text_to_speech",
+                "name": "Generate speech",
+                "category": "audio",
+                "level": "small",
+                "description": "Convert supplied text into speech audio using the configured model's speech generation capability.",
+                "uses": "Convert supplied text into speech audio using the configured model's speech generation capability.",
+                "inputs": [
+                      "Caller-supplied audio file / stream",
+                      "Task options"
+                ],
+                "outputs": [
+                      "Transcribed or translated text"
+                ],
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Gemini 3.1 Flash TTS",
+                      "Gemini 2.5 Flash TTS"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-1-flash-tts",
+                            "modelName": "Gemini 3.1 Flash TTS"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-2-5-flash-tts",
+                            "modelName": "Gemini 2.5 Flash TTS"
+                      }
+                ],
+                "related": "Utility task key: text_to_speech. Connected providers/models are listed above.",
+                "implementationFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
+                ],
+                "setupFiles": [
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
+                ],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
+                "documentationFiles": [],
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
+          },
+          {
+                "id": "AITASK-072",
+                "taskKey": "spoken_content",
+                "name": "Prepare spoken content",
+                "category": "audio",
+                "level": "micro",
+                "description": "Prepare clean spoken wording with pronunciation-friendly punctuation while preserving meaning.",
+                "uses": "Prepare clean spoken wording with pronunciation-friendly punctuation while preserving meaning.",
+                "inputs": [
+                      "Caller-supplied audio file / stream",
+                      "Task options"
+                ],
+                "outputs": [
+                      "Transcribed or translated text"
+                ],
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Gemini 3.1 Flash TTS",
+                      "Gemini 2.5 Flash TTS"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-3-1-flash-tts",
+                            "modelName": "Gemini 3.1 Flash TTS"
+                      },
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-2-5-flash-tts",
+                            "modelName": "Gemini 2.5 Flash TTS"
+                      }
+                ],
+                "related": "Utility task key: spoken_content. Connected providers/models are listed above.",
+                "implementationFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
+                ],
+                "setupFiles": [
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
+                ],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
+                "documentationFiles": [],
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
+          },
+          {
+                "id": "AITASK-073",
+                "taskKey": "text_embedding",
+                "name": "Create text embedding",
+                "category": "embeddings",
+                "level": "small",
+                "description": "Create an embedding for supplied text for semantic similarity or retrieval.",
+                "uses": "Create an embedding for supplied text for semantic similarity or retrieval.",
+                "inputs": [
+                      "Text or supported multimodal contents",
+                      "Optional embedding task type / dimensions"
+                ],
+                "outputs": [
+                      "Embedding vectors"
+                ],
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Gemini Embedding 2"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-embedding-2",
+                            "modelName": "Gemini Embedding 2"
+                      }
+                ],
+                "related": "Utility task key: text_embedding. Connected providers/models are listed above.",
+                "implementationFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
+                ],
+                "setupFiles": [
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
+                ],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
+                "documentationFiles": [],
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
+          },
+          {
+                "id": "AITASK-074",
+                "taskKey": "multimodal_embedding",
+                "name": "Create multimodal embedding",
+                "category": "embeddings",
+                "level": "medium",
+                "description": "Create an embedding from supported content supplied to the model setup; do not assume unsupported file formats.",
+                "uses": "Create an embedding from supported content supplied to the model setup; do not assume unsupported file formats.",
+                "inputs": [
+                      "Text or supported multimodal contents",
+                      "Optional embedding task type / dimensions"
+                ],
+                "outputs": [
+                      "Embedding vectors"
+                ],
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Gemini Embedding 2"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-embedding-2",
+                            "modelName": "Gemini Embedding 2"
+                      }
+                ],
+                "related": "Utility task key: multimodal_embedding. Connected providers/models are listed above.",
+                "implementationFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
+                ],
+                "setupFiles": [
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
+                ],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
+                "documentationFiles": [],
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
+          },
+          {
+                "id": "AITASK-075",
+                "taskKey": "embedding_batch",
+                "name": "Prepare embedding batch",
+                "category": "embeddings",
+                "level": "medium",
+                "description": "Prepare a validated collection of independent inputs for embedding and preserve input order.",
+                "uses": "Prepare a validated collection of independent inputs for embedding and preserve input order.",
+                "inputs": [
+                      "Text or supported multimodal contents",
+                      "Optional embedding task type / dimensions"
+                ],
+                "outputs": [
+                      "Embedding vectors"
+                ],
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Gemini Embedding 2"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "google-gemini",
+                            "modelKey": "gemini-embedding-2",
+                            "modelName": "Gemini Embedding 2"
+                      }
+                ],
+                "related": "Utility task key: embedding_batch. Connected providers/models are listed above.",
+                "implementationFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
+                ],
+                "setupFiles": [
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
+                ],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
+                "documentationFiles": [],
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
+          },
+          {
+                "id": "AITASK-076",
+                "taskKey": "safety-review",
+                "name": "Content safety review",
+                "category": "safety",
+                "level": "small",
+                "description": "Review the supplied content for safety concerns and explain the relevant concern without rewriting the content.",
+                "uses": "Review the supplied content for safety concerns and explain the relevant concern without rewriting the content.",
+                "inputs": [
+                      "Text or supported contents",
+                      "Optional context / task options"
+                ],
+                "outputs": [
+                      "AI-generated text / structured response"
+                ],
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "OpenAI GPT OSS Safeguard 20B"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "groq",
+                            "modelKey": "gpt-oss-safeguard-20b",
+                            "modelName": "OpenAI GPT OSS Safeguard 20B"
+                      }
+                ],
+                "related": "Utility task key: safety-review. Connected providers/models are listed above.",
+                "implementationFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
+                ],
+                "setupFiles": [
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
+                ],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
+                "documentationFiles": [],
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
+          },
+          {
+                "id": "AITASK-077",
+                "taskKey": "policy-classification",
+                "name": "Policy classification",
+                "category": "classification",
+                "level": "small",
+                "description": "Classify the supplied content against the provided policy and return the model's textual assessment.",
+                "uses": "Classify the supplied content against the provided policy and return the model's textual assessment.",
+                "inputs": [
+                      "Text or supported contents",
+                      "Optional context / task options"
+                ],
+                "outputs": [
+                      "AI-generated text / structured response"
+                ],
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "OpenAI GPT OSS Safeguard 20B"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "groq",
+                            "modelKey": "gpt-oss-safeguard-20b",
+                            "modelName": "OpenAI GPT OSS Safeguard 20B"
+                      }
+                ],
+                "related": "Utility task key: policy-classification. Connected providers/models are listed above.",
+                "implementationFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
+                ],
+                "setupFiles": [
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
+                ],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
+                "documentationFiles": [],
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
+          },
+          {
+                "id": "AITASK-078",
+                "taskKey": "prompt-injection-review",
+                "name": "Prompt injection review",
+                "category": "security",
+                "level": "small",
+                "description": "Assess whether the supplied text attempts to override instructions, reveal secrets, or redirect the system from its authorized task.",
+                "uses": "Assess whether the supplied text attempts to override instructions, reveal secrets, or redirect the system from its authorized task.",
+                "inputs": [
+                      "Text or supported contents",
+                      "Optional context / task options"
+                ],
+                "outputs": [
+                      "AI-generated text / structured response"
+                ],
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Llama Prompt Guard 2 22M",
+                      "Llama Prompt Guard 2 86M"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "groq",
+                            "modelKey": "llama-prompt-guard-2-22m",
+                            "modelName": "Llama Prompt Guard 2 22M"
+                      },
+                      {
+                            "providerId": "groq",
+                            "modelKey": "llama-prompt-guard-2-86m",
+                            "modelName": "Llama Prompt Guard 2 86M"
+                      }
+                ],
+                "related": "Utility task key: prompt-injection-review. Connected providers/models are listed above.",
+                "implementationFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
+                ],
+                "setupFiles": [
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
+                ],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
+                "documentationFiles": [],
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
+          },
+          {
+                "id": "AITASK-079",
+                "taskKey": "untrusted-input-screening",
+                "name": "Untrusted input screening",
+                "category": "security",
+                "level": "small",
+                "description": "Screen the supplied untrusted input for instruction-manipulation attempts and explain the model's assessment.",
+                "uses": "Screen the supplied untrusted input for instruction-manipulation attempts and explain the model's assessment.",
+                "inputs": [
+                      "Text or supported contents",
+                      "Optional context / task options"
+                ],
+                "outputs": [
+                      "AI-generated text / structured response"
+                ],
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Llama Prompt Guard 2 22M",
+                      "Llama Prompt Guard 2 86M"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "groq",
+                            "modelKey": "llama-prompt-guard-2-22m",
+                            "modelName": "Llama Prompt Guard 2 22M"
+                      },
+                      {
+                            "providerId": "groq",
+                            "modelKey": "llama-prompt-guard-2-86m",
+                            "modelName": "Llama Prompt Guard 2 86M"
+                      }
+                ],
+                "related": "Utility task key: untrusted-input-screening. Connected providers/models are listed above.",
+                "implementationFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
+                ],
+                "setupFiles": [
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
+                ],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
+                "documentationFiles": [],
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
+          },
+          {
+                "id": "AITASK-080",
+                "taskKey": "audio-translation",
+                "name": "Audio translation",
+                "category": "audio",
+                "level": "medium",
+                "description": "Translate supplied audio speech into English text using the configured Groq translation setup.",
+                "uses": "Translate supplied audio speech into English text using the configured Groq translation setup.",
+                "inputs": [
+                      "Caller-supplied audio file / stream",
+                      "Task options"
+                ],
+                "outputs": [
+                      "Transcribed or translated text"
+                ],
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Whisper Large V3"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "groq",
+                            "modelKey": "whisper-large-v3",
+                            "modelName": "Whisper Large V3"
+                      }
+                ],
+                "related": "Utility task key: audio-translation. Connected providers/models are listed above.",
+                "implementationFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
+                ],
+                "setupFiles": [
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
+                ],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
+                "documentationFiles": [],
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
+          },
+          {
+                "id": "AITASK-081",
+                "taskKey": "audio-transcription",
+                "name": "Audio transcription",
+                "category": "audio",
+                "level": "medium",
+                "description": "Convert supplied audio into text using the configured Groq transcription setup.",
+                "uses": "Convert supplied audio into text using the configured Groq transcription setup.",
+                "inputs": [
+                      "Caller-supplied audio file / stream",
+                      "Task options"
+                ],
+                "outputs": [
+                      "Transcribed or translated text"
+                ],
+                "provider": "Multiple integrated providers",
+                "models": [
+                      "Whisper Large V3 Turbo"
+                ],
+                "modelRefs": [
+                      {
+                            "providerId": "groq",
+                            "modelKey": "whisper-large-v3-turbo",
+                            "modelName": "Whisper Large V3 Turbo"
+                      }
+                ],
+                "related": "Utility task key: audio-transcription. Connected providers/models are listed above.",
+                "implementationFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.js"
+                ],
+                "setupFiles": [
+                      "Provider-specific model setup is injected into the task utility service; required model operation methods are checked."
+                ],
+                "testFiles": [
+                      "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                      "backend-new/src/shared/utilities/groqTaskUtilities.test.js"
+                ],
+                "documentationFiles": [],
+                "status": "Registered in provider task-utility source. Request/dispatch contracts have automated tests; live API availability and credentials remain runtime/account dependent."
           }
     ]
   },
