@@ -255,7 +255,7 @@ function TaskResourceSelection({ task, resourceTitle = "Task resources" }) {
     </details>
 
     <details className="mt-2 rounded-md border border-border bg-background/50 p-2">
-      <summary className="cursor-pointer text-xs font-medium">Other resources ({viewOnlyCount - (providers.length - providerIds.length) - (functionalities.length - relevantFunctionalities.length)})</summary>
+      <summary className="cursor-pointer text-xs font-medium">Other resources ({otherGroups.reduce((sum, [id]) => sum + getRecords(id).length, 0)})</summary>
       <div className="mt-2 space-y-2">
         {otherGroups.map(([id, label]) => {
           const records = getRecords(id);
