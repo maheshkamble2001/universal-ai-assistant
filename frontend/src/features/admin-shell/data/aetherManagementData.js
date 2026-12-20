@@ -1055,7 +1055,7 @@ export const AETHER_MANAGEMENTS = [
     "description": "Implemented task utilities with their real project use cases, provider/model coverage, implementation, setup, tests and documentation.",
     "examples": ["Claude Haiku task utilities", "Google Gemini task utilities", "Groq task utilities"],
     "fields": ["ID","Name","Description","Category / Type","Uses","Required inputs","Expected outputs","Provider / Models","Implementation file","Provider setup files","Test files","Documentation","Integration / verification status"],
-    "records": [
+    "records":[
       {
             "id": "UTIL-CLAUDE-answer",
             "name": "Answer",
@@ -1070,7 +1070,26 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
             "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
-            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/anthropic/utility.js",
+                  "backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js",
+                  "backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js"
+            ],
+            "provider": "Anthropic",
+            "models": [
+                  "Claude Haiku 5.5"
+            ]
       },
       {
             "id": "UTIL-CLAUDE-explain",
@@ -1086,7 +1105,26 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
             "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
-            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/anthropic/utility.js",
+                  "backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js",
+                  "backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js"
+            ],
+            "provider": "Anthropic",
+            "models": [
+                  "Claude Haiku 5.5"
+            ]
       },
       {
             "id": "UTIL-CLAUDE-summarize",
@@ -1102,7 +1140,26 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
             "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
-            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/anthropic/utility.js",
+                  "backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js",
+                  "backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js"
+            ],
+            "provider": "Anthropic",
+            "models": [
+                  "Claude Haiku 5.5"
+            ]
       },
       {
             "id": "UTIL-CLAUDE-analyze",
@@ -1118,7 +1175,26 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
             "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
-            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/anthropic/utility.js",
+                  "backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js",
+                  "backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js"
+            ],
+            "provider": "Anthropic",
+            "models": [
+                  "Claude Haiku 5.5"
+            ]
       },
       {
             "id": "UTIL-CLAUDE-compare",
@@ -1134,7 +1210,26 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
             "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
-            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/anthropic/utility.js",
+                  "backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js",
+                  "backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js"
+            ],
+            "provider": "Anthropic",
+            "models": [
+                  "Claude Haiku 5.5"
+            ]
       },
       {
             "id": "UTIL-CLAUDE-extract",
@@ -1150,7 +1245,26 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
             "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
-            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/anthropic/utility.js",
+                  "backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js",
+                  "backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js"
+            ],
+            "provider": "Anthropic",
+            "models": [
+                  "Claude Haiku 5.5"
+            ]
       },
       {
             "id": "UTIL-CLAUDE-classify",
@@ -1166,7 +1280,26 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
             "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
-            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/anthropic/utility.js",
+                  "backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js",
+                  "backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js"
+            ],
+            "provider": "Anthropic",
+            "models": [
+                  "Claude Haiku 5.5"
+            ]
       },
       {
             "id": "UTIL-CLAUDE-translate",
@@ -1182,7 +1315,26 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
             "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
-            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/anthropic/utility.js",
+                  "backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js",
+                  "backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js"
+            ],
+            "provider": "Anthropic",
+            "models": [
+                  "Claude Haiku 5.5"
+            ]
       },
       {
             "id": "UTIL-CLAUDE-rewrite",
@@ -1198,7 +1350,26 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
             "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
-            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/anthropic/utility.js",
+                  "backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js",
+                  "backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js"
+            ],
+            "provider": "Anthropic",
+            "models": [
+                  "Claude Haiku 5.5"
+            ]
       },
       {
             "id": "UTIL-CLAUDE-proofread",
@@ -1214,7 +1385,26 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
             "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
-            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/anthropic/utility.js",
+                  "backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js",
+                  "backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js"
+            ],
+            "provider": "Anthropic",
+            "models": [
+                  "Claude Haiku 5.5"
+            ]
       },
       {
             "id": "UTIL-CLAUDE-brainstorm",
@@ -1230,7 +1420,26 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
             "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
-            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/anthropic/utility.js",
+                  "backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js",
+                  "backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js"
+            ],
+            "provider": "Anthropic",
+            "models": [
+                  "Claude Haiku 5.5"
+            ]
       },
       {
             "id": "UTIL-CLAUDE-plan",
@@ -1246,7 +1455,26 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
             "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
-            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/anthropic/utility.js",
+                  "backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js",
+                  "backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js"
+            ],
+            "provider": "Anthropic",
+            "models": [
+                  "Claude Haiku 5.5"
+            ]
       },
       {
             "id": "UTIL-CLAUDE-reason",
@@ -1262,7 +1490,26 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
             "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
-            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/anthropic/utility.js",
+                  "backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js",
+                  "backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js"
+            ],
+            "provider": "Anthropic",
+            "models": [
+                  "Claude Haiku 5.5"
+            ]
       },
       {
             "id": "UTIL-CLAUDE-code_generate",
@@ -1278,7 +1525,26 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
             "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
-            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/anthropic/utility.js",
+                  "backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js",
+                  "backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js"
+            ],
+            "provider": "Anthropic",
+            "models": [
+                  "Claude Haiku 5.5"
+            ]
       },
       {
             "id": "UTIL-CLAUDE-code_review",
@@ -1294,7 +1560,26 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
             "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
-            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/anthropic/utility.js",
+                  "backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js",
+                  "backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js"
+            ],
+            "provider": "Anthropic",
+            "models": [
+                  "Claude Haiku 5.5"
+            ]
       },
       {
             "id": "UTIL-CLAUDE-debug",
@@ -1310,7 +1595,26 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
             "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
-            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/anthropic/utility.js",
+                  "backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js",
+                  "backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js"
+            ],
+            "provider": "Anthropic",
+            "models": [
+                  "Claude Haiku 5.5"
+            ]
       },
       {
             "id": "UTIL-CLAUDE-image_understanding",
@@ -1326,7 +1630,26 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
             "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
-            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/anthropic/utility.js",
+                  "backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js",
+                  "backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js"
+            ],
+            "provider": "Anthropic",
+            "models": [
+                  "Claude Haiku 5.5"
+            ]
       },
       {
             "id": "UTIL-CLAUDE-pdf_analysis",
@@ -1342,7 +1665,26 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
             "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
-            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/anthropic/utility.js",
+                  "backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js",
+                  "backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js"
+            ],
+            "provider": "Anthropic",
+            "models": [
+                  "Claude Haiku 5.5"
+            ]
       },
       {
             "id": "UTIL-CLAUDE-structured_extract",
@@ -1358,7 +1700,26 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
             "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
-            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/anthropic/utility.js",
+                  "backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js",
+                  "backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js"
+            ],
+            "provider": "Anthropic",
+            "models": [
+                  "Claude Haiku 5.5"
+            ]
       },
       {
             "id": "UTIL-CLAUDE-data_transform",
@@ -1374,7 +1735,26 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
             "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
-            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/anthropic/utility.js",
+                  "backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js",
+                  "backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js"
+            ],
+            "provider": "Anthropic",
+            "models": [
+                  "Claude Haiku 5.5"
+            ]
       },
       {
             "id": "UTIL-CLAUDE-tool_selection",
@@ -1390,7 +1770,26 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
             "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
-            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/anthropic/utility.js",
+                  "backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js",
+                  "backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js"
+            ],
+            "provider": "Anthropic",
+            "models": [
+                  "Claude Haiku 5.5"
+            ]
       },
       {
             "id": "UTIL-CLAUDE-shorten",
@@ -1406,7 +1805,26 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
             "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
-            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/anthropic/utility.js",
+                  "backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js",
+                  "backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js"
+            ],
+            "provider": "Anthropic",
+            "models": [
+                  "Claude Haiku 5.5"
+            ]
       },
       {
             "id": "UTIL-CLAUDE-expand",
@@ -1422,7 +1840,26 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
             "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
-            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/anthropic/utility.js",
+                  "backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js",
+                  "backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js"
+            ],
+            "provider": "Anthropic",
+            "models": [
+                  "Claude Haiku 5.5"
+            ]
       },
       {
             "id": "UTIL-CLAUDE-change_tone",
@@ -1438,7 +1875,26 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
             "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
-            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/anthropic/utility.js",
+                  "backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js",
+                  "backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js"
+            ],
+            "provider": "Anthropic",
+            "models": [
+                  "Claude Haiku 5.5"
+            ]
       },
       {
             "id": "UTIL-CLAUDE-format_text",
@@ -1454,7 +1910,26 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
             "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
-            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/anthropic/utility.js",
+                  "backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js",
+                  "backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js"
+            ],
+            "provider": "Anthropic",
+            "models": [
+                  "Claude Haiku 5.5"
+            ]
       },
       {
             "id": "UTIL-CLAUDE-generate_title",
@@ -1470,7 +1945,26 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
             "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
-            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/anthropic/utility.js",
+                  "backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js",
+                  "backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js"
+            ],
+            "provider": "Anthropic",
+            "models": [
+                  "Claude Haiku 5.5"
+            ]
       },
       {
             "id": "UTIL-CLAUDE-extract_keywords",
@@ -1486,7 +1980,26 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
             "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
-            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/anthropic/utility.js",
+                  "backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js",
+                  "backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js"
+            ],
+            "provider": "Anthropic",
+            "models": [
+                  "Claude Haiku 5.5"
+            ]
       },
       {
             "id": "UTIL-CLAUDE-detect_sentiment",
@@ -1502,7 +2015,26 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
             "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
-            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/anthropic/utility.js",
+                  "backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js",
+                  "backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js"
+            ],
+            "provider": "Anthropic",
+            "models": [
+                  "Claude Haiku 5.5"
+            ]
       },
       {
             "id": "UTIL-CLAUDE-detect_intent",
@@ -1518,7 +2050,26 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
             "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
-            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/anthropic/utility.js",
+                  "backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js",
+                  "backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js"
+            ],
+            "provider": "Anthropic",
+            "models": [
+                  "Claude Haiku 5.5"
+            ]
       },
       {
             "id": "UTIL-CLAUDE-outline",
@@ -1534,7 +2085,26 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
             "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
-            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/anthropic/utility.js",
+                  "backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js",
+                  "backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js"
+            ],
+            "provider": "Anthropic",
+            "models": [
+                  "Claude Haiku 5.5"
+            ]
       },
       {
             "id": "UTIL-CLAUDE-key_points",
@@ -1550,7 +2120,26 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
             "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
-            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/anthropic/utility.js",
+                  "backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js",
+                  "backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js"
+            ],
+            "provider": "Anthropic",
+            "models": [
+                  "Claude Haiku 5.5"
+            ]
       },
       {
             "id": "UTIL-CLAUDE-faq_generate",
@@ -1566,7 +2155,26 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
             "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
-            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/anthropic/utility.js",
+                  "backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js",
+                  "backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js"
+            ],
+            "provider": "Anthropic",
+            "models": [
+                  "Claude Haiku 5.5"
+            ]
       },
       {
             "id": "UTIL-CLAUDE-email_draft",
@@ -1582,7 +2190,26 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
             "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
-            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/anthropic/utility.js",
+                  "backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js",
+                  "backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js"
+            ],
+            "provider": "Anthropic",
+            "models": [
+                  "Claude Haiku 5.5"
+            ]
       },
       {
             "id": "UTIL-CLAUDE-meeting_notes",
@@ -1598,7 +2225,26 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
             "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
-            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/anthropic/utility.js",
+                  "backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js",
+                  "backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js"
+            ],
+            "provider": "Anthropic",
+            "models": [
+                  "Claude Haiku 5.5"
+            ]
       },
       {
             "id": "UTIL-CLAUDE-action_items",
@@ -1614,7 +2260,26 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
             "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
-            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/anthropic/utility.js",
+                  "backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js",
+                  "backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js"
+            ],
+            "provider": "Anthropic",
+            "models": [
+                  "Claude Haiku 5.5"
+            ]
       },
       {
             "id": "UTIL-CLAUDE-generate_test_cases",
@@ -1630,7 +2295,26 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
             "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
-            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/anthropic/utility.js",
+                  "backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js",
+                  "backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js"
+            ],
+            "provider": "Anthropic",
+            "models": [
+                  "Claude Haiku 5.5"
+            ]
       },
       {
             "id": "UTIL-CLAUDE-requirements_analysis",
@@ -1646,7 +2330,26 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
             "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
-            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/anthropic/utility.js",
+                  "backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js",
+                  "backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js"
+            ],
+            "provider": "Anthropic",
+            "models": [
+                  "Claude Haiku 5.5"
+            ]
       },
       {
             "id": "UTIL-CLAUDE-write_sop",
@@ -1662,7 +2365,26 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
             "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
-            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/anthropic/utility.js",
+                  "backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js",
+                  "backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js"
+            ],
+            "provider": "Anthropic",
+            "models": [
+                  "Claude Haiku 5.5"
+            ]
       },
       {
             "id": "UTIL-CLAUDE-create_proposal",
@@ -1678,7 +2400,26 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
             "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
-            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/anthropic/utility.js",
+                  "backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js",
+                  "backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js"
+            ],
+            "provider": "Anthropic",
+            "models": [
+                  "Claude Haiku 5.5"
+            ]
       },
       {
             "id": "UTIL-CLAUDE-decision_matrix",
@@ -1694,7 +2435,26 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
             "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
-            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/anthropic/utility.js",
+                  "backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js",
+                  "backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js"
+            ],
+            "provider": "Anthropic",
+            "models": [
+                  "Claude Haiku 5.5"
+            ]
       },
       {
             "id": "UTIL-CLAUDE-risk_assessment",
@@ -1710,7 +2470,26 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
             "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
-            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/anthropic/utility.js",
+                  "backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js",
+                  "backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js"
+            ],
+            "provider": "Anthropic",
+            "models": [
+                  "Claude Haiku 5.5"
+            ]
       },
       {
             "id": "UTIL-CLAUDE-research_synthesis",
@@ -1726,7 +2505,26 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
             "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
-            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/anthropic/utility.js",
+                  "backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js",
+                  "backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js"
+            ],
+            "provider": "Anthropic",
+            "models": [
+                  "Claude Haiku 5.5"
+            ]
       },
       {
             "id": "UTIL-CLAUDE-document_review",
@@ -1742,7 +2540,26 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
             "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
-            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/anthropic/utility.js",
+                  "backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js",
+                  "backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js"
+            ],
+            "provider": "Anthropic",
+            "models": [
+                  "Claude Haiku 5.5"
+            ]
       },
       {
             "id": "UTIL-CLAUDE-sql_assistance",
@@ -1758,7 +2575,26 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
             "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
-            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/anthropic/utility.js",
+                  "backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js",
+                  "backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js"
+            ],
+            "provider": "Anthropic",
+            "models": [
+                  "Claude Haiku 5.5"
+            ]
       },
       {
             "id": "UTIL-CLAUDE-data_quality_review",
@@ -1774,7 +2610,26 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
             "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
-            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/anthropic/utility.js",
+                  "backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js",
+                  "backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js"
+            ],
+            "provider": "Anthropic",
+            "models": [
+                  "Claude Haiku 5.5"
+            ]
       },
       {
             "id": "UTIL-CLAUDE-presentation_outline",
@@ -1790,7 +2645,26 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
             "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
-            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/anthropic/utility.js",
+                  "backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js",
+                  "backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js"
+            ],
+            "provider": "Anthropic",
+            "models": [
+                  "Claude Haiku 5.5"
+            ]
       },
       {
             "id": "UTIL-CLAUDE-learning_plan",
@@ -1806,7 +2680,26 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
             "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
-            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/anthropic/utility.js",
+                  "backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js",
+                  "backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js"
+            ],
+            "provider": "Anthropic",
+            "models": [
+                  "Claude Haiku 5.5"
+            ]
       },
       {
             "id": "UTIL-CLAUDE-long_document_synthesis",
@@ -1822,7 +2715,26 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
             "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
-            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/anthropic/utility.js",
+                  "backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js",
+                  "backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js"
+            ],
+            "provider": "Anthropic",
+            "models": [
+                  "Claude Haiku 5.5"
+            ]
       },
       {
             "id": "UTIL-CLAUDE-project_plan",
@@ -1838,7 +2750,26 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
             "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
-            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/anthropic/utility.js",
+                  "backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js",
+                  "backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js"
+            ],
+            "provider": "Anthropic",
+            "models": [
+                  "Claude Haiku 5.5"
+            ]
       },
       {
             "id": "UTIL-CLAUDE-technical_architecture",
@@ -1854,7 +2785,26 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
             "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
-            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/anthropic/utility.js",
+                  "backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js",
+                  "backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js"
+            ],
+            "provider": "Anthropic",
+            "models": [
+                  "Claude Haiku 5.5"
+            ]
       },
       {
             "id": "UTIL-CLAUDE-business_strategy",
@@ -1870,7 +2820,26 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
             "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
-            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/anthropic/utility.js",
+                  "backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js",
+                  "backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js"
+            ],
+            "provider": "Anthropic",
+            "models": [
+                  "Claude Haiku 5.5"
+            ]
       },
       {
             "id": "UTIL-CLAUDE-comprehensive_report",
@@ -1886,7 +2855,26 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
             "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
-            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/anthropic/utility.js",
+                  "backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js",
+                  "backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js"
+            ],
+            "provider": "Anthropic",
+            "models": [
+                  "Claude Haiku 5.5"
+            ]
       },
       {
             "id": "UTIL-CLAUDE-workflow_design",
@@ -1902,7 +2890,26 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
             "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
-            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/anthropic/utility.js",
+                  "backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js",
+                  "backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js"
+            ],
+            "provider": "Anthropic",
+            "models": [
+                  "Claude Haiku 5.5"
+            ]
       },
       {
             "id": "UTIL-CLAUDE-migration_plan",
@@ -1918,7 +2925,26 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
             "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
-            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/anthropic/utility.js",
+                  "backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js",
+                  "backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js"
+            ],
+            "provider": "Anthropic",
+            "models": [
+                  "Claude Haiku 5.5"
+            ]
       },
       {
             "id": "UTIL-CLAUDE-systematic_code_change",
@@ -1934,7 +2960,26 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
             "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
-            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/anthropic/utility.js",
+                  "backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js",
+                  "backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js"
+            ],
+            "provider": "Anthropic",
+            "models": [
+                  "Claude Haiku 5.5"
+            ]
       },
       {
             "id": "UTIL-CLAUDE-knowledge_synthesis",
@@ -1950,7 +2995,26 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
             "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
-            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/anthropic/utility.js",
+                  "backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js",
+                  "backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js"
+            ],
+            "provider": "Anthropic",
+            "models": [
+                  "Claude Haiku 5.5"
+            ]
       },
       {
             "id": "UTIL-CLAUDE-goal_roadmap",
@@ -1966,7 +3030,26 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
             "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
-            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/anthropic/utility.js",
+                  "backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js",
+                  "backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js"
+            ],
+            "provider": "Anthropic",
+            "models": [
+                  "Claude Haiku 5.5"
+            ]
       },
       {
             "id": "UTIL-CLAUDE-task_decomposition",
@@ -1982,7 +3065,26 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
             "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
-            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/anthropic/utility.js",
+                  "backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js",
+                  "backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js"
+            ],
+            "provider": "Anthropic",
+            "models": [
+                  "Claude Haiku 5.5"
+            ]
       },
       {
             "id": "UTIL-CLAUDE-multi_step_solution",
@@ -1998,7 +3100,26 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
             "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
-            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/anthropic/utility.js",
+                  "backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js",
+                  "backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js"
+            ],
+            "provider": "Anthropic",
+            "models": [
+                  "Claude Haiku 5.5"
+            ]
       },
       {
             "id": "UTIL-CLAUDE-root_cause_analysis",
@@ -2014,7 +3135,26 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
             "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
-            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/anthropic/utility.js",
+                  "backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js",
+                  "backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js"
+            ],
+            "provider": "Anthropic",
+            "models": [
+                  "Claude Haiku 5.5"
+            ]
       },
       {
             "id": "UTIL-CLAUDE-complex_decision_analysis",
@@ -2030,7 +3170,26 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
             "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
-            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/anthropic/utility.js",
+                  "backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js",
+                  "backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js"
+            ],
+            "provider": "Anthropic",
+            "models": [
+                  "Claude Haiku 5.5"
+            ]
       },
       {
             "id": "UTIL-CLAUDE-program_roadmap",
@@ -2046,7 +3205,26 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
             "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
-            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/anthropic/utility.js",
+                  "backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js",
+                  "backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js"
+            ],
+            "provider": "Anthropic",
+            "models": [
+                  "Claude Haiku 5.5"
+            ]
       },
       {
             "id": "UTIL-CLAUDE-multi_source_consistency",
@@ -2062,7 +3240,26 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
             "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
-            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/anthropic/utility.js",
+                  "backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js",
+                  "backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js"
+            ],
+            "provider": "Anthropic",
+            "models": [
+                  "Claude Haiku 5.5"
+            ]
       },
       {
             "id": "UTIL-CLAUDE-tool_orchestration_plan",
@@ -2078,7 +3275,26 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
             "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
-            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/anthropic/utility.js",
+                  "backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js",
+                  "backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js"
+            ],
+            "provider": "Anthropic",
+            "models": [
+                  "Claude Haiku 5.5"
+            ]
       },
       {
             "id": "UTIL-CLAUDE-solution_architecture_review",
@@ -2094,7 +3310,26 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
             "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
-            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/anthropic/utility.js",
+                  "backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js",
+                  "backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js"
+            ],
+            "provider": "Anthropic",
+            "models": [
+                  "Claude Haiku 5.5"
+            ]
       },
       {
             "id": "UTIL-CLAUDE-execution_blueprint",
@@ -2110,7 +3345,26 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
             "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
-            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/anthropic/utility.js",
+                  "backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js",
+                  "backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js"
+            ],
+            "provider": "Anthropic",
+            "models": [
+                  "Claude Haiku 5.5"
+            ]
       },
       {
             "id": "UTIL-GEMINI-answer",
@@ -2126,7 +3380,36 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Google Gemini; Models: Gemini Robotics ER 2 Preview, Gemini 3.6 Flash, Gemini 3.1 Flash Lite, Gemma 4 26B, Gemma 4 31B, Gemini 3 Flash",
             "files": "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js · backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js · backend-new/src/modules/ai/providers/google-gemini/utility.js · backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js",
-            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed."
+            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/utility.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js"
+            ],
+            "provider": "Google Gemini",
+            "models": [
+                  "Gemini Robotics ER 2 Preview",
+                  "Gemini 3.6 Flash",
+                  "Gemini 3.1 Flash Lite",
+                  "Gemma 4 26B",
+                  "Gemma 4 31B",
+                  "Gemini 3 Flash"
+            ]
       },
       {
             "id": "UTIL-GEMINI-explain",
@@ -2142,7 +3425,36 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Google Gemini; Models: Gemini Robotics ER 2 Preview, Gemini 3.6 Flash, Gemini 3.1 Flash Lite, Gemma 4 26B, Gemma 4 31B, Gemini 3 Flash",
             "files": "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js · backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js · backend-new/src/modules/ai/providers/google-gemini/utility.js · backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js",
-            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed."
+            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/utility.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js"
+            ],
+            "provider": "Google Gemini",
+            "models": [
+                  "Gemini Robotics ER 2 Preview",
+                  "Gemini 3.6 Flash",
+                  "Gemini 3.1 Flash Lite",
+                  "Gemma 4 26B",
+                  "Gemma 4 31B",
+                  "Gemini 3 Flash"
+            ]
       },
       {
             "id": "UTIL-GEMINI-summarize",
@@ -2158,7 +3470,36 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Google Gemini; Models: Gemini Robotics ER 2 Preview, Gemini 3.6 Flash, Gemini 3.1 Flash Lite, Gemma 4 26B, Gemma 4 31B, Gemini 3 Flash",
             "files": "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js · backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js · backend-new/src/modules/ai/providers/google-gemini/utility.js · backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js",
-            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed."
+            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/utility.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js"
+            ],
+            "provider": "Google Gemini",
+            "models": [
+                  "Gemini Robotics ER 2 Preview",
+                  "Gemini 3.6 Flash",
+                  "Gemini 3.1 Flash Lite",
+                  "Gemma 4 26B",
+                  "Gemma 4 31B",
+                  "Gemini 3 Flash"
+            ]
       },
       {
             "id": "UTIL-GEMINI-analyze",
@@ -2174,7 +3515,36 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Google Gemini; Models: Gemini Robotics ER 2 Preview, Gemini 3.6 Flash, Gemini 3.1 Flash Lite, Gemma 4 26B, Gemma 4 31B, Gemini 3 Flash",
             "files": "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js · backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js · backend-new/src/modules/ai/providers/google-gemini/utility.js · backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js",
-            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed."
+            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/utility.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js"
+            ],
+            "provider": "Google Gemini",
+            "models": [
+                  "Gemini Robotics ER 2 Preview",
+                  "Gemini 3.6 Flash",
+                  "Gemini 3.1 Flash Lite",
+                  "Gemma 4 26B",
+                  "Gemma 4 31B",
+                  "Gemini 3 Flash"
+            ]
       },
       {
             "id": "UTIL-GEMINI-compare",
@@ -2190,7 +3560,36 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Google Gemini; Models: Gemini Robotics ER 2 Preview, Gemini 3.6 Flash, Gemini 3.1 Flash Lite, Gemma 4 26B, Gemma 4 31B, Gemini 3 Flash",
             "files": "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js · backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js · backend-new/src/modules/ai/providers/google-gemini/utility.js · backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js",
-            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed."
+            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/utility.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js"
+            ],
+            "provider": "Google Gemini",
+            "models": [
+                  "Gemini Robotics ER 2 Preview",
+                  "Gemini 3.6 Flash",
+                  "Gemini 3.1 Flash Lite",
+                  "Gemma 4 26B",
+                  "Gemma 4 31B",
+                  "Gemini 3 Flash"
+            ]
       },
       {
             "id": "UTIL-GEMINI-extract",
@@ -2206,7 +3605,36 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Google Gemini; Models: Gemini Robotics ER 2 Preview, Gemini 3.6 Flash, Gemini 3.1 Flash Lite, Gemma 4 26B, Gemma 4 31B, Gemini 3 Flash",
             "files": "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js · backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js · backend-new/src/modules/ai/providers/google-gemini/utility.js · backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js",
-            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed."
+            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/utility.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js"
+            ],
+            "provider": "Google Gemini",
+            "models": [
+                  "Gemini Robotics ER 2 Preview",
+                  "Gemini 3.6 Flash",
+                  "Gemini 3.1 Flash Lite",
+                  "Gemma 4 26B",
+                  "Gemma 4 31B",
+                  "Gemini 3 Flash"
+            ]
       },
       {
             "id": "UTIL-GEMINI-classify",
@@ -2222,7 +3650,36 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Google Gemini; Models: Gemini Robotics ER 2 Preview, Gemini 3.6 Flash, Gemini 3.1 Flash Lite, Gemma 4 26B, Gemma 4 31B, Gemini 3 Flash",
             "files": "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js · backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js · backend-new/src/modules/ai/providers/google-gemini/utility.js · backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js",
-            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed."
+            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/utility.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js"
+            ],
+            "provider": "Google Gemini",
+            "models": [
+                  "Gemini Robotics ER 2 Preview",
+                  "Gemini 3.6 Flash",
+                  "Gemini 3.1 Flash Lite",
+                  "Gemma 4 26B",
+                  "Gemma 4 31B",
+                  "Gemini 3 Flash"
+            ]
       },
       {
             "id": "UTIL-GEMINI-translate",
@@ -2238,7 +3695,36 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Google Gemini; Models: Gemini Robotics ER 2 Preview, Gemini 3.6 Flash, Gemini 3.1 Flash Lite, Gemma 4 26B, Gemma 4 31B, Gemini 3 Flash",
             "files": "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js · backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js · backend-new/src/modules/ai/providers/google-gemini/utility.js · backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js",
-            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed."
+            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/utility.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js"
+            ],
+            "provider": "Google Gemini",
+            "models": [
+                  "Gemini Robotics ER 2 Preview",
+                  "Gemini 3.6 Flash",
+                  "Gemini 3.1 Flash Lite",
+                  "Gemma 4 26B",
+                  "Gemma 4 31B",
+                  "Gemini 3 Flash"
+            ]
       },
       {
             "id": "UTIL-GEMINI-rewrite",
@@ -2254,7 +3740,36 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Google Gemini; Models: Gemini Robotics ER 2 Preview, Gemini 3.6 Flash, Gemini 3.1 Flash Lite, Gemma 4 26B, Gemma 4 31B, Gemini 3 Flash",
             "files": "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js · backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js · backend-new/src/modules/ai/providers/google-gemini/utility.js · backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js",
-            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed."
+            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/utility.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js"
+            ],
+            "provider": "Google Gemini",
+            "models": [
+                  "Gemini Robotics ER 2 Preview",
+                  "Gemini 3.6 Flash",
+                  "Gemini 3.1 Flash Lite",
+                  "Gemma 4 26B",
+                  "Gemma 4 31B",
+                  "Gemini 3 Flash"
+            ]
       },
       {
             "id": "UTIL-GEMINI-proofread",
@@ -2270,7 +3785,36 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Google Gemini; Models: Gemini Robotics ER 2 Preview, Gemini 3.6 Flash, Gemini 3.1 Flash Lite, Gemma 4 26B, Gemma 4 31B, Gemini 3 Flash",
             "files": "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js · backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js · backend-new/src/modules/ai/providers/google-gemini/utility.js · backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js",
-            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed."
+            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/utility.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js"
+            ],
+            "provider": "Google Gemini",
+            "models": [
+                  "Gemini Robotics ER 2 Preview",
+                  "Gemini 3.6 Flash",
+                  "Gemini 3.1 Flash Lite",
+                  "Gemma 4 26B",
+                  "Gemma 4 31B",
+                  "Gemini 3 Flash"
+            ]
       },
       {
             "id": "UTIL-GEMINI-brainstorm",
@@ -2286,7 +3830,36 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Google Gemini; Models: Gemini Robotics ER 2 Preview, Gemini 3.6 Flash, Gemini 3.1 Flash Lite, Gemma 4 26B, Gemma 4 31B, Gemini 3 Flash",
             "files": "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js · backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js · backend-new/src/modules/ai/providers/google-gemini/utility.js · backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js",
-            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed."
+            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/utility.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js"
+            ],
+            "provider": "Google Gemini",
+            "models": [
+                  "Gemini Robotics ER 2 Preview",
+                  "Gemini 3.6 Flash",
+                  "Gemini 3.1 Flash Lite",
+                  "Gemma 4 26B",
+                  "Gemma 4 31B",
+                  "Gemini 3 Flash"
+            ]
       },
       {
             "id": "UTIL-GEMINI-outline",
@@ -2302,7 +3875,36 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Google Gemini; Models: Gemini Robotics ER 2 Preview, Gemini 3.6 Flash, Gemini 3.1 Flash Lite, Gemma 4 26B, Gemma 4 31B, Gemini 3 Flash",
             "files": "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js · backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js · backend-new/src/modules/ai/providers/google-gemini/utility.js · backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js",
-            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed."
+            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/utility.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js"
+            ],
+            "provider": "Google Gemini",
+            "models": [
+                  "Gemini Robotics ER 2 Preview",
+                  "Gemini 3.6 Flash",
+                  "Gemini 3.1 Flash Lite",
+                  "Gemma 4 26B",
+                  "Gemma 4 31B",
+                  "Gemini 3 Flash"
+            ]
       },
       {
             "id": "UTIL-GEMINI-plan",
@@ -2318,7 +3920,36 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Google Gemini; Models: Gemini Robotics ER 2 Preview, Gemini 3.6 Flash, Gemini 3.1 Flash Lite, Gemma 4 26B, Gemma 4 31B, Gemini 3 Flash",
             "files": "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js · backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js · backend-new/src/modules/ai/providers/google-gemini/utility.js · backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js",
-            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed."
+            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/utility.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js"
+            ],
+            "provider": "Google Gemini",
+            "models": [
+                  "Gemini Robotics ER 2 Preview",
+                  "Gemini 3.6 Flash",
+                  "Gemini 3.1 Flash Lite",
+                  "Gemma 4 26B",
+                  "Gemma 4 31B",
+                  "Gemini 3 Flash"
+            ]
       },
       {
             "id": "UTIL-GEMINI-reason",
@@ -2334,7 +3965,36 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Google Gemini; Models: Gemini Robotics ER 2 Preview, Gemini 3.6 Flash, Gemini 3.1 Flash Lite, Gemma 4 26B, Gemma 4 31B, Gemini 3 Flash",
             "files": "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js · backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js · backend-new/src/modules/ai/providers/google-gemini/utility.js · backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js",
-            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed."
+            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/utility.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js"
+            ],
+            "provider": "Google Gemini",
+            "models": [
+                  "Gemini Robotics ER 2 Preview",
+                  "Gemini 3.6 Flash",
+                  "Gemini 3.1 Flash Lite",
+                  "Gemma 4 26B",
+                  "Gemma 4 31B",
+                  "Gemini 3 Flash"
+            ]
       },
       {
             "id": "UTIL-GEMINI-code_generate",
@@ -2350,7 +4010,36 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Google Gemini; Models: Gemini Robotics ER 2 Preview, Gemini 3.6 Flash, Gemini 3.1 Flash Lite, Gemma 4 26B, Gemma 4 31B, Gemini 3 Flash",
             "files": "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js · backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js · backend-new/src/modules/ai/providers/google-gemini/utility.js · backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js",
-            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed."
+            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/utility.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js"
+            ],
+            "provider": "Google Gemini",
+            "models": [
+                  "Gemini Robotics ER 2 Preview",
+                  "Gemini 3.6 Flash",
+                  "Gemini 3.1 Flash Lite",
+                  "Gemma 4 26B",
+                  "Gemma 4 31B",
+                  "Gemini 3 Flash"
+            ]
       },
       {
             "id": "UTIL-GEMINI-code_review",
@@ -2366,7 +4055,36 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Google Gemini; Models: Gemini Robotics ER 2 Preview, Gemini 3.6 Flash, Gemini 3.1 Flash Lite, Gemma 4 26B, Gemma 4 31B, Gemini 3 Flash",
             "files": "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js · backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js · backend-new/src/modules/ai/providers/google-gemini/utility.js · backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js",
-            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed."
+            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/utility.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js"
+            ],
+            "provider": "Google Gemini",
+            "models": [
+                  "Gemini Robotics ER 2 Preview",
+                  "Gemini 3.6 Flash",
+                  "Gemini 3.1 Flash Lite",
+                  "Gemma 4 26B",
+                  "Gemma 4 31B",
+                  "Gemini 3 Flash"
+            ]
       },
       {
             "id": "UTIL-GEMINI-debug",
@@ -2382,7 +4100,36 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Google Gemini; Models: Gemini Robotics ER 2 Preview, Gemini 3.6 Flash, Gemini 3.1 Flash Lite, Gemma 4 26B, Gemma 4 31B, Gemini 3 Flash",
             "files": "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js · backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js · backend-new/src/modules/ai/providers/google-gemini/utility.js · backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js",
-            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed."
+            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/utility.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js"
+            ],
+            "provider": "Google Gemini",
+            "models": [
+                  "Gemini Robotics ER 2 Preview",
+                  "Gemini 3.6 Flash",
+                  "Gemini 3.1 Flash Lite",
+                  "Gemma 4 26B",
+                  "Gemma 4 31B",
+                  "Gemini 3 Flash"
+            ]
       },
       {
             "id": "UTIL-GEMINI-structured_extract",
@@ -2398,7 +4145,36 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Google Gemini; Models: Gemini Robotics ER 2 Preview, Gemini 3.6 Flash, Gemini 3.1 Flash Lite, Gemma 4 26B, Gemma 4 31B, Gemini 3 Flash",
             "files": "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js · backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js · backend-new/src/modules/ai/providers/google-gemini/utility.js · backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js",
-            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed."
+            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/utility.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js"
+            ],
+            "provider": "Google Gemini",
+            "models": [
+                  "Gemini Robotics ER 2 Preview",
+                  "Gemini 3.6 Flash",
+                  "Gemini 3.1 Flash Lite",
+                  "Gemma 4 26B",
+                  "Gemma 4 31B",
+                  "Gemini 3 Flash"
+            ]
       },
       {
             "id": "UTIL-GEMINI-data_transform",
@@ -2414,7 +4190,36 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Google Gemini; Models: Gemini Robotics ER 2 Preview, Gemini 3.6 Flash, Gemini 3.1 Flash Lite, Gemma 4 26B, Gemma 4 31B, Gemini 3 Flash",
             "files": "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js · backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js · backend-new/src/modules/ai/providers/google-gemini/utility.js · backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js",
-            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed."
+            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/utility.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js"
+            ],
+            "provider": "Google Gemini",
+            "models": [
+                  "Gemini Robotics ER 2 Preview",
+                  "Gemini 3.6 Flash",
+                  "Gemini 3.1 Flash Lite",
+                  "Gemma 4 26B",
+                  "Gemma 4 31B",
+                  "Gemini 3 Flash"
+            ]
       },
       {
             "id": "UTIL-GEMINI-generate_test_cases",
@@ -2430,7 +4235,36 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Google Gemini; Models: Gemini Robotics ER 2 Preview, Gemini 3.6 Flash, Gemini 3.1 Flash Lite, Gemma 4 26B, Gemma 4 31B, Gemini 3 Flash",
             "files": "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js · backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js · backend-new/src/modules/ai/providers/google-gemini/utility.js · backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js",
-            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed."
+            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/utility.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js"
+            ],
+            "provider": "Google Gemini",
+            "models": [
+                  "Gemini Robotics ER 2 Preview",
+                  "Gemini 3.6 Flash",
+                  "Gemini 3.1 Flash Lite",
+                  "Gemma 4 26B",
+                  "Gemma 4 31B",
+                  "Gemini 3 Flash"
+            ]
       },
       {
             "id": "UTIL-GEMINI-requirements_analysis",
@@ -2446,7 +4280,36 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Google Gemini; Models: Gemini Robotics ER 2 Preview, Gemini 3.6 Flash, Gemini 3.1 Flash Lite, Gemma 4 26B, Gemma 4 31B, Gemini 3 Flash",
             "files": "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js · backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js · backend-new/src/modules/ai/providers/google-gemini/utility.js · backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js",
-            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed."
+            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/utility.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js"
+            ],
+            "provider": "Google Gemini",
+            "models": [
+                  "Gemini Robotics ER 2 Preview",
+                  "Gemini 3.6 Flash",
+                  "Gemini 3.1 Flash Lite",
+                  "Gemma 4 26B",
+                  "Gemma 4 31B",
+                  "Gemini 3 Flash"
+            ]
       },
       {
             "id": "UTIL-GEMINI-risk_assessment",
@@ -2462,7 +4325,36 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Google Gemini; Models: Gemini Robotics ER 2 Preview, Gemini 3.6 Flash, Gemini 3.1 Flash Lite, Gemma 4 26B, Gemma 4 31B, Gemini 3 Flash",
             "files": "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js · backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js · backend-new/src/modules/ai/providers/google-gemini/utility.js · backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js",
-            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed."
+            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/utility.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js"
+            ],
+            "provider": "Google Gemini",
+            "models": [
+                  "Gemini Robotics ER 2 Preview",
+                  "Gemini 3.6 Flash",
+                  "Gemini 3.1 Flash Lite",
+                  "Gemma 4 26B",
+                  "Gemma 4 31B",
+                  "Gemini 3 Flash"
+            ]
       },
       {
             "id": "UTIL-GEMINI-project_plan",
@@ -2478,7 +4370,36 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Google Gemini; Models: Gemini Robotics ER 2 Preview, Gemini 3.6 Flash, Gemini 3.1 Flash Lite, Gemma 4 26B, Gemma 4 31B, Gemini 3 Flash",
             "files": "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js · backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js · backend-new/src/modules/ai/providers/google-gemini/utility.js · backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js",
-            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed."
+            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/utility.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js"
+            ],
+            "provider": "Google Gemini",
+            "models": [
+                  "Gemini Robotics ER 2 Preview",
+                  "Gemini 3.6 Flash",
+                  "Gemini 3.1 Flash Lite",
+                  "Gemma 4 26B",
+                  "Gemma 4 31B",
+                  "Gemini 3 Flash"
+            ]
       },
       {
             "id": "UTIL-GEMINI-technical_architecture",
@@ -2494,7 +4415,36 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Google Gemini; Models: Gemini Robotics ER 2 Preview, Gemini 3.6 Flash, Gemini 3.1 Flash Lite, Gemma 4 26B, Gemma 4 31B, Gemini 3 Flash",
             "files": "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js · backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js · backend-new/src/modules/ai/providers/google-gemini/utility.js · backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js",
-            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed."
+            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/utility.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js"
+            ],
+            "provider": "Google Gemini",
+            "models": [
+                  "Gemini Robotics ER 2 Preview",
+                  "Gemini 3.6 Flash",
+                  "Gemini 3.1 Flash Lite",
+                  "Gemma 4 26B",
+                  "Gemma 4 31B",
+                  "Gemini 3 Flash"
+            ]
       },
       {
             "id": "UTIL-GEMINI-workflow_design",
@@ -2510,7 +4460,36 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Google Gemini; Models: Gemini Robotics ER 2 Preview, Gemini 3.6 Flash, Gemini 3.1 Flash Lite, Gemma 4 26B, Gemma 4 31B, Gemini 3 Flash",
             "files": "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js · backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js · backend-new/src/modules/ai/providers/google-gemini/utility.js · backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js",
-            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed."
+            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/utility.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js"
+            ],
+            "provider": "Google Gemini",
+            "models": [
+                  "Gemini Robotics ER 2 Preview",
+                  "Gemini 3.6 Flash",
+                  "Gemini 3.1 Flash Lite",
+                  "Gemma 4 26B",
+                  "Gemma 4 31B",
+                  "Gemini 3 Flash"
+            ]
       },
       {
             "id": "UTIL-GEMINI-task_decomposition",
@@ -2526,7 +4505,36 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Google Gemini; Models: Gemini Robotics ER 2 Preview, Gemini 3.6 Flash, Gemini 3.1 Flash Lite, Gemma 4 26B, Gemma 4 31B, Gemini 3 Flash",
             "files": "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js · backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js · backend-new/src/modules/ai/providers/google-gemini/utility.js · backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js",
-            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed."
+            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/utility.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js"
+            ],
+            "provider": "Google Gemini",
+            "models": [
+                  "Gemini Robotics ER 2 Preview",
+                  "Gemini 3.6 Flash",
+                  "Gemini 3.1 Flash Lite",
+                  "Gemma 4 26B",
+                  "Gemma 4 31B",
+                  "Gemini 3 Flash"
+            ]
       },
       {
             "id": "UTIL-GEMINI-root_cause_analysis",
@@ -2542,7 +4550,36 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Google Gemini; Models: Gemini Robotics ER 2 Preview, Gemini 3.6 Flash, Gemini 3.1 Flash Lite, Gemma 4 26B, Gemma 4 31B, Gemini 3 Flash",
             "files": "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js · backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js · backend-new/src/modules/ai/providers/google-gemini/utility.js · backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js",
-            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed."
+            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/utility.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js"
+            ],
+            "provider": "Google Gemini",
+            "models": [
+                  "Gemini Robotics ER 2 Preview",
+                  "Gemini 3.6 Flash",
+                  "Gemini 3.1 Flash Lite",
+                  "Gemma 4 26B",
+                  "Gemma 4 31B",
+                  "Gemini 3 Flash"
+            ]
       },
       {
             "id": "UTIL-GEMINI-execution_blueprint",
@@ -2558,7 +4595,36 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Google Gemini; Models: Gemini Robotics ER 2 Preview, Gemini 3.6 Flash, Gemini 3.1 Flash Lite, Gemma 4 26B, Gemma 4 31B, Gemini 3 Flash",
             "files": "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js · backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js · backend-new/src/modules/ai/providers/google-gemini/utility.js · backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js",
-            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed."
+            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/utility.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js"
+            ],
+            "provider": "Google Gemini",
+            "models": [
+                  "Gemini Robotics ER 2 Preview",
+                  "Gemini 3.6 Flash",
+                  "Gemini 3.1 Flash Lite",
+                  "Gemma 4 26B",
+                  "Gemma 4 31B",
+                  "Gemini 3 Flash"
+            ]
       },
       {
             "id": "UTIL-GEMINI-scene_understanding",
@@ -2574,7 +4640,26 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Google Gemini; Models: Gemini Robotics ER 2 Preview",
             "files": "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js · backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js · backend-new/src/modules/ai/providers/google-gemini/utility.js · backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js",
-            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed."
+            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/utility.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js"
+            ],
+            "provider": "Google Gemini",
+            "models": [
+                  "Gemini Robotics ER 2 Preview"
+            ]
       },
       {
             "id": "UTIL-GEMINI-spatial_reasoning",
@@ -2590,7 +4675,26 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Google Gemini; Models: Gemini Robotics ER 2 Preview",
             "files": "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js · backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js · backend-new/src/modules/ai/providers/google-gemini/utility.js · backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js",
-            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed."
+            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/utility.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js"
+            ],
+            "provider": "Google Gemini",
+            "models": [
+                  "Gemini Robotics ER 2 Preview"
+            ]
       },
       {
             "id": "UTIL-GEMINI-robotics_task_plan",
@@ -2606,7 +4710,26 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Google Gemini; Models: Gemini Robotics ER 2 Preview",
             "files": "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js · backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js · backend-new/src/modules/ai/providers/google-gemini/utility.js · backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js",
-            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed."
+            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/utility.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js"
+            ],
+            "provider": "Google Gemini",
+            "models": [
+                  "Gemini Robotics ER 2 Preview"
+            ]
       },
       {
             "id": "UTIL-GEMINI-embodied_instruction_analysis",
@@ -2622,7 +4745,26 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Google Gemini; Models: Gemini Robotics ER 2 Preview",
             "files": "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js · backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js · backend-new/src/modules/ai/providers/google-gemini/utility.js · backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js",
-            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed."
+            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/utility.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js"
+            ],
+            "provider": "Google Gemini",
+            "models": [
+                  "Gemini Robotics ER 2 Preview"
+            ]
       },
       {
             "id": "UTIL-GEMINI-text_to_speech",
@@ -2638,7 +4780,28 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Google Gemini; Models: Gemini 3.1 Flash TTS, Gemini 2.5 Flash TTS",
             "files": "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js · backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js · backend-new/src/modules/ai/providers/google-gemini/utility.js · backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-tts/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-2-5-flash-tts/setup.js",
-            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed."
+            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/utility.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-tts/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-2-5-flash-tts/setup.js"
+            ],
+            "provider": "Google Gemini",
+            "models": [
+                  "Gemini 3.1 Flash TTS",
+                  "Gemini 2.5 Flash TTS"
+            ]
       },
       {
             "id": "UTIL-GEMINI-spoken_content",
@@ -2654,7 +4817,28 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Google Gemini; Models: Gemini 3.1 Flash TTS, Gemini 2.5 Flash TTS",
             "files": "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js · backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js · backend-new/src/modules/ai/providers/google-gemini/utility.js · backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-tts/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-2-5-flash-tts/setup.js",
-            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed."
+            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/utility.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-tts/setup.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-2-5-flash-tts/setup.js"
+            ],
+            "provider": "Google Gemini",
+            "models": [
+                  "Gemini 3.1 Flash TTS",
+                  "Gemini 2.5 Flash TTS"
+            ]
       },
       {
             "id": "UTIL-GEMINI-text_embedding",
@@ -2670,7 +4854,26 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Google Gemini; Models: Gemini Embedding 2",
             "files": "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js · backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js · backend-new/src/modules/ai/providers/google-gemini/utility.js · backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-embedding-2/setup.js",
-            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed."
+            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/utility.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-embedding-2/setup.js"
+            ],
+            "provider": "Google Gemini",
+            "models": [
+                  "Gemini Embedding 2"
+            ]
       },
       {
             "id": "UTIL-GEMINI-multimodal_embedding",
@@ -2686,7 +4889,26 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Google Gemini; Models: Gemini Embedding 2",
             "files": "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js · backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js · backend-new/src/modules/ai/providers/google-gemini/utility.js · backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-embedding-2/setup.js",
-            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed."
+            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/utility.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-embedding-2/setup.js"
+            ],
+            "provider": "Google Gemini",
+            "models": [
+                  "Gemini Embedding 2"
+            ]
       },
       {
             "id": "UTIL-GEMINI-embedding_batch",
@@ -2702,7 +4924,26 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Google Gemini; Models: Gemini Embedding 2",
             "files": "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js · backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js · backend-new/src/modules/ai/providers/google-gemini/utility.js · backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-embedding-2/setup.js",
-            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed."
+            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/utility.js",
+                  "backend-new/src/modules/ai/providers/google-gemini/models/gemini-embedding-2/setup.js"
+            ],
+            "provider": "Google Gemini",
+            "models": [
+                  "Gemini Embedding 2"
+            ]
       },
       {
             "id": "UTIL-GROQ-chat-response",
@@ -2718,7 +4959,28 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Groq; Models: GPT OSS 120B, GPT OSS 20B",
             "files": "backend-new/src/shared/utilities/groqTaskUtilities.js · backend-new/src/shared/utilities/groqTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/groq/core/groqModelSetupFactory.js · backend-new/src/modules/ai/providers/groq/utility.js · backend-new/src/modules/ai/providers/groq/tests/groqModelSetupFactory.test.js · backend-new/src/modules/ai/providers/groq/models/gpt-oss-120b/setup.js · backend-new/src/modules/ai/providers/groq/models/gpt-oss-20b/setup.js",
-            "status": "Registered only for the listed configured model setup(s); utility and model-setup test files are present. Prior Groq utility tests passed."
+            "status": "Registered only for the listed configured model setup(s); utility and model-setup test files are present. Prior Groq utility tests passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/groqTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/groqTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/groq/tests/groqModelSetupFactory.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/groq/core/groqModelSetupFactory.js",
+                  "backend-new/src/modules/ai/providers/groq/utility.js",
+                  "backend-new/src/modules/ai/providers/groq/models/gpt-oss-120b/setup.js",
+                  "backend-new/src/modules/ai/providers/groq/models/gpt-oss-20b/setup.js"
+            ],
+            "provider": "Groq",
+            "models": [
+                  "GPT OSS 120B",
+                  "GPT OSS 20B"
+            ]
       },
       {
             "id": "UTIL-GROQ-text-summarization",
@@ -2734,7 +4996,28 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Groq; Models: GPT OSS 120B, GPT OSS 20B",
             "files": "backend-new/src/shared/utilities/groqTaskUtilities.js · backend-new/src/shared/utilities/groqTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/groq/core/groqModelSetupFactory.js · backend-new/src/modules/ai/providers/groq/utility.js · backend-new/src/modules/ai/providers/groq/tests/groqModelSetupFactory.test.js · backend-new/src/modules/ai/providers/groq/models/gpt-oss-120b/setup.js · backend-new/src/modules/ai/providers/groq/models/gpt-oss-20b/setup.js",
-            "status": "Registered only for the listed configured model setup(s); utility and model-setup test files are present. Prior Groq utility tests passed."
+            "status": "Registered only for the listed configured model setup(s); utility and model-setup test files are present. Prior Groq utility tests passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/groqTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/groqTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/groq/tests/groqModelSetupFactory.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/groq/core/groqModelSetupFactory.js",
+                  "backend-new/src/modules/ai/providers/groq/utility.js",
+                  "backend-new/src/modules/ai/providers/groq/models/gpt-oss-120b/setup.js",
+                  "backend-new/src/modules/ai/providers/groq/models/gpt-oss-20b/setup.js"
+            ],
+            "provider": "Groq",
+            "models": [
+                  "GPT OSS 120B",
+                  "GPT OSS 20B"
+            ]
       },
       {
             "id": "UTIL-GROQ-information-extraction",
@@ -2750,7 +5033,28 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Groq; Models: GPT OSS 120B, GPT OSS 20B",
             "files": "backend-new/src/shared/utilities/groqTaskUtilities.js · backend-new/src/shared/utilities/groqTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/groq/core/groqModelSetupFactory.js · backend-new/src/modules/ai/providers/groq/utility.js · backend-new/src/modules/ai/providers/groq/tests/groqModelSetupFactory.test.js · backend-new/src/modules/ai/providers/groq/models/gpt-oss-120b/setup.js · backend-new/src/modules/ai/providers/groq/models/gpt-oss-20b/setup.js",
-            "status": "Registered only for the listed configured model setup(s); utility and model-setup test files are present. Prior Groq utility tests passed."
+            "status": "Registered only for the listed configured model setup(s); utility and model-setup test files are present. Prior Groq utility tests passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/groqTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/groqTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/groq/tests/groqModelSetupFactory.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/groq/core/groqModelSetupFactory.js",
+                  "backend-new/src/modules/ai/providers/groq/utility.js",
+                  "backend-new/src/modules/ai/providers/groq/models/gpt-oss-120b/setup.js",
+                  "backend-new/src/modules/ai/providers/groq/models/gpt-oss-20b/setup.js"
+            ],
+            "provider": "Groq",
+            "models": [
+                  "GPT OSS 120B",
+                  "GPT OSS 20B"
+            ]
       },
       {
             "id": "UTIL-GROQ-code-generation",
@@ -2766,7 +5070,28 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Groq; Models: GPT OSS 120B, GPT OSS 20B",
             "files": "backend-new/src/shared/utilities/groqTaskUtilities.js · backend-new/src/shared/utilities/groqTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/groq/core/groqModelSetupFactory.js · backend-new/src/modules/ai/providers/groq/utility.js · backend-new/src/modules/ai/providers/groq/tests/groqModelSetupFactory.test.js · backend-new/src/modules/ai/providers/groq/models/gpt-oss-120b/setup.js · backend-new/src/modules/ai/providers/groq/models/gpt-oss-20b/setup.js",
-            "status": "Registered only for the listed configured model setup(s); utility and model-setup test files are present. Prior Groq utility tests passed."
+            "status": "Registered only for the listed configured model setup(s); utility and model-setup test files are present. Prior Groq utility tests passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/groqTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/groqTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/groq/tests/groqModelSetupFactory.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/groq/core/groqModelSetupFactory.js",
+                  "backend-new/src/modules/ai/providers/groq/utility.js",
+                  "backend-new/src/modules/ai/providers/groq/models/gpt-oss-120b/setup.js",
+                  "backend-new/src/modules/ai/providers/groq/models/gpt-oss-20b/setup.js"
+            ],
+            "provider": "Groq",
+            "models": [
+                  "GPT OSS 120B",
+                  "GPT OSS 20B"
+            ]
       },
       {
             "id": "UTIL-GROQ-reasoned-analysis",
@@ -2782,7 +5107,28 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Groq; Models: GPT OSS 120B, GPT OSS 20B",
             "files": "backend-new/src/shared/utilities/groqTaskUtilities.js · backend-new/src/shared/utilities/groqTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/groq/core/groqModelSetupFactory.js · backend-new/src/modules/ai/providers/groq/utility.js · backend-new/src/modules/ai/providers/groq/tests/groqModelSetupFactory.test.js · backend-new/src/modules/ai/providers/groq/models/gpt-oss-120b/setup.js · backend-new/src/modules/ai/providers/groq/models/gpt-oss-20b/setup.js",
-            "status": "Registered only for the listed configured model setup(s); utility and model-setup test files are present. Prior Groq utility tests passed."
+            "status": "Registered only for the listed configured model setup(s); utility and model-setup test files are present. Prior Groq utility tests passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/groqTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/groqTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/groq/tests/groqModelSetupFactory.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/groq/core/groqModelSetupFactory.js",
+                  "backend-new/src/modules/ai/providers/groq/utility.js",
+                  "backend-new/src/modules/ai/providers/groq/models/gpt-oss-120b/setup.js",
+                  "backend-new/src/modules/ai/providers/groq/models/gpt-oss-20b/setup.js"
+            ],
+            "provider": "Groq",
+            "models": [
+                  "GPT OSS 120B",
+                  "GPT OSS 20B"
+            ]
       },
       {
             "id": "UTIL-GROQ-safety-review",
@@ -2798,7 +5144,26 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Groq; Models: GPT OSS Safeguard 20B",
             "files": "backend-new/src/shared/utilities/groqTaskUtilities.js · backend-new/src/shared/utilities/groqTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/groq/core/groqModelSetupFactory.js · backend-new/src/modules/ai/providers/groq/utility.js · backend-new/src/modules/ai/providers/groq/tests/groqModelSetupFactory.test.js · backend-new/src/modules/ai/providers/groq/models/gpt-oss-safeguard-20b/setup.js",
-            "status": "Registered only for the listed configured model setup(s); utility and model-setup test files are present. Prior Groq utility tests passed."
+            "status": "Registered only for the listed configured model setup(s); utility and model-setup test files are present. Prior Groq utility tests passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/groqTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/groqTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/groq/tests/groqModelSetupFactory.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/groq/core/groqModelSetupFactory.js",
+                  "backend-new/src/modules/ai/providers/groq/utility.js",
+                  "backend-new/src/modules/ai/providers/groq/models/gpt-oss-safeguard-20b/setup.js"
+            ],
+            "provider": "Groq",
+            "models": [
+                  "GPT OSS Safeguard 20B"
+            ]
       },
       {
             "id": "UTIL-GROQ-policy-classification",
@@ -2814,7 +5179,26 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Groq; Models: GPT OSS Safeguard 20B",
             "files": "backend-new/src/shared/utilities/groqTaskUtilities.js · backend-new/src/shared/utilities/groqTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/groq/core/groqModelSetupFactory.js · backend-new/src/modules/ai/providers/groq/utility.js · backend-new/src/modules/ai/providers/groq/tests/groqModelSetupFactory.test.js · backend-new/src/modules/ai/providers/groq/models/gpt-oss-safeguard-20b/setup.js",
-            "status": "Registered only for the listed configured model setup(s); utility and model-setup test files are present. Prior Groq utility tests passed."
+            "status": "Registered only for the listed configured model setup(s); utility and model-setup test files are present. Prior Groq utility tests passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/groqTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/groqTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/groq/tests/groqModelSetupFactory.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/groq/core/groqModelSetupFactory.js",
+                  "backend-new/src/modules/ai/providers/groq/utility.js",
+                  "backend-new/src/modules/ai/providers/groq/models/gpt-oss-safeguard-20b/setup.js"
+            ],
+            "provider": "Groq",
+            "models": [
+                  "GPT OSS Safeguard 20B"
+            ]
       },
       {
             "id": "UTIL-GROQ-prompt-injection-review",
@@ -2830,7 +5214,28 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Groq; Models: Llama Prompt Guard 2 22M, Llama Prompt Guard 2 86M",
             "files": "backend-new/src/shared/utilities/groqTaskUtilities.js · backend-new/src/shared/utilities/groqTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/groq/core/groqModelSetupFactory.js · backend-new/src/modules/ai/providers/groq/utility.js · backend-new/src/modules/ai/providers/groq/tests/groqModelSetupFactory.test.js · backend-new/src/modules/ai/providers/groq/models/llama-prompt-guard-2-22m/setup.js · backend-new/src/modules/ai/providers/groq/models/llama-prompt-guard-2-86m/setup.js",
-            "status": "Registered only for the listed configured model setup(s); utility and model-setup test files are present. Prior Groq utility tests passed."
+            "status": "Registered only for the listed configured model setup(s); utility and model-setup test files are present. Prior Groq utility tests passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/groqTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/groqTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/groq/tests/groqModelSetupFactory.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/groq/core/groqModelSetupFactory.js",
+                  "backend-new/src/modules/ai/providers/groq/utility.js",
+                  "backend-new/src/modules/ai/providers/groq/models/llama-prompt-guard-2-22m/setup.js",
+                  "backend-new/src/modules/ai/providers/groq/models/llama-prompt-guard-2-86m/setup.js"
+            ],
+            "provider": "Groq",
+            "models": [
+                  "Llama Prompt Guard 2 22M",
+                  "Llama Prompt Guard 2 86M"
+            ]
       },
       {
             "id": "UTIL-GROQ-untrusted-input-screening",
@@ -2846,7 +5251,28 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Groq; Models: Llama Prompt Guard 2 22M, Llama Prompt Guard 2 86M",
             "files": "backend-new/src/shared/utilities/groqTaskUtilities.js · backend-new/src/shared/utilities/groqTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/groq/core/groqModelSetupFactory.js · backend-new/src/modules/ai/providers/groq/utility.js · backend-new/src/modules/ai/providers/groq/tests/groqModelSetupFactory.test.js · backend-new/src/modules/ai/providers/groq/models/llama-prompt-guard-2-22m/setup.js · backend-new/src/modules/ai/providers/groq/models/llama-prompt-guard-2-86m/setup.js",
-            "status": "Registered only for the listed configured model setup(s); utility and model-setup test files are present. Prior Groq utility tests passed."
+            "status": "Registered only for the listed configured model setup(s); utility and model-setup test files are present. Prior Groq utility tests passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/groqTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/groqTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/groq/tests/groqModelSetupFactory.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/groq/core/groqModelSetupFactory.js",
+                  "backend-new/src/modules/ai/providers/groq/utility.js",
+                  "backend-new/src/modules/ai/providers/groq/models/llama-prompt-guard-2-22m/setup.js",
+                  "backend-new/src/modules/ai/providers/groq/models/llama-prompt-guard-2-86m/setup.js"
+            ],
+            "provider": "Groq",
+            "models": [
+                  "Llama Prompt Guard 2 22M",
+                  "Llama Prompt Guard 2 86M"
+            ]
       },
       {
             "id": "UTIL-GROQ-audio-transcription",
@@ -2862,7 +5288,28 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Groq; Models: Whisper Large V3, Whisper Large V3 Turbo",
             "files": "backend-new/src/shared/utilities/groqTaskUtilities.js · backend-new/src/shared/utilities/groqTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/groq/core/groqModelSetupFactory.js · backend-new/src/modules/ai/providers/groq/utility.js · backend-new/src/modules/ai/providers/groq/tests/groqModelSetupFactory.test.js · backend-new/src/modules/ai/providers/groq/models/whisper-large-v3/setup.js · backend-new/src/modules/ai/providers/groq/models/whisper-large-v3-turbo/setup.js",
-            "status": "Registered only for the listed configured model setup(s); utility and model-setup test files are present. Prior Groq utility tests passed."
+            "status": "Registered only for the listed configured model setup(s); utility and model-setup test files are present. Prior Groq utility tests passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/groqTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/groqTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/groq/tests/groqModelSetupFactory.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/groq/core/groqModelSetupFactory.js",
+                  "backend-new/src/modules/ai/providers/groq/utility.js",
+                  "backend-new/src/modules/ai/providers/groq/models/whisper-large-v3/setup.js",
+                  "backend-new/src/modules/ai/providers/groq/models/whisper-large-v3-turbo/setup.js"
+            ],
+            "provider": "Groq",
+            "models": [
+                  "Whisper Large V3",
+                  "Whisper Large V3 Turbo"
+            ]
       },
       {
             "id": "UTIL-GROQ-audio-translation",
@@ -2878,7 +5325,26 @@ export const AETHER_MANAGEMENTS = [
             ],
             "related": "Provider: Groq; Models: Whisper Large V3",
             "files": "backend-new/src/shared/utilities/groqTaskUtilities.js · backend-new/src/shared/utilities/groqTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/groq/core/groqModelSetupFactory.js · backend-new/src/modules/ai/providers/groq/utility.js · backend-new/src/modules/ai/providers/groq/tests/groqModelSetupFactory.test.js · backend-new/src/modules/ai/providers/groq/models/whisper-large-v3/setup.js",
-            "status": "Registered only for the listed configured model setup(s); utility and model-setup test files are present. Prior Groq utility tests passed."
+            "status": "Registered only for the listed configured model setup(s); utility and model-setup test files are present. Prior Groq utility tests passed.",
+            "implementationFiles": [
+                  "backend-new/src/shared/utilities/groqTaskUtilities.js"
+            ],
+            "testFiles": [
+                  "backend-new/src/shared/utilities/groqTaskUtilities.test.js",
+                  "backend-new/src/modules/ai/providers/groq/tests/groqModelSetupFactory.test.js"
+            ],
+            "documentationFiles": [
+                  "backend-new/src/shared/utilities/README.md"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/providers/groq/core/groqModelSetupFactory.js",
+                  "backend-new/src/modules/ai/providers/groq/utility.js",
+                  "backend-new/src/modules/ai/providers/groq/models/whisper-large-v3/setup.js"
+            ],
+            "provider": "Groq",
+            "models": [
+                  "Whisper Large V3"
+            ]
       }
 ]
   },
