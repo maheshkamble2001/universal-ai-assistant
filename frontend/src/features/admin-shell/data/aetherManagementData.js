@@ -739,8 +739,14 @@ export const AETHER_MANAGEMENTS = [
     "description": "Verified and documented capabilities with limitations and evidence.",
     "examples": [
       "Text generation",
-      " image understanding",
-      " embeddings"
+      "Text summarization",
+      "Question answering",
+      "Information extraction",
+      "Code generation",
+      "Visual understanding",
+      "Audio understanding",
+      "Function and tool calling",
+      "Embeddings"
     ],
     "fields": [
       "ID",
@@ -873,6 +879,171 @@ export const AETHER_MANAGEMENTS = [
         "related": "Model-specific mapping is shown through Model Management navigation.",
         "files": "Provider model setup",
         "status": "Capability category; verify availability for each linked model."
+      },
+      {
+        "id": "CAPABILITY-011",
+        "name": "Text summarization",
+        "category": "Text",
+        "description": "Condense supported text or documents into shorter, key-point-focused output.",
+        "inputs": ["Text or extracted document content"],
+        "outputs": ["Summary, key points"],
+        "related": "Model-specific links are added only when the provider setup and model support are confirmed.",
+        "files": "Relevant provider model setup, utility and tests must be verified before enabling this capability.",
+        "status": "Capability catalogue entry; not a claim that every configured model supports it."
+      },
+      {
+        "id": "CAPABILITY-012",
+        "name": "Question answering",
+        "category": "Text",
+        "description": "Answer questions using supplied prompts and supported context.",
+        "inputs": ["Question and context"],
+        "outputs": ["Answer with relevant context"],
+        "related": "Model-specific links are added only when the provider setup and model support are confirmed.",
+        "files": "Relevant provider model setup, utility and tests must be verified before enabling this capability.",
+        "status": "Capability catalogue entry; not a claim that every configured model supports it."
+      },
+      {
+        "id": "CAPABILITY-013",
+        "name": "Information extraction",
+        "category": "Data",
+        "description": "Extract named entities, facts, fields and key information from supported content.",
+        "inputs": ["Text or supported document content"],
+        "outputs": ["Extracted facts and fields"],
+        "related": "Model-specific links are added only when the provider setup and model support are confirmed.",
+        "files": "Relevant provider model setup, utility and tests must be verified before enabling this capability.",
+        "status": "Capability catalogue entry; not a claim that every configured model supports it."
+      },
+      {
+        "id": "CAPABILITY-014",
+        "name": "Text classification",
+        "category": "Data",
+        "description": "Assign labels or categories to supported text according to instructions.",
+        "inputs": ["Text and classification labels or criteria"],
+        "outputs": ["Class label and rationale"],
+        "related": "Model-specific links are added only when the provider setup and model support are confirmed.",
+        "files": "Relevant provider model setup, utility and tests must be verified before enabling this capability.",
+        "status": "Capability catalogue entry; not a claim that every configured model supports it."
+      },
+      {
+        "id": "CAPABILITY-015",
+        "name": "Language translation",
+        "category": "Language",
+        "description": "Translate text between supported languages.",
+        "inputs": ["Source text and target language"],
+        "outputs": ["Translated text"],
+        "related": "Model-specific links are added only when the provider setup and model support are confirmed.",
+        "files": "Relevant provider model setup, utility and tests must be verified before enabling this capability.",
+        "status": "Capability catalogue entry; not a claim that every configured model supports it."
+      },
+      {
+        "id": "CAPABILITY-016",
+        "name": "Code generation",
+        "category": "Development",
+        "description": "Generate code or development artefacts from instructions.",
+        "inputs": ["Requirements, context and target language"],
+        "outputs": ["Source code or development artefact"],
+        "related": "Model-specific links are added only when the provider setup and model support are confirmed.",
+        "files": "Relevant provider model setup, utility and tests must be verified before enabling this capability.",
+        "status": "Capability catalogue entry; not a claim that every configured model supports it."
+      },
+      {
+        "id": "CAPABILITY-017",
+        "name": "Code understanding and explanation",
+        "category": "Development",
+        "description": "Explain, inspect and reason about supplied source code.",
+        "inputs": ["Source code and question"],
+        "outputs": ["Explanation, findings or suggested changes"],
+        "related": "Model-specific links are added only when the provider setup and model support are confirmed.",
+        "files": "Relevant provider model setup, utility and tests must be verified before enabling this capability.",
+        "status": "Capability catalogue entry; not a claim that every configured model supports it."
+      },
+      {
+        "id": "CAPABILITY-018",
+        "name": "Structured output generation",
+        "category": "Data",
+        "description": "Return responses in a requested structured format such as JSON or schema-constrained output.",
+        "inputs": ["Prompt, data and output schema"],
+        "outputs": ["Structured data"],
+        "related": "Model-specific links are added only when the provider setup and model support are confirmed.",
+        "files": "Relevant provider model setup, utility and tests must be verified before enabling this capability.",
+        "status": "Capability catalogue entry; not a claim that every configured model supports it."
+      },
+      {
+        "id": "CAPABILITY-019",
+        "name": "Mathematical and scientific problem solving",
+        "category": "Specialized",
+        "description": "Work through mathematical or scientific questions within the model's supported reasoning scope.",
+        "inputs": ["Problem statement and relevant data"],
+        "outputs": ["Explanation, calculation or result"],
+        "related": "Model-specific links are added only when the provider setup and model support are confirmed.",
+        "files": "Relevant provider model setup, utility and tests must be verified before enabling this capability.",
+        "status": "Capability catalogue entry; not a claim that every configured model supports it."
+      },
+      {
+        "id": "CAPABILITY-020",
+        "name": "Document understanding",
+        "category": "Documents",
+        "description": "Understand supported document content and answer questions or extract information.",
+        "inputs": ["Supported document or extracted text"],
+        "outputs": ["Answers, summary or extracted data"],
+        "related": "Model-specific links are added only when the provider setup and model support are confirmed.",
+        "files": "Relevant provider model setup, utility and tests must be verified before enabling this capability.",
+        "status": "Capability catalogue entry; not a claim that every configured model supports it."
+      },
+      {
+        "id": "CAPABILITY-021",
+        "name": "Visual understanding",
+        "category": "Vision",
+        "description": "Interpret supported image inputs and answer visual questions.",
+        "inputs": ["Supported image and prompt"],
+        "outputs": ["Visual description or analysis"],
+        "related": "Model-specific links are added only when the provider setup and model support are confirmed.",
+        "files": "Relevant provider model setup, utility and tests must be verified before enabling this capability.",
+        "status": "Capability catalogue entry; not a claim that every configured model supports it."
+      },
+      {
+        "id": "CAPABILITY-022",
+        "name": "Audio understanding",
+        "category": "Audio",
+        "description": "Interpret supported audio input or audio-derived content.",
+        "inputs": ["Audio or transcript, depending on model integration"],
+        "outputs": ["Transcript, summary or audio interpretation"],
+        "related": "Model-specific links are added only when the provider setup and model support are confirmed.",
+        "files": "Relevant provider model setup, utility and tests must be verified before enabling this capability.",
+        "status": "Capability catalogue entry; not a claim that every configured model supports it."
+      },
+      {
+        "id": "CAPABILITY-023",
+        "name": "Function and tool calling",
+        "category": "Execution",
+        "description": "Select and invoke declared tools or functions when supported by the provider integration.",
+        "inputs": ["Prompt, tool definitions and arguments"],
+        "outputs": ["Tool call or function arguments"],
+        "related": "Model-specific links are added only when the provider setup and model support are confirmed.",
+        "files": "Relevant provider model setup, utility and tests must be verified before enabling this capability.",
+        "status": "Capability catalogue entry; not a claim that every configured model supports it."
+      },
+      {
+        "id": "CAPABILITY-024",
+        "name": "Multilingual understanding",
+        "category": "Language",
+        "description": "Understand and respond across languages supported by the model.",
+        "inputs": ["Multilingual text or supported input"],
+        "outputs": ["Language-aware response"],
+        "related": "Model-specific links are added only when the provider setup and model support are confirmed.",
+        "files": "Relevant provider model setup, utility and tests must be verified before enabling this capability.",
+        "status": "Capability catalogue entry; not a claim that every configured model supports it."
+      },
+      {
+        "id": "CAPABILITY-025",
+        "name": "Data analysis and interpretation",
+        "category": "Data",
+        "description": "Interpret supplied structured data and explain patterns or results.",
+        "inputs": ["Tables, records or structured data"],
+        "outputs": ["Analysis, findings or explanation"],
+        "related": "Model-specific links are added only when the provider setup and model support are confirmed.",
+        "files": "Relevant provider model setup, utility and tests must be verified before enabling this capability.",
+        "status": "Capability catalogue entry; not a claim that every configured model supports it."
       }
     ]
   },
