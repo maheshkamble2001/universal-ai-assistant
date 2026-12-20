@@ -30,9 +30,11 @@ export const AETHER_MANAGEMENTS = [
     "description": "Provider identity, API family, integration mode and connection requirements.",
     "examples": [
       "Anthropic",
-      " Google Gemini",
-      " Groq",
-      " NVIDIA NIM"
+      "Google Gemini",
+      "Groq",
+      "NVIDIA NIM",
+      "DeepSeek",
+      "OpenAI"
     ],
     "fields": [
       "ID",
@@ -52,61 +54,91 @@ export const AETHER_MANAGEMENTS = [
         "id": "PROVIDER-001",
         "name": "Anthropic",
         "category": "AI & Intelligence",
-        "description": "Anthropic — Provider identity, API family, integration mode and connection requirements.",
+        "description": "Anthropic provider adapter and model catalogue are present in the backend integration.",
         "inputs": [
-          "Request / configuration details"
+          "Provider API credentials / request configuration"
         ],
         "outputs": [
-          "Documented result / reference"
+          "Provider model responses according to configured API capabilities"
         ],
-        "related": "See linked provider, model and utility references",
-        "files": "Implementation / setup / test references to be confirmed",
-        "status": "Illustrative hard-coded reference"
+        "related": "Open AI Model Management to view all catalogued models for this provider.",
+        "files": "backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js",
+        "status": "Backend provider integration and model catalogue present; individual model/account availability must be checked."
       },
       {
         "id": "PROVIDER-002",
-        "name": " Google Gemini",
+        "name": "Google Gemini",
         "category": "AI & Intelligence",
-        "description": " Google Gemini — Provider identity, API family, integration mode and connection requirements.",
+        "description": "Google Gemini provider adapter and model catalogue are present in the backend integration.",
         "inputs": [
-          "Request / configuration details"
+          "Provider API credentials / request configuration"
         ],
         "outputs": [
-          "Documented result / reference"
+          "Provider model responses according to configured API capabilities"
         ],
-        "related": "See linked provider, model and utility references",
-        "files": "Implementation / setup / test references to be confirmed",
-        "status": "Illustrative hard-coded reference"
+        "related": "Open AI Model Management to view all catalogued models for this provider.",
+        "files": "backend-new/src/modules/ai/providers/google-gemini/catalog/model-catalog.js; backend-new/src/modules/ai/providers/google-gemini/models/",
+        "status": "Backend provider integration and model catalogue present; individual model/account availability must be checked."
       },
       {
         "id": "PROVIDER-003",
-        "name": " Groq",
+        "name": "Groq",
         "category": "AI & Intelligence",
-        "description": " Groq — Provider identity, API family, integration mode and connection requirements.",
+        "description": "Groq provider adapter and model catalogue are present in the backend integration.",
         "inputs": [
-          "Request / configuration details"
+          "Provider API credentials / request configuration"
         ],
         "outputs": [
-          "Documented result / reference"
+          "Provider model responses according to configured API capabilities"
         ],
-        "related": "See linked provider, model and utility references",
-        "files": "Implementation / setup / test references to be confirmed",
-        "status": "Illustrative hard-coded reference"
+        "related": "Open AI Model Management to view all catalogued models for this provider.",
+        "files": "backend-new/src/modules/ai/providers/groq/catalog/model-catalog.js",
+        "status": "Backend provider integration and model catalogue present; individual model/account availability must be checked."
       },
       {
         "id": "PROVIDER-004",
-        "name": " NVIDIA NIM",
+        "name": "NVIDIA NIM",
         "category": "AI & Intelligence",
-        "description": " NVIDIA NIM — Provider identity, API family, integration mode and connection requirements.",
+        "description": "NVIDIA NIM provider adapter and model catalogue are present in the backend integration.",
         "inputs": [
-          "Request / configuration details"
+          "Provider API credentials / request configuration"
         ],
         "outputs": [
-          "Documented result / reference"
+          "Provider model responses according to configured API capabilities"
         ],
-        "related": "See linked provider, model and utility references",
-        "files": "Implementation / setup / test references to be confirmed",
-        "status": "Illustrative hard-coded reference"
+        "related": "Open AI Model Management to view all catalogued models for this provider.",
+        "files": "backend-new/src/modules/ai/providers/nvidia-nim/catalog/model-catalog.js",
+        "status": "Backend provider integration and model catalogue present; individual model/account availability must be checked."
+      },
+      {
+        "id": "PROVIDER-005",
+        "name": "DeepSeek",
+        "category": "AI & Intelligence",
+        "description": "DeepSeek provider adapter and model catalogue are present in the backend integration.",
+        "inputs": [
+          "Provider API credentials / request configuration"
+        ],
+        "outputs": [
+          "Provider model responses according to configured API capabilities"
+        ],
+        "related": "Open AI Model Management to view all catalogued models for this provider.",
+        "files": "backend-new/src/modules/ai/providers/deepseek/catalog/model-catalog.js",
+        "status": "Backend provider integration and model catalogue present; individual model/account availability must be checked."
+      },
+      {
+        "id": "PROVIDER-006",
+        "name": "OpenAI",
+        "category": "AI & Intelligence",
+        "description": "OpenAI provider adapter and model catalogue are present in the backend integration.",
+        "inputs": [
+          "Provider API credentials / request configuration"
+        ],
+        "outputs": [
+          "Provider model responses according to configured API capabilities"
+        ],
+        "related": "Open AI Model Management to view all catalogued models for this provider.",
+        "files": "backend-new/src/modules/ai/providers/openai/catalog/model-catalog.js",
+        "status": "Backend provider integration and model catalogue present; individual model/account availability must be checked."
       }
     ]
   },
@@ -115,15 +147,22 @@ export const AETHER_MANAGEMENTS = [
     "groupId": "intelligence",
     "groupTitle": "AI & Intelligence Management",
     "title": "AI Model Management",
-    "description": "Model identifiers, provider mapping, context limits and supported modalities.",
+    "description": "All models present in integrated provider model catalogues and model-specific setup folders. Availability and verification status are shown per model.",
     "examples": [
       "Claude Haiku 5.5",
-      " Gemini 3.6 Flash",
-      " GPT OSS 120B"
+      "Claude Sonnet 4",
+      "Claude Opus 4",
+      "Gemini Robotics ER 2 Preview",
+      "Gemini 3.6 Flash",
+      "Gemini 3.1 Flash Lite",
+      "Gemini 3.1 Flash TTS",
+      "Gemma 4 26B"
     ],
     "fields": [
       "ID",
       "Name",
+      "Provider",
+      "API model ID",
       "Description",
       "Category / Type",
       "Required inputs",
@@ -132,53 +171,563 @@ export const AETHER_MANAGEMENTS = [
       "Utilities / tools",
       "Setup / source files",
       "Compatibility / limitations",
-      "Reference status"
+      "Integration / verification status"
     ],
     "records": [
       {
         "id": "MODEL-001",
         "name": "Claude Haiku 5.5",
         "category": "AI & Intelligence",
-        "description": "Claude Haiku 5.5 — Model identifiers, provider mapping, context limits and supported modalities.",
+        "description": "Claude Haiku 5.5 · API model ID: claude-haiku-5-5 · Provider: Anthropic.",
         "inputs": [
-          "Request / configuration details"
+          "Text; image/video only where listed by provider catalogue"
         ],
         "outputs": [
-          "Documented result / reference"
+          "Model-specific response / result"
         ],
-        "related": "See linked provider, model and utility references",
-        "files": "Implementation / setup / test references to be confirmed",
-        "status": "Illustrative hard-coded reference"
+        "related": "Anthropic (PROVIDER-001); API model ID: claude-haiku-5-5",
+        "files": "backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js",
+        "status": "Main AI model; previously verified by provider test. Source: backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js"
       },
       {
         "id": "MODEL-002",
-        "name": " Gemini 3.6 Flash",
+        "name": "Claude Sonnet 4",
         "category": "AI & Intelligence",
-        "description": " Gemini 3.6 Flash — Model identifiers, provider mapping, context limits and supported modalities.",
+        "description": "Claude Sonnet 4 · API model ID: claude-sonnet-4-20250514 · Provider: Anthropic.",
         "inputs": [
-          "Request / configuration details"
+          "Text; image/video only where listed by provider catalogue"
         ],
         "outputs": [
-          "Documented result / reference"
+          "Model-specific response / result"
         ],
-        "related": "See linked provider, model and utility references",
-        "files": "Implementation / setup / test references to be confirmed",
-        "status": "Illustrative hard-coded reference"
+        "related": "Anthropic (PROVIDER-001); API model ID: claude-sonnet-4-20250514",
+        "files": "backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js",
+        "status": "Catalogued; connection test required. Source: backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js"
       },
       {
         "id": "MODEL-003",
-        "name": " GPT OSS 120B",
+        "name": "Claude Opus 4",
         "category": "AI & Intelligence",
-        "description": " GPT OSS 120B — Model identifiers, provider mapping, context limits and supported modalities.",
+        "description": "Claude Opus 4 · API model ID: claude-opus-4-20250514 · Provider: Anthropic.",
         "inputs": [
-          "Request / configuration details"
+          "Text; image/video only where listed by provider catalogue"
         ],
         "outputs": [
-          "Documented result / reference"
+          "Model-specific response / result"
         ],
-        "related": "See linked provider, model and utility references",
-        "files": "Implementation / setup / test references to be confirmed",
-        "status": "Illustrative hard-coded reference"
+        "related": "Anthropic (PROVIDER-001); API model ID: claude-opus-4-20250514",
+        "files": "backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js",
+        "status": "Catalogued; connection test required. Source: backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js"
+      },
+      {
+        "id": "MODEL-004",
+        "name": "Gemini Robotics ER 2 Preview",
+        "category": "AI & Intelligence",
+        "description": "Gemini Robotics ER 2 Preview · API model ID: gemini-robotics-er-2-preview · Provider: Google Gemini.",
+        "inputs": [
+          "Multimodal / realtime as catalogued"
+        ],
+        "outputs": [
+          "Model-specific response / result"
+        ],
+        "related": "Google Gemini (PROVIDER-002); API model ID: gemini-robotics-er-2-preview",
+        "files": "backend-new/src/modules/ai/providers/google-gemini/catalog/model-catalog.js",
+        "status": "Endpoint probe passed previously. Source: backend-new/src/modules/ai/providers/google-gemini/catalog/model-catalog.js"
+      },
+      {
+        "id": "MODEL-005",
+        "name": "Gemini 3.6 Flash",
+        "category": "AI & Intelligence",
+        "description": "Gemini 3.6 Flash · API model ID: gemini-3.6-flash · Provider: Google Gemini.",
+        "inputs": [
+          "Text; image/video only where listed by provider catalogue"
+        ],
+        "outputs": [
+          "Model-specific response / result"
+        ],
+        "related": "Google Gemini (PROVIDER-002); API model ID: gemini-3.6-flash",
+        "files": "backend-new/src/modules/ai/providers/google-gemini/catalog/model-catalog.js",
+        "status": "Endpoint probe passed previously. Source: backend-new/src/modules/ai/providers/google-gemini/catalog/model-catalog.js"
+      },
+      {
+        "id": "MODEL-006",
+        "name": "Gemini 3.1 Flash Lite",
+        "category": "AI & Intelligence",
+        "description": "Gemini 3.1 Flash Lite · API model ID: gemini-3.1-flash-lite · Provider: Google Gemini.",
+        "inputs": [
+          "Text; image/video only where listed by provider catalogue"
+        ],
+        "outputs": [
+          "Model-specific response / result"
+        ],
+        "related": "Google Gemini (PROVIDER-002); API model ID: gemini-3.1-flash-lite",
+        "files": "backend-new/src/modules/ai/providers/google-gemini/catalog/model-catalog.js",
+        "status": "Endpoint probe passed previously. Source: backend-new/src/modules/ai/providers/google-gemini/catalog/model-catalog.js"
+      },
+      {
+        "id": "MODEL-007",
+        "name": "Gemini 3.1 Flash TTS",
+        "category": "AI & Intelligence",
+        "description": "Gemini 3.1 Flash TTS · API model ID: gemini-3.1-flash-tts-preview · Provider: Google Gemini.",
+        "inputs": [
+          "Audio / text as applicable"
+        ],
+        "outputs": [
+          "Model-specific response / result"
+        ],
+        "related": "Google Gemini (PROVIDER-002); API model ID: gemini-3.1-flash-tts-preview",
+        "files": "backend-new/src/modules/ai/providers/google-gemini/catalog/model-catalog.js",
+        "status": "Endpoint probe passed previously. Source: backend-new/src/modules/ai/providers/google-gemini/catalog/model-catalog.js"
+      },
+      {
+        "id": "MODEL-008",
+        "name": "Gemma 4 26B",
+        "category": "AI & Intelligence",
+        "description": "Gemma 4 26B · API model ID: gemma-4-26b-a4b-it · Provider: Google Gemini.",
+        "inputs": [
+          "Text; image/video only where listed by provider catalogue"
+        ],
+        "outputs": [
+          "Model-specific response / result"
+        ],
+        "related": "Google Gemini (PROVIDER-002); API model ID: gemma-4-26b-a4b-it",
+        "files": "backend-new/src/modules/ai/providers/google-gemini/catalog/model-catalog.js",
+        "status": "Endpoint probe passed previously. Source: backend-new/src/modules/ai/providers/google-gemini/catalog/model-catalog.js"
+      },
+      {
+        "id": "MODEL-009",
+        "name": "Gemma 4 31B",
+        "category": "AI & Intelligence",
+        "description": "Gemma 4 31B · API model ID: gemma-4-31b-it · Provider: Google Gemini.",
+        "inputs": [
+          "Text; image/video only where listed by provider catalogue"
+        ],
+        "outputs": [
+          "Model-specific response / result"
+        ],
+        "related": "Google Gemini (PROVIDER-002); API model ID: gemma-4-31b-it",
+        "files": "backend-new/src/modules/ai/providers/google-gemini/catalog/model-catalog.js",
+        "status": "Endpoint probe passed previously. Source: backend-new/src/modules/ai/providers/google-gemini/catalog/model-catalog.js"
+      },
+      {
+        "id": "MODEL-010",
+        "name": "Gemini 3 Flash",
+        "category": "AI & Intelligence",
+        "description": "Gemini 3 Flash · API model ID: gemini-3-flash-preview · Provider: Google Gemini.",
+        "inputs": [
+          "Text; image/video only where listed by provider catalogue"
+        ],
+        "outputs": [
+          "Model-specific response / result"
+        ],
+        "related": "Google Gemini (PROVIDER-002); API model ID: gemini-3-flash-preview",
+        "files": "backend-new/src/modules/ai/providers/google-gemini/catalog/model-catalog.js",
+        "status": "Endpoint probe passed previously. Source: backend-new/src/modules/ai/providers/google-gemini/catalog/model-catalog.js"
+      },
+      {
+        "id": "MODEL-011",
+        "name": "Gemini 2.5 Flash Lite",
+        "category": "AI & Intelligence",
+        "description": "Gemini 2.5 Flash Lite · API model ID: gemini-2.5-flash-lite · Provider: Google Gemini.",
+        "inputs": [
+          "Text; image/video only where listed by provider catalogue"
+        ],
+        "outputs": [
+          "Model-specific response / result"
+        ],
+        "related": "Google Gemini (PROVIDER-002); API model ID: gemini-2.5-flash-lite",
+        "files": "backend-new/src/modules/ai/providers/google-gemini/catalog/model-catalog.js",
+        "status": "Restricted for new projects; do not automatically call. Source: backend-new/src/modules/ai/providers/google-gemini/catalog/model-catalog.js"
+      },
+      {
+        "id": "MODEL-012",
+        "name": "Gemini 2.5 Flash TTS",
+        "category": "AI & Intelligence",
+        "description": "Gemini 2.5 Flash TTS · API model ID: gemini-2.5-flash-preview-tts · Provider: Google Gemini.",
+        "inputs": [
+          "Audio / text as applicable"
+        ],
+        "outputs": [
+          "Model-specific response / result"
+        ],
+        "related": "Google Gemini (PROVIDER-002); API model ID: gemini-2.5-flash-preview-tts",
+        "files": "backend-new/src/modules/ai/providers/google-gemini/catalog/model-catalog.js",
+        "status": "Catalogued; endpoint/account access requires verification. Source: backend-new/src/modules/ai/providers/google-gemini/catalog/model-catalog.js"
+      },
+      {
+        "id": "MODEL-013",
+        "name": "Gemini Embedding 2",
+        "category": "AI & Intelligence",
+        "description": "Gemini Embedding 2 · API model ID: gemini-embedding-2 · Provider: Google Gemini.",
+        "inputs": [
+          "Embedding / text and supported modalities"
+        ],
+        "outputs": [
+          "Model-specific response / result"
+        ],
+        "related": "Google Gemini (PROVIDER-002); API model ID: gemini-embedding-2",
+        "files": "backend-new/src/modules/ai/providers/google-gemini/catalog/model-catalog.js",
+        "status": "Endpoint probe passed previously. Source: backend-new/src/modules/ai/providers/google-gemini/catalog/model-catalog.js"
+      },
+      {
+        "id": "MODEL-014",
+        "name": "Lyria Realtime",
+        "category": "AI & Intelligence",
+        "description": "Lyria Realtime · API model ID: lyria-realtime-exp · Provider: Google Gemini.",
+        "inputs": [
+          "Audio / text as applicable"
+        ],
+        "outputs": [
+          "Model-specific response / result"
+        ],
+        "related": "Google Gemini (PROVIDER-002); API model ID: lyria-realtime-exp",
+        "files": "backend-new/src/modules/ai/providers/google-gemini/catalog/model-catalog.js",
+        "status": "Endpoint documented; dedicated adapter required. Source: backend-new/src/modules/ai/providers/google-gemini/catalog/model-catalog.js"
+      },
+      {
+        "id": "MODEL-015",
+        "name": "Gemini 4 Live",
+        "category": "AI & Intelligence",
+        "description": "Gemini 4 Live · API model ID: gemini-4-live · Provider: Google Gemini.",
+        "inputs": [
+          "Multimodal / realtime as catalogued"
+        ],
+        "outputs": [
+          "Model-specific response / result"
+        ],
+        "related": "Google Gemini (PROVIDER-002); API model ID: gemini-4-live",
+        "files": "backend-new/src/modules/ai/providers/google-gemini/catalog/model-catalog.js",
+        "status": "Catalogued; Live handshake required. Source: backend-new/src/modules/ai/providers/google-gemini/catalog/model-catalog.js"
+      },
+      {
+        "id": "MODEL-016",
+        "name": "Gemini 4 Live Translate",
+        "category": "AI & Intelligence",
+        "description": "Gemini 4 Live Translate · API model ID: gemini-4-live-translate · Provider: Google Gemini.",
+        "inputs": [
+          "Multimodal / realtime as catalogued"
+        ],
+        "outputs": [
+          "Model-specific response / result"
+        ],
+        "related": "Google Gemini (PROVIDER-002); API model ID: gemini-4-live-translate",
+        "files": "backend-new/src/modules/ai/providers/google-gemini/catalog/model-catalog.js",
+        "status": "Catalogued; Live handshake required. Source: backend-new/src/modules/ai/providers/google-gemini/catalog/model-catalog.js"
+      },
+      {
+        "id": "MODEL-017",
+        "name": "Gemini 3.8 Live",
+        "category": "AI & Intelligence",
+        "description": "Gemini 3.8 Live · API model ID: gemini-3.8-live · Provider: Google Gemini.",
+        "inputs": [
+          "Multimodal / realtime as catalogued"
+        ],
+        "outputs": [
+          "Model-specific response / result"
+        ],
+        "related": "Google Gemini (PROVIDER-002); API model ID: gemini-3.8-live",
+        "files": "backend-new/src/modules/ai/providers/google-gemini/catalog/model-catalog.js",
+        "status": "Catalogued; Live handshake required. Source: backend-new/src/modules/ai/providers/google-gemini/catalog/model-catalog.js"
+      },
+      {
+        "id": "MODEL-018",
+        "name": "Gemini 3.8 Live Extended Thinking",
+        "category": "AI & Intelligence",
+        "description": "Gemini 3.8 Live Extended Thinking · API model ID: gemini-3.8-live-extended-thinking · Provider: Google Gemini.",
+        "inputs": [
+          "Multimodal / realtime as catalogued"
+        ],
+        "outputs": [
+          "Model-specific response / result"
+        ],
+        "related": "Google Gemini (PROVIDER-002); API model ID: gemini-3.8-live-extended-thinking",
+        "files": "backend-new/src/modules/ai/providers/google-gemini/catalog/model-catalog.js",
+        "status": "Catalogued; Live handshake required. Source: backend-new/src/modules/ai/providers/google-gemini/catalog/model-catalog.js"
+      },
+      {
+        "id": "MODEL-019",
+        "name": "Gemini 3.5 Transcribe Live",
+        "category": "AI & Intelligence",
+        "description": "Gemini 3.5 Transcribe Live · API model ID: gemini-3.5-transcribe-live · Provider: Google Gemini.",
+        "inputs": [
+          "Audio / text as applicable"
+        ],
+        "outputs": [
+          "Model-specific response / result"
+        ],
+        "related": "Google Gemini (PROVIDER-002); API model ID: gemini-3.5-transcribe-live",
+        "files": "backend-new/src/modules/ai/providers/google-gemini/catalog/model-catalog.js",
+        "status": "Catalogued; Live handshake required. Source: backend-new/src/modules/ai/providers/google-gemini/catalog/model-catalog.js"
+      },
+      {
+        "id": "MODEL-020",
+        "name": "Gemini 3.5 Live Translate",
+        "category": "AI & Intelligence",
+        "description": "Gemini 3.5 Live Translate · API model ID: gemini-3.5-live-translate-preview · Provider: Google Gemini.",
+        "inputs": [
+          "Multimodal / realtime as catalogued"
+        ],
+        "outputs": [
+          "Model-specific response / result"
+        ],
+        "related": "Google Gemini (PROVIDER-002); API model ID: gemini-3.5-live-translate-preview",
+        "files": "backend-new/src/modules/ai/providers/google-gemini/catalog/model-catalog.js",
+        "status": "Catalogued; Live handshake required. Source: backend-new/src/modules/ai/providers/google-gemini/catalog/model-catalog.js"
+      },
+      {
+        "id": "MODEL-021",
+        "name": "Gemini 3 Flash Live",
+        "category": "AI & Intelligence",
+        "description": "Gemini 3 Flash Live · API model ID: gemini-3.1-flash-live-preview · Provider: Google Gemini.",
+        "inputs": [
+          "Multimodal / realtime as catalogued"
+        ],
+        "outputs": [
+          "Model-specific response / result"
+        ],
+        "related": "Google Gemini (PROVIDER-002); API model ID: gemini-3.1-flash-live-preview",
+        "files": "backend-new/src/modules/ai/providers/google-gemini/catalog/model-catalog.js",
+        "status": "Catalogued; Live handshake required. Source: backend-new/src/modules/ai/providers/google-gemini/catalog/model-catalog.js"
+      },
+      {
+        "id": "MODEL-022",
+        "name": "Gemini 2.5 Flash Native Audio Dialog",
+        "category": "AI & Intelligence",
+        "description": "Gemini 2.5 Flash Native Audio Dialog · API model ID: gemini-2.5-flash-native-audio-preview-12-2025 · Provider: Google Gemini.",
+        "inputs": [
+          "Audio / text as applicable"
+        ],
+        "outputs": [
+          "Model-specific response / result"
+        ],
+        "related": "Google Gemini (PROVIDER-002); API model ID: gemini-2.5-flash-native-audio-preview-12-2025",
+        "files": "backend-new/src/modules/ai/providers/google-gemini/catalog/model-catalog.js",
+        "status": "Catalogued; Live handshake required. Source: backend-new/src/modules/ai/providers/google-gemini/catalog/model-catalog.js"
+      },
+      {
+        "id": "MODEL-023",
+        "name": "Gemini 3.8 Flash",
+        "category": "AI & Intelligence",
+        "description": "Gemini 3.8 Flash · API model ID: gemini-3-8-flash · Provider: Google Gemini.",
+        "inputs": [
+          "Text; image/video only where listed by provider catalogue"
+        ],
+        "outputs": [
+          "Model-specific response / result"
+        ],
+        "related": "Google Gemini (PROVIDER-002); API model ID: gemini-3-8-flash",
+        "files": "backend-new/src/modules/ai/providers/gemini-3-8-flash/setup.js; utility.js",
+        "status": "Separate model-specific provider setup exists; account verification required. Source: backend-new/src/modules/ai/providers/gemini-3-8-flash/setup.js; utility.js"
+      },
+      {
+        "id": "MODEL-024",
+        "name": "OpenAI GPT OSS 120B",
+        "category": "AI & Intelligence",
+        "description": "OpenAI GPT OSS 120B · API model ID: openai/gpt-oss-120b · Provider: Groq.",
+        "inputs": [
+          "Text; image/video only where listed by provider catalogue"
+        ],
+        "outputs": [
+          "Model-specific response / result"
+        ],
+        "related": "Groq (PROVIDER-003); API model ID: openai/gpt-oss-120b",
+        "files": "backend-new/src/modules/ai/providers/groq/catalog/model-catalog.js",
+        "status": "Model-specific setup and utility integration present. Source: backend-new/src/modules/ai/providers/groq/catalog/model-catalog.js"
+      },
+      {
+        "id": "MODEL-025",
+        "name": "OpenAI GPT OSS 20B",
+        "category": "AI & Intelligence",
+        "description": "OpenAI GPT OSS 20B · API model ID: openai/gpt-oss-20b · Provider: Groq.",
+        "inputs": [
+          "Text; image/video only where listed by provider catalogue"
+        ],
+        "outputs": [
+          "Model-specific response / result"
+        ],
+        "related": "Groq (PROVIDER-003); API model ID: openai/gpt-oss-20b",
+        "files": "backend-new/src/modules/ai/providers/groq/catalog/model-catalog.js",
+        "status": "Model-specific setup and utility integration present. Source: backend-new/src/modules/ai/providers/groq/catalog/model-catalog.js"
+      },
+      {
+        "id": "MODEL-026",
+        "name": "OpenAI GPT OSS Safeguard 20B",
+        "category": "AI & Intelligence",
+        "description": "OpenAI GPT OSS Safeguard 20B · API model ID: openai/gpt-oss-safeguard-20b · Provider: Groq.",
+        "inputs": [
+          "Text; image/video only where listed by provider catalogue"
+        ],
+        "outputs": [
+          "Model-specific response / result"
+        ],
+        "related": "Groq (PROVIDER-003); API model ID: openai/gpt-oss-safeguard-20b",
+        "files": "backend-new/src/modules/ai/providers/groq/catalog/model-catalog.js",
+        "status": "Model-specific setup and utility integration present. Source: backend-new/src/modules/ai/providers/groq/catalog/model-catalog.js"
+      },
+      {
+        "id": "MODEL-027",
+        "name": "Whisper Large V3",
+        "category": "AI & Intelligence",
+        "description": "Whisper Large V3 · API model ID: whisper-large-v3 · Provider: Groq.",
+        "inputs": [
+          "Audio / text as applicable"
+        ],
+        "outputs": [
+          "Model-specific response / result"
+        ],
+        "related": "Groq (PROVIDER-003); API model ID: whisper-large-v3",
+        "files": "backend-new/src/modules/ai/providers/groq/catalog/model-catalog.js",
+        "status": "Model-specific setup and utility integration present. Source: backend-new/src/modules/ai/providers/groq/catalog/model-catalog.js"
+      },
+      {
+        "id": "MODEL-028",
+        "name": "Whisper Large V3 Turbo",
+        "category": "AI & Intelligence",
+        "description": "Whisper Large V3 Turbo · API model ID: whisper-large-v3-turbo · Provider: Groq.",
+        "inputs": [
+          "Audio / text as applicable"
+        ],
+        "outputs": [
+          "Model-specific response / result"
+        ],
+        "related": "Groq (PROVIDER-003); API model ID: whisper-large-v3-turbo",
+        "files": "backend-new/src/modules/ai/providers/groq/catalog/model-catalog.js",
+        "status": "Model-specific setup and utility integration present. Source: backend-new/src/modules/ai/providers/groq/catalog/model-catalog.js"
+      },
+      {
+        "id": "MODEL-029",
+        "name": "Llama Prompt Guard 2 22M",
+        "category": "AI & Intelligence",
+        "description": "Llama Prompt Guard 2 22M · API model ID: meta-llama/llama-prompt-guard-2-22m · Provider: Groq.",
+        "inputs": [
+          "Text; image/video only where listed by provider catalogue"
+        ],
+        "outputs": [
+          "Model-specific response / result"
+        ],
+        "related": "Groq (PROVIDER-003); API model ID: meta-llama/llama-prompt-guard-2-22m",
+        "files": "backend-new/src/modules/ai/providers/groq/catalog/model-catalog.js",
+        "status": "Model-specific setup and utility integration present. Source: backend-new/src/modules/ai/providers/groq/catalog/model-catalog.js"
+      },
+      {
+        "id": "MODEL-030",
+        "name": "Llama Prompt Guard 2 86M",
+        "category": "AI & Intelligence",
+        "description": "Llama Prompt Guard 2 86M · API model ID: meta-llama/llama-prompt-guard-2-86m · Provider: Groq.",
+        "inputs": [
+          "Text; image/video only where listed by provider catalogue"
+        ],
+        "outputs": [
+          "Model-specific response / result"
+        ],
+        "related": "Groq (PROVIDER-003); API model ID: meta-llama/llama-prompt-guard-2-86m",
+        "files": "backend-new/src/modules/ai/providers/groq/catalog/model-catalog.js",
+        "status": "Model-specific setup and utility integration present. Source: backend-new/src/modules/ai/providers/groq/catalog/model-catalog.js"
+      },
+      {
+        "id": "MODEL-031",
+        "name": "Llama 3.1 8B Instruct",
+        "category": "AI & Intelligence",
+        "description": "Llama 3.1 8B Instruct · API model ID: meta/llama-3.1-8b-instruct · Provider: NVIDIA NIM.",
+        "inputs": [
+          "Text; image/video only where listed by provider catalogue"
+        ],
+        "outputs": [
+          "Model-specific response / result"
+        ],
+        "related": "NVIDIA NIM (PROVIDER-004); API model ID: meta/llama-3.1-8b-instruct",
+        "files": "backend-new/src/modules/ai/providers/nvidia-nim/catalog/model-catalog.js",
+        "status": "Catalogued; connection test required. Source: backend-new/src/modules/ai/providers/nvidia-nim/catalog/model-catalog.js"
+      },
+      {
+        "id": "MODEL-032",
+        "name": "Llama 3.1 70B Instruct",
+        "category": "AI & Intelligence",
+        "description": "Llama 3.1 70B Instruct · API model ID: meta/llama-3.1-70b-instruct · Provider: NVIDIA NIM.",
+        "inputs": [
+          "Text; image/video only where listed by provider catalogue"
+        ],
+        "outputs": [
+          "Model-specific response / result"
+        ],
+        "related": "NVIDIA NIM (PROVIDER-004); API model ID: meta/llama-3.1-70b-instruct",
+        "files": "backend-new/src/modules/ai/providers/nvidia-nim/catalog/model-catalog.js",
+        "status": "Catalogued; connection test required. Source: backend-new/src/modules/ai/providers/nvidia-nim/catalog/model-catalog.js"
+      },
+      {
+        "id": "MODEL-033",
+        "name": "DeepSeek Chat",
+        "category": "AI & Intelligence",
+        "description": "DeepSeek Chat · API model ID: deepseek-chat · Provider: DeepSeek.",
+        "inputs": [
+          "Text; image/video only where listed by provider catalogue"
+        ],
+        "outputs": [
+          "Model-specific response / result"
+        ],
+        "related": "DeepSeek (PROVIDER-005); API model ID: deepseek-chat",
+        "files": "backend-new/src/modules/ai/providers/deepseek/catalog/model-catalog.js",
+        "status": "Catalogued; connection test required. Source: backend-new/src/modules/ai/providers/deepseek/catalog/model-catalog.js"
+      },
+      {
+        "id": "MODEL-034",
+        "name": "DeepSeek Reasoner",
+        "category": "AI & Intelligence",
+        "description": "DeepSeek Reasoner · API model ID: deepseek-reasoner · Provider: DeepSeek.",
+        "inputs": [
+          "Text; image/video only where listed by provider catalogue"
+        ],
+        "outputs": [
+          "Model-specific response / result"
+        ],
+        "related": "DeepSeek (PROVIDER-005); API model ID: deepseek-reasoner",
+        "files": "backend-new/src/modules/ai/providers/deepseek/catalog/model-catalog.js",
+        "status": "Catalogued; connection test required. Source: backend-new/src/modules/ai/providers/deepseek/catalog/model-catalog.js"
+      },
+      {
+        "id": "MODEL-035",
+        "name": "GPT-4.1",
+        "category": "AI & Intelligence",
+        "description": "GPT-4.1 · API model ID: gpt-4.1 · Provider: OpenAI.",
+        "inputs": [
+          "Text; image/video only where listed by provider catalogue"
+        ],
+        "outputs": [
+          "Model-specific response / result"
+        ],
+        "related": "OpenAI (PROVIDER-006); API model ID: gpt-4.1",
+        "files": "backend-new/src/modules/ai/providers/openai/catalog/model-catalog.js",
+        "status": "Catalogued; connection test required. Source: backend-new/src/modules/ai/providers/openai/catalog/model-catalog.js"
+      },
+      {
+        "id": "MODEL-036",
+        "name": "GPT-4.1 mini",
+        "category": "AI & Intelligence",
+        "description": "GPT-4.1 mini · API model ID: gpt-4.1-mini · Provider: OpenAI.",
+        "inputs": [
+          "Text; image/video only where listed by provider catalogue"
+        ],
+        "outputs": [
+          "Model-specific response / result"
+        ],
+        "related": "OpenAI (PROVIDER-006); API model ID: gpt-4.1-mini",
+        "files": "backend-new/src/modules/ai/providers/openai/catalog/model-catalog.js",
+        "status": "Catalogued; connection test required. Source: backend-new/src/modules/ai/providers/openai/catalog/model-catalog.js"
+      },
+      {
+        "id": "MODEL-037",
+        "name": "Text Embedding 3 Small",
+        "category": "AI & Intelligence",
+        "description": "Text Embedding 3 Small · API model ID: text-embedding-3-small · Provider: OpenAI.",
+        "inputs": [
+          "Embedding / text and supported modalities"
+        ],
+        "outputs": [
+          "Model-specific response / result"
+        ],
+        "related": "OpenAI (PROVIDER-006); API model ID: text-embedding-3-small",
+        "files": "backend-new/src/modules/ai/providers/openai/catalog/model-catalog.js",
+        "status": "Catalogued; connection test required. Source: backend-new/src/modules/ai/providers/openai/catalog/model-catalog.js"
       }
     ]
   },
@@ -2872,6 +3421,43 @@ export const AETHER_RECORD_FLOWS = [
     description: "Illustrative path from provider selection through output evaluation. Records remain hard-coded examples, not verified runtime state.",
     edges: [
       { from: ["provider", "PROVIDER-001"], to: ["model", "MODEL-001"], label: "provides model" },
+      { from: ["provider", "PROVIDER-001"], to: ["model", "MODEL-002"], label: "provides model" },
+      { from: ["provider", "PROVIDER-001"], to: ["model", "MODEL-003"], label: "provides model" },
+      { from: ["provider", "PROVIDER-002"], to: ["model", "MODEL-004"], label: "provides model" },
+      { from: ["provider", "PROVIDER-002"], to: ["model", "MODEL-005"], label: "provides model" },
+      { from: ["provider", "PROVIDER-002"], to: ["model", "MODEL-006"], label: "provides model" },
+      { from: ["provider", "PROVIDER-002"], to: ["model", "MODEL-007"], label: "provides model" },
+      { from: ["provider", "PROVIDER-002"], to: ["model", "MODEL-008"], label: "provides model" },
+      { from: ["provider", "PROVIDER-002"], to: ["model", "MODEL-009"], label: "provides model" },
+      { from: ["provider", "PROVIDER-002"], to: ["model", "MODEL-010"], label: "provides model" },
+      { from: ["provider", "PROVIDER-002"], to: ["model", "MODEL-011"], label: "provides model" },
+      { from: ["provider", "PROVIDER-002"], to: ["model", "MODEL-012"], label: "provides model" },
+      { from: ["provider", "PROVIDER-002"], to: ["model", "MODEL-013"], label: "provides model" },
+      { from: ["provider", "PROVIDER-002"], to: ["model", "MODEL-014"], label: "provides model" },
+      { from: ["provider", "PROVIDER-002"], to: ["model", "MODEL-015"], label: "provides model" },
+      { from: ["provider", "PROVIDER-002"], to: ["model", "MODEL-016"], label: "provides model" },
+      { from: ["provider", "PROVIDER-002"], to: ["model", "MODEL-017"], label: "provides model" },
+      { from: ["provider", "PROVIDER-002"], to: ["model", "MODEL-018"], label: "provides model" },
+      { from: ["provider", "PROVIDER-002"], to: ["model", "MODEL-019"], label: "provides model" },
+      { from: ["provider", "PROVIDER-002"], to: ["model", "MODEL-020"], label: "provides model" },
+      { from: ["provider", "PROVIDER-002"], to: ["model", "MODEL-021"], label: "provides model" },
+      { from: ["provider", "PROVIDER-002"], to: ["model", "MODEL-022"], label: "provides model" },
+      { from: ["provider", "PROVIDER-002"], to: ["model", "MODEL-023"], label: "provides model" },
+      { from: ["provider", "PROVIDER-003"], to: ["model", "MODEL-024"], label: "provides model" },
+      { from: ["provider", "PROVIDER-003"], to: ["model", "MODEL-025"], label: "provides model" },
+      { from: ["provider", "PROVIDER-003"], to: ["model", "MODEL-026"], label: "provides model" },
+      { from: ["provider", "PROVIDER-003"], to: ["model", "MODEL-027"], label: "provides model" },
+      { from: ["provider", "PROVIDER-003"], to: ["model", "MODEL-028"], label: "provides model" },
+      { from: ["provider", "PROVIDER-003"], to: ["model", "MODEL-029"], label: "provides model" },
+      { from: ["provider", "PROVIDER-003"], to: ["model", "MODEL-030"], label: "provides model" },
+      { from: ["provider", "PROVIDER-004"], to: ["model", "MODEL-031"], label: "provides model" },
+      { from: ["provider", "PROVIDER-004"], to: ["model", "MODEL-032"], label: "provides model" },
+      { from: ["provider", "PROVIDER-005"], to: ["model", "MODEL-033"], label: "provides model" },
+      { from: ["provider", "PROVIDER-005"], to: ["model", "MODEL-034"], label: "provides model" },
+      { from: ["provider", "PROVIDER-006"], to: ["model", "MODEL-035"], label: "provides model" },
+      { from: ["provider", "PROVIDER-006"], to: ["model", "MODEL-036"], label: "provides model" },
+      { from: ["provider", "PROVIDER-006"], to: ["model", "MODEL-037"], label: "provides model" },
+{ from: ["provider", "PROVIDER-001"], to: ["model", "MODEL-001"], label: "provides model" },
       { from: ["provider", "PROVIDER-002"], to: ["model", "MODEL-002"], label: "provides model" },
       { from: ["provider", "PROVIDER-003"], to: ["model", "MODEL-003"], label: "provides model" },
       { from: ["model", "MODEL-001"], to: ["capability", "CAPABILITY-001"], label: "supports capability" },
