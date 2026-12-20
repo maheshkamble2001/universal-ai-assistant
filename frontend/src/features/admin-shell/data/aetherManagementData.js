@@ -13871,15 +13871,8 @@ export const AETHER_MANAGEMENTS = [
     "groupId": "io",
     "groupTitle": "AI Input & Output Processing Management",
     "title": "AI Input & Output Management",
-    "description": "Supported input/output types, processors, utilities, files and compatibility.",
-    "examples": [
-      "Text",
-      " image",
-      " audio",
-      " video",
-      " PDF",
-      " JSON"
-    ],
+    "description": "Complete combined catalogue of all input and output formats, grouped by category and direction. Each record is marked Input or Output.",
+    "examples": ["Text & Language","Images","Audio","Video","Documents","Spreadsheets & Data","Presentations","Code & Development","Web & External Data","Archives","Structured & Specialized","Structured Data","Spreadsheets","Development","Visual & Analytical","Actions & Execution"],
     "fields": [
       "ID",
       "Name",
@@ -13895,94 +13888,2781 @@ export const AETHER_MANAGEMENTS = [
     ],
     "records": [
       {
-        "id": "IO-001",
-        "name": "Text",
-        "category": "AI Input & Output Processing",
-        "description": "Text — Supported input/output types, processors, utilities, files and compatibility.",
+        "id": "INPUT-FORMAT-001",
+        "name": "Plain text",
+        "category": "Text & Language",
+        "description": "Plain text format under Text & Language. Input format identification, intake and validation reference.",
         "inputs": [
-          "Request / configuration details"
+          "Plain text content or reference",
+          "Format-specific metadata and validation constraints"
         ],
         "outputs": [
-          "Documented result / reference"
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
         ],
-        "related": "See linked provider, model and utility references",
-        "files": "Implementation / setup / test references to be confirmed",
-        "status": "Illustrative hard-coded reference"
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
       },
       {
-        "id": "IO-002",
-        "name": " image",
-        "category": "AI Input & Output Processing",
-        "description": " image — Supported input/output types, processors, utilities, files and compatibility.",
+        "id": "INPUT-FORMAT-002",
+        "name": "Rich text",
+        "category": "Text & Language",
+        "description": "Rich text format under Text & Language. Input format identification, intake and validation reference.",
         "inputs": [
-          "Request / configuration details"
+          "Rich text content or reference",
+          "Format-specific metadata and validation constraints"
         ],
         "outputs": [
-          "Documented result / reference"
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
         ],
-        "related": "See linked provider, model and utility references",
-        "files": "Implementation / setup / test references to be confirmed",
-        "status": "Illustrative hard-coded reference"
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
       },
       {
-        "id": "IO-003",
-        "name": " audio",
-        "category": "AI Input & Output Processing",
-        "description": " audio — Supported input/output types, processors, utilities, files and compatibility.",
+        "id": "INPUT-FORMAT-003",
+        "name": "Markdown (MD)",
+        "category": "Text & Language",
+        "description": "Markdown (MD) format under Text & Language. Input format identification, intake and validation reference.",
         "inputs": [
-          "Request / configuration details"
+          "Markdown (MD) content or reference",
+          "Format-specific metadata and validation constraints"
         ],
         "outputs": [
-          "Documented result / reference"
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
         ],
-        "related": "See linked provider, model and utility references",
-        "files": "Implementation / setup / test references to be confirmed",
-        "status": "Illustrative hard-coded reference"
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
       },
       {
-        "id": "IO-004",
-        "name": " video",
-        "category": "AI Input & Output Processing",
-        "description": " video — Supported input/output types, processors, utilities, files and compatibility.",
+        "id": "INPUT-FORMAT-004",
+        "name": "HTML",
+        "category": "Text & Language",
+        "description": "HTML format under Text & Language. Input format identification, intake and validation reference.",
         "inputs": [
-          "Request / configuration details"
+          "HTML content or reference",
+          "Format-specific metadata and validation constraints"
         ],
         "outputs": [
-          "Documented result / reference"
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
         ],
-        "related": "See linked provider, model and utility references",
-        "files": "Implementation / setup / test references to be confirmed",
-        "status": "Illustrative hard-coded reference"
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
       },
       {
-        "id": "IO-005",
-        "name": " PDF",
-        "category": "AI Input & Output Processing",
-        "description": " PDF — Supported input/output types, processors, utilities, files and compatibility.",
+        "id": "INPUT-FORMAT-005",
+        "name": "XML",
+        "category": "Text & Language",
+        "description": "XML format under Text & Language. Input format identification, intake and validation reference.",
         "inputs": [
-          "Request / configuration details"
+          "XML content or reference",
+          "Format-specific metadata and validation constraints"
         ],
         "outputs": [
-          "Documented result / reference"
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
         ],
-        "related": "See linked provider, model and utility references",
-        "files": "Implementation / setup / test references to be confirmed",
-        "status": "Illustrative hard-coded reference"
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
       },
       {
-        "id": "IO-006",
-        "name": " JSON",
-        "category": "AI Input & Output Processing",
-        "description": " JSON — Supported input/output types, processors, utilities, files and compatibility.",
+        "id": "INPUT-FORMAT-006",
+        "name": "Natural-language prompt",
+        "category": "Text & Language",
+        "description": "Natural-language prompt format under Text & Language. Input format identification, intake and validation reference.",
         "inputs": [
-          "Request / configuration details"
+          "Natural-language prompt content or reference",
+          "Format-specific metadata and validation constraints"
         ],
         "outputs": [
-          "Documented result / reference"
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
         ],
-        "related": "See linked provider, model and utility references",
-        "files": "Implementation / setup / test references to be confirmed",
-        "status": "Illustrative hard-coded reference"
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-007",
+        "name": "Chat conversation",
+        "category": "Text & Language",
+        "description": "Chat conversation format under Text & Language. Input format identification, intake and validation reference.",
+        "inputs": [
+          "Chat conversation content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-008",
+        "name": "System instructions",
+        "category": "Text & Language",
+        "description": "System instructions format under Text & Language. Input format identification, intake and validation reference.",
+        "inputs": [
+          "System instructions content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-009",
+        "name": "Multilingual text",
+        "category": "Text & Language",
+        "description": "Multilingual text format under Text & Language. Input format identification, intake and validation reference.",
+        "inputs": [
+          "Multilingual text content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-010",
+        "name": "JPEG / JPG",
+        "category": "Images",
+        "description": "JPEG / JPG format under Images. Input format identification, intake and validation reference.",
+        "inputs": [
+          "JPEG / JPG content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-011",
+        "name": "PNG",
+        "category": "Images",
+        "description": "PNG format under Images. Input format identification, intake and validation reference.",
+        "inputs": [
+          "PNG content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-012",
+        "name": "GIF",
+        "category": "Images",
+        "description": "GIF format under Images. Input format identification, intake and validation reference.",
+        "inputs": [
+          "GIF content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-013",
+        "name": "WEBP",
+        "category": "Images",
+        "description": "WEBP format under Images. Input format identification, intake and validation reference.",
+        "inputs": [
+          "WEBP content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-014",
+        "name": "BMP",
+        "category": "Images",
+        "description": "BMP format under Images. Input format identification, intake and validation reference.",
+        "inputs": [
+          "BMP content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-015",
+        "name": "TIFF",
+        "category": "Images",
+        "description": "TIFF format under Images. Input format identification, intake and validation reference.",
+        "inputs": [
+          "TIFF content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-016",
+        "name": "SVG",
+        "category": "Images",
+        "description": "SVG format under Images. Input format identification, intake and validation reference.",
+        "inputs": [
+          "SVG content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-017",
+        "name": "Image URL",
+        "category": "Images",
+        "description": "Image URL format under Images. Input format identification, intake and validation reference.",
+        "inputs": [
+          "Image URL content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-018",
+        "name": "Multiple images",
+        "category": "Images",
+        "description": "Multiple images format under Images. Input format identification, intake and validation reference.",
+        "inputs": [
+          "Multiple images content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-019",
+        "name": "Image sequence",
+        "category": "Images",
+        "description": "Image sequence format under Images. Input format identification, intake and validation reference.",
+        "inputs": [
+          "Image sequence content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-020",
+        "name": "MP3",
+        "category": "Audio",
+        "description": "MP3 format under Audio. Input format identification, intake and validation reference.",
+        "inputs": [
+          "MP3 content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-021",
+        "name": "WAV",
+        "category": "Audio",
+        "description": "WAV format under Audio. Input format identification, intake and validation reference.",
+        "inputs": [
+          "WAV content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-022",
+        "name": "AAC",
+        "category": "Audio",
+        "description": "AAC format under Audio. Input format identification, intake and validation reference.",
+        "inputs": [
+          "AAC content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-023",
+        "name": "M4A",
+        "category": "Audio",
+        "description": "M4A format under Audio. Input format identification, intake and validation reference.",
+        "inputs": [
+          "M4A content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-024",
+        "name": "FLAC",
+        "category": "Audio",
+        "description": "FLAC format under Audio. Input format identification, intake and validation reference.",
+        "inputs": [
+          "FLAC content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-025",
+        "name": "OGG",
+        "category": "Audio",
+        "description": "OGG format under Audio. Input format identification, intake and validation reference.",
+        "inputs": [
+          "OGG content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-026",
+        "name": "OPUS",
+        "category": "Audio",
+        "description": "OPUS format under Audio. Input format identification, intake and validation reference.",
+        "inputs": [
+          "OPUS content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-027",
+        "name": "Audio URL",
+        "category": "Audio",
+        "description": "Audio URL format under Audio. Input format identification, intake and validation reference.",
+        "inputs": [
+          "Audio URL content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-028",
+        "name": "Live audio stream",
+        "category": "Audio",
+        "description": "Live audio stream format under Audio. Input format identification, intake and validation reference.",
+        "inputs": [
+          "Live audio stream content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-029",
+        "name": "Speech input",
+        "category": "Audio",
+        "description": "Speech input format under Audio. Input format identification, intake and validation reference.",
+        "inputs": [
+          "Speech input content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-030",
+        "name": "MP4",
+        "category": "Video",
+        "description": "MP4 format under Video. Input format identification, intake and validation reference.",
+        "inputs": [
+          "MP4 content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-031",
+        "name": "MOV",
+        "category": "Video",
+        "description": "MOV format under Video. Input format identification, intake and validation reference.",
+        "inputs": [
+          "MOV content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-032",
+        "name": "AVI",
+        "category": "Video",
+        "description": "AVI format under Video. Input format identification, intake and validation reference.",
+        "inputs": [
+          "AVI content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-033",
+        "name": "MKV",
+        "category": "Video",
+        "description": "MKV format under Video. Input format identification, intake and validation reference.",
+        "inputs": [
+          "MKV content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-034",
+        "name": "WEBM",
+        "category": "Video",
+        "description": "WEBM format under Video. Input format identification, intake and validation reference.",
+        "inputs": [
+          "WEBM content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-035",
+        "name": "Video URL",
+        "category": "Video",
+        "description": "Video URL format under Video. Input format identification, intake and validation reference.",
+        "inputs": [
+          "Video URL content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-036",
+        "name": "Live video stream",
+        "category": "Video",
+        "description": "Live video stream format under Video. Input format identification, intake and validation reference.",
+        "inputs": [
+          "Live video stream content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-037",
+        "name": "Video frames",
+        "category": "Video",
+        "description": "Video frames format under Video. Input format identification, intake and validation reference.",
+        "inputs": [
+          "Video frames content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-038",
+        "name": "PDF",
+        "category": "Documents",
+        "description": "PDF format under Documents. Input format identification, intake and validation reference.",
+        "inputs": [
+          "PDF content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-039",
+        "name": "DOC",
+        "category": "Documents",
+        "description": "DOC format under Documents. Input format identification, intake and validation reference.",
+        "inputs": [
+          "DOC content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-040",
+        "name": "DOCX",
+        "category": "Documents",
+        "description": "DOCX format under Documents. Input format identification, intake and validation reference.",
+        "inputs": [
+          "DOCX content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-041",
+        "name": "TXT",
+        "category": "Documents",
+        "description": "TXT format under Documents. Input format identification, intake and validation reference.",
+        "inputs": [
+          "TXT content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-042",
+        "name": "RTF",
+        "category": "Documents",
+        "description": "RTF format under Documents. Input format identification, intake and validation reference.",
+        "inputs": [
+          "RTF content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-043",
+        "name": "ODT",
+        "category": "Documents",
+        "description": "ODT format under Documents. Input format identification, intake and validation reference.",
+        "inputs": [
+          "ODT content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-044",
+        "name": "EPUB",
+        "category": "Documents",
+        "description": "EPUB format under Documents. Input format identification, intake and validation reference.",
+        "inputs": [
+          "EPUB content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-045",
+        "name": "CSV",
+        "category": "Spreadsheets & Data",
+        "description": "CSV format under Spreadsheets & Data. Input format identification, intake and validation reference.",
+        "inputs": [
+          "CSV content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-046",
+        "name": "XLS",
+        "category": "Spreadsheets & Data",
+        "description": "XLS format under Spreadsheets & Data. Input format identification, intake and validation reference.",
+        "inputs": [
+          "XLS content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-047",
+        "name": "XLSX",
+        "category": "Spreadsheets & Data",
+        "description": "XLSX format under Spreadsheets & Data. Input format identification, intake and validation reference.",
+        "inputs": [
+          "XLSX content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-048",
+        "name": "ODS",
+        "category": "Spreadsheets & Data",
+        "description": "ODS format under Spreadsheets & Data. Input format identification, intake and validation reference.",
+        "inputs": [
+          "ODS content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-049",
+        "name": "JSON",
+        "category": "Spreadsheets & Data",
+        "description": "JSON format under Spreadsheets & Data. Input format identification, intake and validation reference.",
+        "inputs": [
+          "JSON content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-050",
+        "name": "JSONL",
+        "category": "Spreadsheets & Data",
+        "description": "JSONL format under Spreadsheets & Data. Input format identification, intake and validation reference.",
+        "inputs": [
+          "JSONL content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-051",
+        "name": "YAML",
+        "category": "Spreadsheets & Data",
+        "description": "YAML format under Spreadsheets & Data. Input format identification, intake and validation reference.",
+        "inputs": [
+          "YAML content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-052",
+        "name": "TOML",
+        "category": "Spreadsheets & Data",
+        "description": "TOML format under Spreadsheets & Data. Input format identification, intake and validation reference.",
+        "inputs": [
+          "TOML content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-053",
+        "name": "SQL data",
+        "category": "Spreadsheets & Data",
+        "description": "SQL data format under Spreadsheets & Data. Input format identification, intake and validation reference.",
+        "inputs": [
+          "SQL data content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-054",
+        "name": "PPT",
+        "category": "Presentations",
+        "description": "PPT format under Presentations. Input format identification, intake and validation reference.",
+        "inputs": [
+          "PPT content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-055",
+        "name": "PPTX",
+        "category": "Presentations",
+        "description": "PPTX format under Presentations. Input format identification, intake and validation reference.",
+        "inputs": [
+          "PPTX content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-056",
+        "name": "ODP",
+        "category": "Presentations",
+        "description": "ODP format under Presentations. Input format identification, intake and validation reference.",
+        "inputs": [
+          "ODP content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-057",
+        "name": "Presentation slides",
+        "category": "Presentations",
+        "description": "Presentation slides format under Presentations. Input format identification, intake and validation reference.",
+        "inputs": [
+          "Presentation slides content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-058",
+        "name": "JavaScript",
+        "category": "Code & Development",
+        "description": "JavaScript format under Code & Development. Input format identification, intake and validation reference.",
+        "inputs": [
+          "JavaScript content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-059",
+        "name": "TypeScript",
+        "category": "Code & Development",
+        "description": "TypeScript format under Code & Development. Input format identification, intake and validation reference.",
+        "inputs": [
+          "TypeScript content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-060",
+        "name": "Python",
+        "category": "Code & Development",
+        "description": "Python format under Code & Development. Input format identification, intake and validation reference.",
+        "inputs": [
+          "Python content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-061",
+        "name": "Java",
+        "category": "Code & Development",
+        "description": "Java format under Code & Development. Input format identification, intake and validation reference.",
+        "inputs": [
+          "Java content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-062",
+        "name": "C / C++",
+        "category": "Code & Development",
+        "description": "C / C++ format under Code & Development. Input format identification, intake and validation reference.",
+        "inputs": [
+          "C / C++ content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-063",
+        "name": "C#",
+        "category": "Code & Development",
+        "description": "C# format under Code & Development. Input format identification, intake and validation reference.",
+        "inputs": [
+          "C# content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-064",
+        "name": "PHP",
+        "category": "Code & Development",
+        "description": "PHP format under Code & Development. Input format identification, intake and validation reference.",
+        "inputs": [
+          "PHP content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-065",
+        "name": "Go",
+        "category": "Code & Development",
+        "description": "Go format under Code & Development. Input format identification, intake and validation reference.",
+        "inputs": [
+          "Go content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-066",
+        "name": "Rust",
+        "category": "Code & Development",
+        "description": "Rust format under Code & Development. Input format identification, intake and validation reference.",
+        "inputs": [
+          "Rust content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-067",
+        "name": "HTML / CSS",
+        "category": "Code & Development",
+        "description": "HTML / CSS format under Code & Development. Input format identification, intake and validation reference.",
+        "inputs": [
+          "HTML / CSS content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-068",
+        "name": "SQL",
+        "category": "Code & Development",
+        "description": "SQL format under Code & Development. Input format identification, intake and validation reference.",
+        "inputs": [
+          "SQL content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-069",
+        "name": "Source repository",
+        "category": "Code & Development",
+        "description": "Source repository format under Code & Development. Input format identification, intake and validation reference.",
+        "inputs": [
+          "Source repository content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-070",
+        "name": "Code archive",
+        "category": "Code & Development",
+        "description": "Code archive format under Code & Development. Input format identification, intake and validation reference.",
+        "inputs": [
+          "Code archive content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-071",
+        "name": "HTTP / HTTPS URL",
+        "category": "Web & External Data",
+        "description": "HTTP / HTTPS URL format under Web & External Data. Input format identification, intake and validation reference.",
+        "inputs": [
+          "HTTP / HTTPS URL content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-072",
+        "name": "Website content",
+        "category": "Web & External Data",
+        "description": "Website content format under Web & External Data. Input format identification, intake and validation reference.",
+        "inputs": [
+          "Website content content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-073",
+        "name": "API response",
+        "category": "Web & External Data",
+        "description": "API response format under Web & External Data. Input format identification, intake and validation reference.",
+        "inputs": [
+          "API response content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-074",
+        "name": "Webhook payload",
+        "category": "Web & External Data",
+        "description": "Webhook payload format under Web & External Data. Input format identification, intake and validation reference.",
+        "inputs": [
+          "Webhook payload content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-075",
+        "name": "RSS / Atom",
+        "category": "Web & External Data",
+        "description": "RSS / Atom format under Web & External Data. Input format identification, intake and validation reference.",
+        "inputs": [
+          "RSS / Atom content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-076",
+        "name": "Database records",
+        "category": "Web & External Data",
+        "description": "Database records format under Web & External Data. Input format identification, intake and validation reference.",
+        "inputs": [
+          "Database records content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-077",
+        "name": "Cloud storage reference",
+        "category": "Web & External Data",
+        "description": "Cloud storage reference format under Web & External Data. Input format identification, intake and validation reference.",
+        "inputs": [
+          "Cloud storage reference content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-078",
+        "name": "ZIP",
+        "category": "Archives",
+        "description": "ZIP format under Archives. Input format identification, intake and validation reference.",
+        "inputs": [
+          "ZIP content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-079",
+        "name": "TAR",
+        "category": "Archives",
+        "description": "TAR format under Archives. Input format identification, intake and validation reference.",
+        "inputs": [
+          "TAR content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-080",
+        "name": "GZ",
+        "category": "Archives",
+        "description": "GZ format under Archives. Input format identification, intake and validation reference.",
+        "inputs": [
+          "GZ content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-081",
+        "name": "7Z",
+        "category": "Archives",
+        "description": "7Z format under Archives. Input format identification, intake and validation reference.",
+        "inputs": [
+          "7Z content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-082",
+        "name": "RAR",
+        "category": "Archives",
+        "description": "RAR format under Archives. Input format identification, intake and validation reference.",
+        "inputs": [
+          "RAR content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-083",
+        "name": "Coordinates / GPS",
+        "category": "Structured & Specialized",
+        "description": "Coordinates / GPS format under Structured & Specialized. Input format identification, intake and validation reference.",
+        "inputs": [
+          "Coordinates / GPS content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-084",
+        "name": "Geospatial data",
+        "category": "Structured & Specialized",
+        "description": "Geospatial data format under Structured & Specialized. Input format identification, intake and validation reference.",
+        "inputs": [
+          "Geospatial data content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-085",
+        "name": "Sensor data",
+        "category": "Structured & Specialized",
+        "description": "Sensor data format under Structured & Specialized. Input format identification, intake and validation reference.",
+        "inputs": [
+          "Sensor data content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-086",
+        "name": "Time series",
+        "category": "Structured & Specialized",
+        "description": "Time series format under Structured & Specialized. Input format identification, intake and validation reference.",
+        "inputs": [
+          "Time series content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-087",
+        "name": "Tabular data",
+        "category": "Structured & Specialized",
+        "description": "Tabular data format under Structured & Specialized. Input format identification, intake and validation reference.",
+        "inputs": [
+          "Tabular data content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-088",
+        "name": "Graph data",
+        "category": "Structured & Specialized",
+        "description": "Graph data format under Structured & Specialized. Input format identification, intake and validation reference.",
+        "inputs": [
+          "Graph data content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-089",
+        "name": "Knowledge graph",
+        "category": "Structured & Specialized",
+        "description": "Knowledge graph format under Structured & Specialized. Input format identification, intake and validation reference.",
+        "inputs": [
+          "Knowledge graph content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-090",
+        "name": "Binary data",
+        "category": "Structured & Specialized",
+        "description": "Binary data format under Structured & Specialized. Input format identification, intake and validation reference.",
+        "inputs": [
+          "Binary data content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "INPUT-FORMAT-091",
+        "name": "Robotics / motion data",
+        "category": "Structured & Specialized",
+        "description": "Robotics / motion data format under Structured & Specialized. Input format identification, intake and validation reference.",
+        "inputs": [
+          "Robotics / motion data content or reference",
+          "Format-specific metadata and validation constraints"
+        ],
+        "outputs": [
+          "Normalized input descriptor",
+          "Validated format and processing requirements"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Input"
+      },
+      {
+        "id": "OUTPUT-FORMAT-001",
+        "name": "Plain text",
+        "category": "Text & Language",
+        "description": "Plain text format under Text & Language. Output format generation, serialization and delivery reference.",
+        "inputs": [
+          "Aether task result or source content",
+          "Requested Plain text output specification"
+        ],
+        "outputs": [
+          "Plain text output artifact or representation"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Output"
+      },
+      {
+        "id": "OUTPUT-FORMAT-002",
+        "name": "Rich text",
+        "category": "Text & Language",
+        "description": "Rich text format under Text & Language. Output format generation, serialization and delivery reference.",
+        "inputs": [
+          "Aether task result or source content",
+          "Requested Rich text output specification"
+        ],
+        "outputs": [
+          "Rich text output artifact or representation"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Output"
+      },
+      {
+        "id": "OUTPUT-FORMAT-003",
+        "name": "Markdown",
+        "category": "Text & Language",
+        "description": "Markdown format under Text & Language. Output format generation, serialization and delivery reference.",
+        "inputs": [
+          "Aether task result or source content",
+          "Requested Markdown output specification"
+        ],
+        "outputs": [
+          "Markdown output artifact or representation"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Output"
+      },
+      {
+        "id": "OUTPUT-FORMAT-004",
+        "name": "HTML",
+        "category": "Text & Language",
+        "description": "HTML format under Text & Language. Output format generation, serialization and delivery reference.",
+        "inputs": [
+          "Aether task result or source content",
+          "Requested HTML output specification"
+        ],
+        "outputs": [
+          "HTML output artifact or representation"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Output"
+      },
+      {
+        "id": "OUTPUT-FORMAT-005",
+        "name": "XML",
+        "category": "Text & Language",
+        "description": "XML format under Text & Language. Output format generation, serialization and delivery reference.",
+        "inputs": [
+          "Aether task result or source content",
+          "Requested XML output specification"
+        ],
+        "outputs": [
+          "XML output artifact or representation"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Output"
+      },
+      {
+        "id": "OUTPUT-FORMAT-006",
+        "name": "Multilingual response",
+        "category": "Text & Language",
+        "description": "Multilingual response format under Text & Language. Output format generation, serialization and delivery reference.",
+        "inputs": [
+          "Aether task result or source content",
+          "Requested Multilingual response output specification"
+        ],
+        "outputs": [
+          "Multilingual response output artifact or representation"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Output"
+      },
+      {
+        "id": "OUTPUT-FORMAT-007",
+        "name": "Chat response",
+        "category": "Text & Language",
+        "description": "Chat response format under Text & Language. Output format generation, serialization and delivery reference.",
+        "inputs": [
+          "Aether task result or source content",
+          "Requested Chat response output specification"
+        ],
+        "outputs": [
+          "Chat response output artifact or representation"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Output"
+      },
+      {
+        "id": "OUTPUT-FORMAT-008",
+        "name": "Summary",
+        "category": "Text & Language",
+        "description": "Summary format under Text & Language. Output format generation, serialization and delivery reference.",
+        "inputs": [
+          "Aether task result or source content",
+          "Requested Summary output specification"
+        ],
+        "outputs": [
+          "Summary output artifact or representation"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Output"
+      },
+      {
+        "id": "OUTPUT-FORMAT-009",
+        "name": "Translation",
+        "category": "Text & Language",
+        "description": "Translation format under Text & Language. Output format generation, serialization and delivery reference.",
+        "inputs": [
+          "Aether task result or source content",
+          "Requested Translation output specification"
+        ],
+        "outputs": [
+          "Translation output artifact or representation"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Output"
+      },
+      {
+        "id": "OUTPUT-FORMAT-010",
+        "name": "JSON",
+        "category": "Structured Data",
+        "description": "JSON format under Structured Data. Output format generation, serialization and delivery reference.",
+        "inputs": [
+          "Aether task result or source content",
+          "Requested JSON output specification"
+        ],
+        "outputs": [
+          "JSON output artifact or representation"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Output"
+      },
+      {
+        "id": "OUTPUT-FORMAT-011",
+        "name": "JSON Schema",
+        "category": "Structured Data",
+        "description": "JSON Schema format under Structured Data. Output format generation, serialization and delivery reference.",
+        "inputs": [
+          "Aether task result or source content",
+          "Requested JSON Schema output specification"
+        ],
+        "outputs": [
+          "JSON Schema output artifact or representation"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Output"
+      },
+      {
+        "id": "OUTPUT-FORMAT-012",
+        "name": "JSONL",
+        "category": "Structured Data",
+        "description": "JSONL format under Structured Data. Output format generation, serialization and delivery reference.",
+        "inputs": [
+          "Aether task result or source content",
+          "Requested JSONL output specification"
+        ],
+        "outputs": [
+          "JSONL output artifact or representation"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Output"
+      },
+      {
+        "id": "OUTPUT-FORMAT-013",
+        "name": "CSV",
+        "category": "Structured Data",
+        "description": "CSV format under Structured Data. Output format generation, serialization and delivery reference.",
+        "inputs": [
+          "Aether task result or source content",
+          "Requested CSV output specification"
+        ],
+        "outputs": [
+          "CSV output artifact or representation"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Output"
+      },
+      {
+        "id": "OUTPUT-FORMAT-014",
+        "name": "YAML",
+        "category": "Structured Data",
+        "description": "YAML format under Structured Data. Output format generation, serialization and delivery reference.",
+        "inputs": [
+          "Aether task result or source content",
+          "Requested YAML output specification"
+        ],
+        "outputs": [
+          "YAML output artifact or representation"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Output"
+      },
+      {
+        "id": "OUTPUT-FORMAT-015",
+        "name": "XML",
+        "category": "Structured Data",
+        "description": "XML format under Structured Data. Output format generation, serialization and delivery reference.",
+        "inputs": [
+          "Aether task result or source content",
+          "Requested XML output specification"
+        ],
+        "outputs": [
+          "XML output artifact or representation"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Output"
+      },
+      {
+        "id": "OUTPUT-FORMAT-016",
+        "name": "SQL",
+        "category": "Structured Data",
+        "description": "SQL format under Structured Data. Output format generation, serialization and delivery reference.",
+        "inputs": [
+          "Aether task result or source content",
+          "Requested SQL output specification"
+        ],
+        "outputs": [
+          "SQL output artifact or representation"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Output"
+      },
+      {
+        "id": "OUTPUT-FORMAT-017",
+        "name": "Tabular data",
+        "category": "Structured Data",
+        "description": "Tabular data format under Structured Data. Output format generation, serialization and delivery reference.",
+        "inputs": [
+          "Aether task result or source content",
+          "Requested Tabular data output specification"
+        ],
+        "outputs": [
+          "Tabular data output artifact or representation"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Output"
+      },
+      {
+        "id": "OUTPUT-FORMAT-018",
+        "name": "PNG",
+        "category": "Images",
+        "description": "PNG format under Images. Output format generation, serialization and delivery reference.",
+        "inputs": [
+          "Aether task result or source content",
+          "Requested PNG output specification"
+        ],
+        "outputs": [
+          "PNG output artifact or representation"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Output"
+      },
+      {
+        "id": "OUTPUT-FORMAT-019",
+        "name": "JPEG",
+        "category": "Images",
+        "description": "JPEG format under Images. Output format generation, serialization and delivery reference.",
+        "inputs": [
+          "Aether task result or source content",
+          "Requested JPEG output specification"
+        ],
+        "outputs": [
+          "JPEG output artifact or representation"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Output"
+      },
+      {
+        "id": "OUTPUT-FORMAT-020",
+        "name": "WEBP",
+        "category": "Images",
+        "description": "WEBP format under Images. Output format generation, serialization and delivery reference.",
+        "inputs": [
+          "Aether task result or source content",
+          "Requested WEBP output specification"
+        ],
+        "outputs": [
+          "WEBP output artifact or representation"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Output"
+      },
+      {
+        "id": "OUTPUT-FORMAT-021",
+        "name": "SVG",
+        "category": "Images",
+        "description": "SVG format under Images. Output format generation, serialization and delivery reference.",
+        "inputs": [
+          "Aether task result or source content",
+          "Requested SVG output specification"
+        ],
+        "outputs": [
+          "SVG output artifact or representation"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Output"
+      },
+      {
+        "id": "OUTPUT-FORMAT-022",
+        "name": "Image generation",
+        "category": "Images",
+        "description": "Image generation format under Images. Output format generation, serialization and delivery reference.",
+        "inputs": [
+          "Aether task result or source content",
+          "Requested Image generation output specification"
+        ],
+        "outputs": [
+          "Image generation output artifact or representation"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Output"
+      },
+      {
+        "id": "OUTPUT-FORMAT-023",
+        "name": "Image editing",
+        "category": "Images",
+        "description": "Image editing format under Images. Output format generation, serialization and delivery reference.",
+        "inputs": [
+          "Aether task result or source content",
+          "Requested Image editing output specification"
+        ],
+        "outputs": [
+          "Image editing output artifact or representation"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Output"
+      },
+      {
+        "id": "OUTPUT-FORMAT-024",
+        "name": "Image variation",
+        "category": "Images",
+        "description": "Image variation format under Images. Output format generation, serialization and delivery reference.",
+        "inputs": [
+          "Aether task result or source content",
+          "Requested Image variation output specification"
+        ],
+        "outputs": [
+          "Image variation output artifact or representation"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Output"
+      },
+      {
+        "id": "OUTPUT-FORMAT-025",
+        "name": "MP3",
+        "category": "Audio",
+        "description": "MP3 format under Audio. Output format generation, serialization and delivery reference.",
+        "inputs": [
+          "Aether task result or source content",
+          "Requested MP3 output specification"
+        ],
+        "outputs": [
+          "MP3 output artifact or representation"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Output"
+      },
+      {
+        "id": "OUTPUT-FORMAT-026",
+        "name": "WAV",
+        "category": "Audio",
+        "description": "WAV format under Audio. Output format generation, serialization and delivery reference.",
+        "inputs": [
+          "Aether task result or source content",
+          "Requested WAV output specification"
+        ],
+        "outputs": [
+          "WAV output artifact or representation"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Output"
+      },
+      {
+        "id": "OUTPUT-FORMAT-027",
+        "name": "Speech",
+        "category": "Audio",
+        "description": "Speech format under Audio. Output format generation, serialization and delivery reference.",
+        "inputs": [
+          "Aether task result or source content",
+          "Requested Speech output specification"
+        ],
+        "outputs": [
+          "Speech output artifact or representation"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Output"
+      },
+      {
+        "id": "OUTPUT-FORMAT-028",
+        "name": "Text-to-Speech",
+        "category": "Audio",
+        "description": "Text-to-Speech format under Audio. Output format generation, serialization and delivery reference.",
+        "inputs": [
+          "Aether task result or source content",
+          "Requested Text-to-Speech output specification"
+        ],
+        "outputs": [
+          "Text-to-Speech output artifact or representation"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Output"
+      },
+      {
+        "id": "OUTPUT-FORMAT-029",
+        "name": "Audio generation",
+        "category": "Audio",
+        "description": "Audio generation format under Audio. Output format generation, serialization and delivery reference.",
+        "inputs": [
+          "Aether task result or source content",
+          "Requested Audio generation output specification"
+        ],
+        "outputs": [
+          "Audio generation output artifact or representation"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Output"
+      },
+      {
+        "id": "OUTPUT-FORMAT-030",
+        "name": "Audio translation",
+        "category": "Audio",
+        "description": "Audio translation format under Audio. Output format generation, serialization and delivery reference.",
+        "inputs": [
+          "Aether task result or source content",
+          "Requested Audio translation output specification"
+        ],
+        "outputs": [
+          "Audio translation output artifact or representation"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Output"
+      },
+      {
+        "id": "OUTPUT-FORMAT-031",
+        "name": "MP4",
+        "category": "Video",
+        "description": "MP4 format under Video. Output format generation, serialization and delivery reference.",
+        "inputs": [
+          "Aether task result or source content",
+          "Requested MP4 output specification"
+        ],
+        "outputs": [
+          "MP4 output artifact or representation"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Output"
+      },
+      {
+        "id": "OUTPUT-FORMAT-032",
+        "name": "WEBM",
+        "category": "Video",
+        "description": "WEBM format under Video. Output format generation, serialization and delivery reference.",
+        "inputs": [
+          "Aether task result or source content",
+          "Requested WEBM output specification"
+        ],
+        "outputs": [
+          "WEBM output artifact or representation"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Output"
+      },
+      {
+        "id": "OUTPUT-FORMAT-033",
+        "name": "Video generation",
+        "category": "Video",
+        "description": "Video generation format under Video. Output format generation, serialization and delivery reference.",
+        "inputs": [
+          "Aether task result or source content",
+          "Requested Video generation output specification"
+        ],
+        "outputs": [
+          "Video generation output artifact or representation"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Output"
+      },
+      {
+        "id": "OUTPUT-FORMAT-034",
+        "name": "Video editing",
+        "category": "Video",
+        "description": "Video editing format under Video. Output format generation, serialization and delivery reference.",
+        "inputs": [
+          "Aether task result or source content",
+          "Requested Video editing output specification"
+        ],
+        "outputs": [
+          "Video editing output artifact or representation"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Output"
+      },
+      {
+        "id": "OUTPUT-FORMAT-035",
+        "name": "Video summary",
+        "category": "Video",
+        "description": "Video summary format under Video. Output format generation, serialization and delivery reference.",
+        "inputs": [
+          "Aether task result or source content",
+          "Requested Video summary output specification"
+        ],
+        "outputs": [
+          "Video summary output artifact or representation"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Output"
+      },
+      {
+        "id": "OUTPUT-FORMAT-036",
+        "name": "PDF",
+        "category": "Documents",
+        "description": "PDF format under Documents. Output format generation, serialization and delivery reference.",
+        "inputs": [
+          "Aether task result or source content",
+          "Requested PDF output specification"
+        ],
+        "outputs": [
+          "PDF output artifact or representation"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Output"
+      },
+      {
+        "id": "OUTPUT-FORMAT-037",
+        "name": "DOCX",
+        "category": "Documents",
+        "description": "DOCX format under Documents. Output format generation, serialization and delivery reference.",
+        "inputs": [
+          "Aether task result or source content",
+          "Requested DOCX output specification"
+        ],
+        "outputs": [
+          "DOCX output artifact or representation"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Output"
+      },
+      {
+        "id": "OUTPUT-FORMAT-038",
+        "name": "TXT",
+        "category": "Documents",
+        "description": "TXT format under Documents. Output format generation, serialization and delivery reference.",
+        "inputs": [
+          "Aether task result or source content",
+          "Requested TXT output specification"
+        ],
+        "outputs": [
+          "TXT output artifact or representation"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Output"
+      },
+      {
+        "id": "OUTPUT-FORMAT-039",
+        "name": "RTF",
+        "category": "Documents",
+        "description": "RTF format under Documents. Output format generation, serialization and delivery reference.",
+        "inputs": [
+          "Aether task result or source content",
+          "Requested RTF output specification"
+        ],
+        "outputs": [
+          "RTF output artifact or representation"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Output"
+      },
+      {
+        "id": "OUTPUT-FORMAT-040",
+        "name": "Markdown",
+        "category": "Documents",
+        "description": "Markdown format under Documents. Output format generation, serialization and delivery reference.",
+        "inputs": [
+          "Aether task result or source content",
+          "Requested Markdown output specification"
+        ],
+        "outputs": [
+          "Markdown output artifact or representation"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Output"
+      },
+      {
+        "id": "OUTPUT-FORMAT-041",
+        "name": "EPUB",
+        "category": "Documents",
+        "description": "EPUB format under Documents. Output format generation, serialization and delivery reference.",
+        "inputs": [
+          "Aether task result or source content",
+          "Requested EPUB output specification"
+        ],
+        "outputs": [
+          "EPUB output artifact or representation"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Output"
+      },
+      {
+        "id": "OUTPUT-FORMAT-042",
+        "name": "XLSX",
+        "category": "Spreadsheets",
+        "description": "XLSX format under Spreadsheets. Output format generation, serialization and delivery reference.",
+        "inputs": [
+          "Aether task result or source content",
+          "Requested XLSX output specification"
+        ],
+        "outputs": [
+          "XLSX output artifact or representation"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Output"
+      },
+      {
+        "id": "OUTPUT-FORMAT-043",
+        "name": "CSV",
+        "category": "Spreadsheets",
+        "description": "CSV format under Spreadsheets. Output format generation, serialization and delivery reference.",
+        "inputs": [
+          "Aether task result or source content",
+          "Requested CSV output specification"
+        ],
+        "outputs": [
+          "CSV output artifact or representation"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Output"
+      },
+      {
+        "id": "OUTPUT-FORMAT-044",
+        "name": "ODS",
+        "category": "Spreadsheets",
+        "description": "ODS format under Spreadsheets. Output format generation, serialization and delivery reference.",
+        "inputs": [
+          "Aether task result or source content",
+          "Requested ODS output specification"
+        ],
+        "outputs": [
+          "ODS output artifact or representation"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Output"
+      },
+      {
+        "id": "OUTPUT-FORMAT-045",
+        "name": "PPTX",
+        "category": "Presentations",
+        "description": "PPTX format under Presentations. Output format generation, serialization and delivery reference.",
+        "inputs": [
+          "Aether task result or source content",
+          "Requested PPTX output specification"
+        ],
+        "outputs": [
+          "PPTX output artifact or representation"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Output"
+      },
+      {
+        "id": "OUTPUT-FORMAT-046",
+        "name": "ODP",
+        "category": "Presentations",
+        "description": "ODP format under Presentations. Output format generation, serialization and delivery reference.",
+        "inputs": [
+          "Aether task result or source content",
+          "Requested ODP output specification"
+        ],
+        "outputs": [
+          "ODP output artifact or representation"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Output"
+      },
+      {
+        "id": "OUTPUT-FORMAT-047",
+        "name": "PDF slides",
+        "category": "Presentations",
+        "description": "PDF slides format under Presentations. Output format generation, serialization and delivery reference.",
+        "inputs": [
+          "Aether task result or source content",
+          "Requested PDF slides output specification"
+        ],
+        "outputs": [
+          "PDF slides output artifact or representation"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Output"
+      },
+      {
+        "id": "OUTPUT-FORMAT-048",
+        "name": "Source code",
+        "category": "Development",
+        "description": "Source code format under Development. Output format generation, serialization and delivery reference.",
+        "inputs": [
+          "Aether task result or source content",
+          "Requested Source code output specification"
+        ],
+        "outputs": [
+          "Source code output artifact or representation"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Output"
+      },
+      {
+        "id": "OUTPUT-FORMAT-049",
+        "name": "Scripts",
+        "category": "Development",
+        "description": "Scripts format under Development. Output format generation, serialization and delivery reference.",
+        "inputs": [
+          "Aether task result or source content",
+          "Requested Scripts output specification"
+        ],
+        "outputs": [
+          "Scripts output artifact or representation"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Output"
+      },
+      {
+        "id": "OUTPUT-FORMAT-050",
+        "name": "Configuration files",
+        "category": "Development",
+        "description": "Configuration files format under Development. Output format generation, serialization and delivery reference.",
+        "inputs": [
+          "Aether task result or source content",
+          "Requested Configuration files output specification"
+        ],
+        "outputs": [
+          "Configuration files output artifact or representation"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Output"
+      },
+      {
+        "id": "OUTPUT-FORMAT-051",
+        "name": "API definitions",
+        "category": "Development",
+        "description": "API definitions format under Development. Output format generation, serialization and delivery reference.",
+        "inputs": [
+          "Aether task result or source content",
+          "Requested API definitions output specification"
+        ],
+        "outputs": [
+          "API definitions output artifact or representation"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Output"
+      },
+      {
+        "id": "OUTPUT-FORMAT-052",
+        "name": "SQL scripts",
+        "category": "Development",
+        "description": "SQL scripts format under Development. Output format generation, serialization and delivery reference.",
+        "inputs": [
+          "Aether task result or source content",
+          "Requested SQL scripts output specification"
+        ],
+        "outputs": [
+          "SQL scripts output artifact or representation"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Output"
+      },
+      {
+        "id": "OUTPUT-FORMAT-053",
+        "name": "Project structures",
+        "category": "Development",
+        "description": "Project structures format under Development. Output format generation, serialization and delivery reference.",
+        "inputs": [
+          "Aether task result or source content",
+          "Requested Project structures output specification"
+        ],
+        "outputs": [
+          "Project structures output artifact or representation"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Output"
+      },
+      {
+        "id": "OUTPUT-FORMAT-054",
+        "name": "Software packages",
+        "category": "Development",
+        "description": "Software packages format under Development. Output format generation, serialization and delivery reference.",
+        "inputs": [
+          "Aether task result or source content",
+          "Requested Software packages output specification"
+        ],
+        "outputs": [
+          "Software packages output artifact or representation"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Output"
+      },
+      {
+        "id": "OUTPUT-FORMAT-055",
+        "name": "Charts",
+        "category": "Visual & Analytical",
+        "description": "Charts format under Visual & Analytical. Output format generation, serialization and delivery reference.",
+        "inputs": [
+          "Aether task result or source content",
+          "Requested Charts output specification"
+        ],
+        "outputs": [
+          "Charts output artifact or representation"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Output"
+      },
+      {
+        "id": "OUTPUT-FORMAT-056",
+        "name": "Graphs",
+        "category": "Visual & Analytical",
+        "description": "Graphs format under Visual & Analytical. Output format generation, serialization and delivery reference.",
+        "inputs": [
+          "Aether task result or source content",
+          "Requested Graphs output specification"
+        ],
+        "outputs": [
+          "Graphs output artifact or representation"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Output"
+      },
+      {
+        "id": "OUTPUT-FORMAT-057",
+        "name": "Diagrams",
+        "category": "Visual & Analytical",
+        "description": "Diagrams format under Visual & Analytical. Output format generation, serialization and delivery reference.",
+        "inputs": [
+          "Aether task result or source content",
+          "Requested Diagrams output specification"
+        ],
+        "outputs": [
+          "Diagrams output artifact or representation"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Output"
+      },
+      {
+        "id": "OUTPUT-FORMAT-058",
+        "name": "Flowcharts",
+        "category": "Visual & Analytical",
+        "description": "Flowcharts format under Visual & Analytical. Output format generation, serialization and delivery reference.",
+        "inputs": [
+          "Aether task result or source content",
+          "Requested Flowcharts output specification"
+        ],
+        "outputs": [
+          "Flowcharts output artifact or representation"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Output"
+      },
+      {
+        "id": "OUTPUT-FORMAT-059",
+        "name": "Reports",
+        "category": "Visual & Analytical",
+        "description": "Reports format under Visual & Analytical. Output format generation, serialization and delivery reference.",
+        "inputs": [
+          "Aether task result or source content",
+          "Requested Reports output specification"
+        ],
+        "outputs": [
+          "Reports output artifact or representation"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Output"
+      },
+      {
+        "id": "OUTPUT-FORMAT-060",
+        "name": "Dashboards",
+        "category": "Visual & Analytical",
+        "description": "Dashboards format under Visual & Analytical. Output format generation, serialization and delivery reference.",
+        "inputs": [
+          "Aether task result or source content",
+          "Requested Dashboards output specification"
+        ],
+        "outputs": [
+          "Dashboards output artifact or representation"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Output"
+      },
+      {
+        "id": "OUTPUT-FORMAT-061",
+        "name": "Data visualizations",
+        "category": "Visual & Analytical",
+        "description": "Data visualizations format under Visual & Analytical. Output format generation, serialization and delivery reference.",
+        "inputs": [
+          "Aether task result or source content",
+          "Requested Data visualizations output specification"
+        ],
+        "outputs": [
+          "Data visualizations output artifact or representation"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Output"
+      },
+      {
+        "id": "OUTPUT-FORMAT-062",
+        "name": "API call result",
+        "category": "Actions & Execution",
+        "description": "API call result format under Actions & Execution. Output format generation, serialization and delivery reference.",
+        "inputs": [
+          "Aether task result or source content",
+          "Requested API call result output specification"
+        ],
+        "outputs": [
+          "API call result output artifact or representation"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Output"
+      },
+      {
+        "id": "OUTPUT-FORMAT-063",
+        "name": "Tool execution result",
+        "category": "Actions & Execution",
+        "description": "Tool execution result format under Actions & Execution. Output format generation, serialization and delivery reference.",
+        "inputs": [
+          "Aether task result or source content",
+          "Requested Tool execution result output specification"
+        ],
+        "outputs": [
+          "Tool execution result output artifact or representation"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Output"
+      },
+      {
+        "id": "OUTPUT-FORMAT-064",
+        "name": "Database operation result",
+        "category": "Actions & Execution",
+        "description": "Database operation result format under Actions & Execution. Output format generation, serialization and delivery reference.",
+        "inputs": [
+          "Aether task result or source content",
+          "Requested Database operation result output specification"
+        ],
+        "outputs": [
+          "Database operation result output artifact or representation"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Output"
+      },
+      {
+        "id": "OUTPUT-FORMAT-065",
+        "name": "File operation result",
+        "category": "Actions & Execution",
+        "description": "File operation result format under Actions & Execution. Output format generation, serialization and delivery reference.",
+        "inputs": [
+          "Aether task result or source content",
+          "Requested File operation result output specification"
+        ],
+        "outputs": [
+          "File operation result output artifact or representation"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Output"
+      },
+      {
+        "id": "OUTPUT-FORMAT-066",
+        "name": "Workflow result",
+        "category": "Actions & Execution",
+        "description": "Workflow result format under Actions & Execution. Output format generation, serialization and delivery reference.",
+        "inputs": [
+          "Aether task result or source content",
+          "Requested Workflow result output specification"
+        ],
+        "outputs": [
+          "Workflow result output artifact or representation"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Output"
+      },
+      {
+        "id": "OUTPUT-FORMAT-067",
+        "name": "Automation result",
+        "category": "Actions & Execution",
+        "description": "Automation result format under Actions & Execution. Output format generation, serialization and delivery reference.",
+        "inputs": [
+          "Aether task result or source content",
+          "Requested Automation result output specification"
+        ],
+        "outputs": [
+          "Automation result output artifact or representation"
+        ],
+        "related": "Use AI Input & Output Management to review model, functionality, utility and processing compatibility for this format.",
+        "files": "Format catalogue reference; implementation and processor support must be verified per format.",
+        "status": "Catalogue entry · implementation/support must be verified; listing does not imply runtime support.",
+        "direction": "Output"
       }
     ]
   },
