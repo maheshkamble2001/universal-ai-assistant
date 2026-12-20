@@ -2872,6 +2872,8 @@ export const AETHER_RECORD_FLOWS = [
     description: "Illustrative path from provider selection through output evaluation. Records remain hard-coded examples, not verified runtime state.",
     edges: [
       { from: ["provider", "PROVIDER-001"], to: ["model", "MODEL-001"], label: "provides model" },
+      { from: ["provider", "PROVIDER-002"], to: ["model", "MODEL-002"], label: "provides model" },
+      { from: ["provider", "PROVIDER-003"], to: ["model", "MODEL-003"], label: "provides model" },
       { from: ["model", "MODEL-001"], to: ["capability", "CAPABILITY-001"], label: "supports capability" },
       { from: ["capability", "CAPABILITY-001"], to: ["utilities", "UTILITIES-001"], label: "enables utility" },
       { from: ["utilities", "UTILITIES-001"], to: ["tasks", "TASKS-001"], label: "used for task" },
