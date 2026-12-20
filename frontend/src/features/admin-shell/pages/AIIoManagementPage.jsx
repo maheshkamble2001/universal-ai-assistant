@@ -66,7 +66,7 @@ const WORKFLOWS = [
 ];
 
 const TABS = [
-  ["overview","Overview"],["input","Input Types"],["output","Output Types"],["processing","Processing"],
+  ["overview","Overview"],["formats","Format Catalogue"],["input","Input Types"],["output","Output Types"],["processing","Processing"],
   ["compatibility","Compatibility"],["utilities","Utilities & Files"],["workflows","Workflows"],
 ];
 
@@ -627,6 +627,34 @@ function TypeResourceSelection({ selectedType, direction, selection, onSelection
     </details>
   </section>;
 }
+function FormatCatalogue({ query }) {
+  const filterGroups = (groups) => groups.map((group) => ({
+    ...group,
+    names: group.names.filter((name) => (group.category + " " + name).toLowerCase().includes(query.toLowerCase())),
+  })).filter((group) => group.names.length);
+  const inputs = filterGroups(INPUT_GROUPS);
+  const outputs = filterGroups(OUTPUT_GROUPS);
+  const count = (groups) => groups.reduce((sum, group) => sum + group.names.length, 0);
+  const renderGroups = (groups, direction) => <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+    {groups.map((group) => <section key={direction + group.category} className="rounded-xl border border-border bg-card p-4">
+      <div className="flex items-center justify-between gap-2"><h3 className="text-sm font-semibold">{group.category}</h3><span className="rounded-full border border-border px-2 py-0.5 text-[10px] text-muted-foreground">{group.names.length}</span></div>
+      <div className="mt-3 flex flex-wrap gap-2">{group.names.map((name) => <span key={name} className="rounded-md border border-border bg-muted/30 px-2 py-1 text-xs">{name}</span>)}</div>
+    </section>)}
+    {!groups.length && <p className="text-sm text-muted-foreground">No matching formats.</p>}
+  </div>;
+  return <div className="space-y-6">
+    <section className="rounded-xl border border-border bg-card p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="font-semibold">Input Format Catalogue</h2><p className="mt-1 text-xs text-muted-foreground">All defined formats accepted as input types in this catalogue.</p></div><span className="text-sm font-semibold tabular-nums">{count(inputs)} formats · {inputs.length} categories</span></div>
+      <div className="mt-4">{renderGroups(inputs, "input")}</div>
+    </section>
+    <section className="rounded-xl border border-border bg-card p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="font-semibold">Output Format Catalogue</h2><p className="mt-1 text-xs text-muted-foreground">All defined formats and result types produced as output in this catalogue.</p></div><span className="text-sm font-semibold tabular-nums">{count(outputs)} formats · {outputs.length} categories</span></div>
+      <div className="mt-4">{renderGroups(outputs, "output")}</div>
+    </section>
+    <p className="text-xs text-muted-foreground">Catalogue listing does not imply every format is currently parsed, generated or supported by every configured model. Open Input Types or Output Types for per-type implementation and compatibility details.</p>
+  </div>;
+}
+
 function TypeGroups({ groups, query, selectedType, onSelect, direction }) {
   const [typeSelections, setTypeSelections] = useState({});
   const [expandedUtilityId, setExpandedUtilityId] = useState(null);
@@ -700,7 +728,8 @@ export default function AIIoManagementPage() {
   return <AdminPageContainer>
     <PageHeader title="AI Input & Output Management" description="Hard-coded master catalogue of input types, output types, processing operations, verified model compatibility, utilities and end-to-end workflows." />
     <div className="flex flex-wrap gap-2">{TABS.map(([id,label]) => <button key={id} type="button" onClick={() => { setTab(id); setQuery(""); }} className={`rounded-xl px-3 py-2 text-sm font-medium transition ${tab === id ? "bg-primary text-primary-foreground" : "border border-border text-muted-foreground hover:bg-muted"}`}>{label}</button>)}</div>
-    {(tab === "input" || tab === "output" || tab === "compatibility" || tab === "utilities") && <div className="flex flex-col gap-2 sm:flex-row"><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search types, models, utilities or files…" className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm sm:max-w-md" />{tab === "compatibility" && <select value={providerFilter} onChange={(event) => setProviderFilter(event.target.value)} className="rounded-xl border border-border bg-background px-3 py-2 text-sm"><option>All</option><option>Anthropic</option><option>Google Gemini</option><option>Groq</option></select>}</div>}
+    {(tab === "formats" || tab === "input" || tab === "output" || tab === "compatibility" || tab === "utilities") && <div className="flex flex-col gap-2 sm:flex-row"><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search types, models, utilities or files…" className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm sm:max-w-md" />{tab === "compatibility" && <select value={providerFilter} onChange={(event) => setProviderFilter(event.target.value)} className="rounded-xl border border-border bg-background px-3 py-2 text-sm"><option>All</option><option>Anthropic</option><option>Google Gemini</option><option>Groq</option></select>}</div>}
+    {tab === "formats" && <FormatCatalogue query={query} />}
     {tab === "overview" && <div className="space-y-5"><div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"><Stat label="Input types" value={inputCount} /><Stat label="Output types" value={outputCount} /><Stat label="Processing groups" value={PROCESSING.length} /><Stat label="Compatibility entries" value={COMPATIBILITY.length} /></div><div className="grid gap-3 lg:grid-cols-2"><section className="rounded-xl border border-border bg-card p-5"><h2 className="font-semibold">Management scope</h2><p className="mt-2 text-sm leading-6 text-muted-foreground">This page is a static reference catalogue. It does not configure providers, execute utilities, parse files, generate media, or claim support merely because a format is listed.</p><p className="mt-3 text-xs text-muted-foreground">All records in this page are hard-coded in the frontend source.</p></section><section className="rounded-xl border border-border bg-card p-5"><h2 className="font-semibold">Capability status definitions</h2><div className="mt-3 space-y-2 text-sm"><p><b>Native supported:</b> provider/model accepts or emits the format directly.</p><p><b>Utility supported:</b> an implemented utility or adapter handles the operation.</p><p><b>Conversion required:</b> a separate converter/processor is required.</p><p><b>Partial / unverified:</b> support is limited or has not been proven by tests.</p><p><b>Not supported:</b> known unsupported by the selected model/setup.</p></div></section></div></div>}
     {tab === "input" && <TypeGroups groups={INPUT_GROUPS} query={query} direction="input" selectedType={selectedInputType} onSelect={setSelectedInputType} />}
     {tab === "output" && <TypeGroups groups={OUTPUT_GROUPS} query={query} direction="output" selectedType={selectedOutputType} onSelect={setSelectedOutputType} />}
