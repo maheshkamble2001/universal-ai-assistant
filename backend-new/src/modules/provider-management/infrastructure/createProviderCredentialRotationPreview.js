@@ -6,7 +6,7 @@ function toPlain(row) {
 
 function classifyEnvelope(ciphertext, activeKeyId) {
   if (typeof ciphertext !== "string") return "INCOMPLETE";
-  const match = /^v2\\.([a-zA-Z0-9_-]{1,32})\\./.exec(ciphertext);
+  const match = /^v2\.([a-zA-Z0-9_-]{1,32})\./.exec(ciphertext);
   if (!match) return "LEGACY_V1";
   return match[1] === activeKeyId ? "CURRENT" : "PREVIOUS_KEY";
 }
