@@ -14,8 +14,7 @@ export default function useMasterAdminLogin() {
     sessionStorage.removeItem("user");
 
     try {
-      const { token, user } = await authenticateMasterAdmin(email, password);
-      sessionStorage.setItem("accessToken", token);
+      const { user } = await authenticateMasterAdmin(email, password);
       sessionStorage.setItem("user", JSON.stringify(user));
       return true;
     } catch (err) {
