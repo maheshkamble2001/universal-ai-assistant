@@ -64,6 +64,7 @@ import {createServerStorageRouter} from "../modules/storage/api/createServerStor
 import {createUserStorageRouter} from "../modules/storage/api/createUserStorageRouter.js";
 import {createStorageRuntime} from "../modules/storage/infrastructure/createStorageRuntime.js";
 import {createStorageProvidersRouter} from "../modules/storage/api/createStorageProvidersRouter.js";
+import {readAuthCookie} from "../modules/identity/infrastructure/authCookie.js";
 
 export function registerRoutes(app,{logger,config,redis,databaseRuntime,identityRuntime=null,queueManager=null,cacheService=null,workerManager=null}){
  const api=Router(),encryption=createTransportEncryption({enabled:config.encryptionEnabled,redis,masterKey:config.encryptionKey,encryptionContext:config.encryptionContext,isProduction:config.isProduction,logger,authenticate:identityRuntime?.authenticate||null});
@@ -88,7 +89,9 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
   if(!identityRuntime)return config.encryptionEnabled
    ?res.status(503).json({success:false,code:"AUTH_RUNTIME_UNAVAILABLE",message:"Encrypted sessions are unavailable until authentication is ready."})
    :encryption.sessionHandler(req,res,next);
-  if(!req.headers.authorization)return encryption.sessionHandler(req,res,next);
+  if(req.headers["x-aether-anonymous-session"]==="true")return encryption.sessionHandler(req,res,next);
+  const cookieToken=readAuthCookie(req,{isProduction:config.isProduction});
+  if(!req.headers.authorization&&!cookieToken)return encryption.sessionHandler(req,res,next);
   return identityRuntime.authenticate(req,res,error=>{
    if(error)return next(error);
    return encryption.sessionHandler(req,res,next);
