@@ -13,7 +13,7 @@ function serializeCredentialStatus(provider) {
   };
 }
 
-export function createProviderCredentialController({ models, encryptionKey, auditLogger = null } = {}) {
+export function createProviderCredentialController({ models, encryptionKey, encryptionKeyring = encryptionKey, auditLogger = null } = {}) {
   if (!models?.AIProvider) throw new TypeError("AI provider model is required.");
   const { AIProvider } = models;
 
@@ -79,7 +79,7 @@ export function createProviderCredentialController({ models, encryptionKey, audi
     async save(req, res) {
       const provider = await findProvider(req.params.providerId);
       const apiKey = req.body?.apiKey;
-      const encrypted = encryptProviderCredential(apiKey, encryptionKey, provider.slug);
+      const encrypted = encryptProviderCredential(apiKey, encryptionKeyring, provider.slug);
       const wasConfigured = Boolean(provider.encrypted_api_key && provider.encryption_iv && provider.encryption_auth_tag);
       const now = new Date().toISOString();
       await updateWithAudit({
