@@ -110,7 +110,7 @@ export function createProviderCredentialRotationService({
 
         const rotated = providerCount + reportingCount;
         await AuditLog.create({
-          actor_user_id: Number.isSafeInteger(Number(actorUserId)) ? Number(actorUserId) : null,
+          actor_user_id: safeActorId(actorUserId),
           action: ROTATION_AUDIT_ACTION,
           entity_type: "AI_PROVIDER_CREDENTIALS",
           entity_id: null,
