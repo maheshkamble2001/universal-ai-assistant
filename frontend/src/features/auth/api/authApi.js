@@ -42,7 +42,7 @@ async function authenticatedRequest(endpoint, { method = "GET", body } = {}) {
 
 export async function authenticateMasterAdmin(email, password) {
   const normalizedEmail = typeof email === "string" ? email.trim() : "";
-  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(normalizedEmail)) {
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
     throw createApiError("Please enter a valid email address.", { status: 400, code: "VALIDATION_ERROR" });
   }
   if (typeof password !== "string" || password.length === 0) {
