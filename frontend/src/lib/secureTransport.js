@@ -14,6 +14,7 @@ const MAX_ENCRYPTED_JSON_BYTES = 56 * 1024 * 1024;
 const SESSION_REQUIRED_CODE = 'CRYPTO_SESSION_REQUIRED';
 let activeSession = null;
 let sessionPromise = null;
+let sessionPromiseToken = null;
 const FRONTEND_ENCRYPTION_ENABLED = (() => {
   // Match backend-new's intended secure-by-default transport configuration.
   // Set VITE_ENCRYPTION_ENABLED=false only when ENCRYPTION_ENABLED=false on the backend.
@@ -28,7 +29,7 @@ async function isEncryptionEnabled() {
   return FRONTEND_ENCRYPTION_ENABLED;
 }
 
-async function createSession() {
+async function createSession(token = null) {
   const pair = await crypto.subtle.generateKey(
     { name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits'],
   );
@@ -37,7 +38,7 @@ async function createSession() {
   );
   const response = await fetch(API_BASE_URL + SESSION_PATH, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) },
     body: JSON.stringify({ clientPublicKey }),
   });
   const result = await response.json().catch(() => null);
@@ -68,6 +69,7 @@ async function createSession() {
     return {
       id: result.data.sessionId,
       key,
+      ownerToken: token || null,
       expiresAt: Math.min(serverExpiry, Date.now() + 4 * 60 * 1000),
     };
   } finally {
@@ -75,16 +77,27 @@ async function createSession() {
   }
 }
 
-async function getSession() {
+async function getSession(token = null) {
   if (!(await isEncryptionEnabled())) return null;
-  if (activeSession && activeSession.expiresAt > Date.now()) return activeSession;
-  if (!sessionPromise) {
-    sessionPromise = createSession().then((session) => {
-      activeSession = session;
-      return session;
-    }).finally(() => { sessionPromise = null; });
+  const ownerToken = token || null;
+  if (activeSession && activeSession.ownerToken === ownerToken && activeSession.expiresAt > Date.now()) {
+    return activeSession;
   }
-  return sessionPromise;
+  if (sessionPromise && sessionPromiseToken === ownerToken) return sessionPromise;
+
+  activeSession = null;
+  sessionPromiseToken = ownerToken;
+  const pending = createSession(ownerToken).then((session) => {
+    if (sessionPromise === pending) activeSession = session;
+    return session;
+  }).finally(() => {
+    if (sessionPromise === pending) {
+      sessionPromise = null;
+      sessionPromiseToken = null;
+    }
+  });
+  sessionPromise = pending;
+  return pending;
 }
 
 async function encryptPayload(value, key) {
@@ -181,14 +194,14 @@ async function sendRequest(endpoint, options, method, token, session) {
 export async function secureApiRequest(endpoint, options = {}) {
   const method = String(options.method || 'GET').toUpperCase();
   const token = options.token || sessionStorage.getItem('accessToken');
-  let session = await getSession();
+  let session = await getSession(token);
 
   for (let attempt = 0; attempt < 2; attempt += 1) {
     const { response, result } = await sendRequest(endpoint, options, method, token, session);
     if (session && result?.code === SESSION_REQUIRED_CODE && attempt === 0) {
       activeSession = null;
       sessionPromise = null;
-      session = await getSession();
+      session = await getSession(token);
       continue;
     }
     if (!response.ok) {
@@ -210,7 +223,7 @@ export async function secureApiBlobRequest(endpoint, options = {}) {
   const method = String(options.method || 'GET').toUpperCase();
   if (!['GET', 'HEAD'].includes(method)) throw new TypeError('Binary storage requests currently support GET and HEAD only.');
   const token = options.token || sessionStorage.getItem('accessToken');
-  let session = await getSession();
+  let session = await getSession(token);
 
   for (let attempt = 0; attempt < 2; attempt += 1) {
     const { response, result } = await sendRequest(endpoint, { ...options, responseType: 'blob' }, method, token, session);
@@ -234,6 +247,7 @@ export async function secureApiBlobRequest(endpoint, options = {}) {
 export function resetSecureTransportSession() {
   activeSession = null;
   sessionPromise = null;
+  sessionPromiseToken = null;
 }
 /**
  * Development-only diagnostic. The server exposes /crypto/test only when
