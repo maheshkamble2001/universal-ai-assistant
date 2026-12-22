@@ -20,20 +20,29 @@ function createRedisMock(){
   };
 }
 
-test("stores, retrieves and revokes an encryption key in Redis with a bounded TTL",async()=>{
+test("stores, retrieves and revokes an owner-bound encryption key in Redis with a bounded TTL",async()=>{
   const redis=createRedisMock(),store=createRedisCryptoSessionStore({redis,masterKey:Buffer.alloc(32,4)});
-  const key=Buffer.alloc(32,9),session=await store.create(key);
-  assert.deepEqual(await store.getKey(session.sessionId),key);
+  const key=Buffer.alloc(32,9),session=await store.create(key,CRYPTO_SESSION_TTL_MS,17);
+  const stored=await store.getSession(session.sessionId);
+  assert.deepEqual(stored.key,key);
+  assert.equal(stored.userId,17);
   assert.equal(redis.calls[0].keyCount,2);
   assert.equal(redis.calls[0].ttl,CRYPTO_SESSION_TTL_MS);
   assert.equal(session.expiresAt>Date.now(),true);
   assert.equal(await store.delete(session.sessionId),true);
-  assert.equal(await store.getKey(session.sessionId),null);
+  assert.equal(await store.getSession(session.sessionId),null);
 });
 
-test("rejects invalid keys and TTL values before writing to Redis",async()=>{
+test("stores anonymous bootstrap sessions with an explicit null owner",async()=>{
+  const store=createRedisCryptoSessionStore({redis:createRedisMock(),masterKey:Buffer.alloc(32,4)});
+  const session=await store.create(Buffer.alloc(32,3));
+  assert.equal((await store.getSession(session.sessionId)).userId,null);
+});
+
+test("rejects invalid keys, owner ids and TTL values before writing to Redis",async()=>{
   const redis=createRedisMock(),store=createRedisCryptoSessionStore({redis,masterKey:Buffer.alloc(32,4)});
   await assert.rejects(store.create(Buffer.alloc(16)),/32 bytes/);
+  await assert.rejects(store.create(Buffer.alloc(32),CRYPTO_SESSION_TTL_MS,0),/userId/);
   await assert.rejects(store.create(Buffer.alloc(32),0),/TTL/);
   await assert.rejects(store.create(Buffer.alloc(32),CRYPTO_SESSION_TTL_MS+1),/TTL/);
   assert.equal(redis.calls.length,0);
@@ -54,24 +63,26 @@ test("rejects invalid maximum session configuration",()=>{
   assert.throws(()=>createRedisCryptoSessionStore({redis,masterKey:Buffer.alloc(32,4),maxSessions:MAX_CRYPTO_SESSIONS+1}),/maxSessions/);
 });
 
-test("returns null for missing, malformed and invalid-length Redis records",async()=>{
+test("returns null for missing, malformed, legacy and invalid-length Redis records",async()=>{
   const redis=createRedisMock();
   redis.values.set("crypto:session:malformed","not-json");
-  redis.values.set("crypto:session:short",JSON.stringify({key:Buffer.alloc(12,1).toString("base64url")}));
+  redis.values.set("crypto:session:legacy",JSON.stringify({iv:"a",ciphertext:"b",tag:"c"}));
+  redis.values.set("crypto:session:short",JSON.stringify({userId:null,iv:"a",ciphertext:"b",tag:"c"}));
   const store=createRedisCryptoSessionStore({redis,masterKey:Buffer.alloc(32,4)});
-  assert.equal(await store.getKey("missing"),null);
-  assert.equal(await store.getKey("malformed"),null);
-  assert.equal(await store.getKey("short"),null);
-  assert.equal(await store.getKey(""),null);
+  assert.equal(await store.getSession("missing"),null);
+  assert.equal(await store.getSession("malformed"),null);
+  assert.equal(await store.getSession("legacy"),null);
+  assert.equal(await store.getSession("short"),null);
+  assert.equal(await store.getSession(""),null);
 });
 
-test("requires a 32-byte backend master key and stores only authenticated ciphertext",async()=>{
+test("authenticates owner metadata as AES-GCM additional data",async()=>{
  const redis=createRedisMock(),masterKey=Buffer.alloc(32,6),store=createRedisCryptoSessionStore({redis,masterKey});
- const sessionKey=Buffer.alloc(32,8),session=await store.create(sessionKey);
- const raw=redis.values.get("crypto:session:"+session.sessionId);
- assert.equal(raw.includes(sessionKey.toString("base64url")),false);
- assert.deepEqual(await store.getKey(session.sessionId),sessionKey);
- const record=JSON.parse(raw);record.tag=Buffer.alloc(16,0).toString("base64url");redis.values.set("crypto:session:"+session.sessionId,JSON.stringify(record));
- assert.equal(await store.getKey(session.sessionId),null);
+ const session=await store.create(Buffer.alloc(32,8),CRYPTO_SESSION_TTL_MS,8);
+ const keyName="crypto:session:"+session.sessionId,record=JSON.parse(redis.values.get(keyName));
+ record.userId=9;redis.values.set(keyName,JSON.stringify(record));
+ assert.equal(await store.getSession(session.sessionId),null);
+ record.userId=8;record.tag=Buffer.alloc(16,0).toString("base64url");redis.values.set(keyName,JSON.stringify(record));
+ assert.equal(await store.getSession(session.sessionId),null);
  assert.throws(()=>createRedisCryptoSessionStore({redis}),/ENCRYPTION_KEY/);
 });
