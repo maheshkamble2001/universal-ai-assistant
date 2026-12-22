@@ -15,6 +15,7 @@ const SESSION_REQUIRED_CODE = 'CRYPTO_SESSION_REQUIRED';
 let activeSession = null;
 let sessionPromise = null;
 let sessionPromiseToken = null;
+let sessionPromiseAnonymous = false;
 const FRONTEND_ENCRYPTION_ENABLED = (() => {
   // Match backend-new's intended secure-by-default transport configuration.
   // Set VITE_ENCRYPTION_ENABLED=false only when ENCRYPTION_ENABLED=false on the backend.
@@ -48,7 +49,7 @@ function csrfHeaders(method) {
   return token ? { "X-CSRF-Token": token } : {};
 }
 
-async function createSession(token = null) {
+async function createSession(token = null, { anonymousSession = false } = {}) {
   const pair = await crypto.subtle.generateKey(
     { name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits'],
   );
@@ -57,7 +58,7 @@ async function createSession(token = null) {
   );
   const response = await fetch(API_BASE_URL + SESSION_PATH, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...csrfHeaders('POST'), ...(token ? { Authorization: 'Bearer ' + token } : {}) },
+    headers: { 'Content-Type': 'application/json', ...csrfHeaders('POST'), ...(anonymousSession ? { 'X-Aether-Anonymous-Session': 'true' } : {}), ...(token ? { Authorization: 'Bearer ' + token } : {}) },
     credentials: 'include',
     body: JSON.stringify({ clientPublicKey }),
   });
@@ -90,6 +91,7 @@ async function createSession(token = null) {
       id: result.data.sessionId,
       key,
       ownerToken: token || null,
+      anonymousSession,
       expiresAt: Math.min(serverExpiry, Date.now() + 4 * 60 * 1000),
     };
   } finally {
@@ -97,23 +99,25 @@ async function createSession(token = null) {
   }
 }
 
-async function getSession(token = null) {
+async function getSession(token = null, { anonymousSession = false } = {}) {
   if (!(await isEncryptionEnabled())) return null;
   const ownerToken = token || null;
-  if (activeSession && activeSession.ownerToken === ownerToken && activeSession.expiresAt > Date.now()) {
+  if (activeSession && activeSession.ownerToken === ownerToken && activeSession.anonymousSession === anonymousSession && activeSession.expiresAt > Date.now()) {
     return activeSession;
   }
-  if (sessionPromise && sessionPromiseToken === ownerToken) return sessionPromise;
+  if (sessionPromise && sessionPromiseToken === ownerToken && sessionPromiseAnonymous === anonymousSession) return sessionPromise;
 
   activeSession = null;
   sessionPromiseToken = ownerToken;
-  const pending = createSession(ownerToken).then((session) => {
+  sessionPromiseAnonymous = anonymousSession;
+  const pending = createSession(ownerToken, { anonymousSession }).then((session) => {
     if (sessionPromise === pending) activeSession = session;
     return session;
   }).finally(() => {
     if (sessionPromise === pending) {
       sessionPromise = null;
       sessionPromiseToken = null;
+      sessionPromiseAnonymous = false;
     }
   });
   sessionPromise = pending;
@@ -216,7 +220,8 @@ async function sendRequest(endpoint, options, method, token, session) {
 export async function secureApiRequest(endpoint, options = {}) {
   const method = String(options.method || 'GET').toUpperCase();
   const token = options.token || null;
-  let session = await getSession(token);
+  const sessionOptions = { anonymousSession: options.anonymousSession === true };
+  let session = await getSession(token, sessionOptions);
 
   for (let attempt = 0; attempt < 2; attempt += 1) {
     const { response, result } = await sendRequest(endpoint, options, method, token, session);
@@ -224,7 +229,7 @@ export async function secureApiRequest(endpoint, options = {}) {
       activeSession = null;
       sessionPromise = null;
       sessionPromiseToken = null;
-      session = await getSession(token);
+      session = await getSession(token, sessionOptions);
       continue;
     }
     if (!response.ok) {
@@ -272,6 +277,7 @@ export function resetSecureTransportSession() {
   activeSession = null;
   sessionPromise = null;
   sessionPromiseToken = null;
+  sessionPromiseAnonymous = false;
 }
 /**
  * Development-only diagnostic. The server exposes /crypto/test only when
