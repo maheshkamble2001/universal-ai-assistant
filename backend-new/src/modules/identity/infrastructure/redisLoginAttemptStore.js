@@ -22,21 +22,25 @@ export function createRedisLoginAttemptStore({
    const key=keyFor(email);
    const [rawCount,ttl]=await Promise.all([redis.get(key),redis.ttl(key)]);
    const count=Number(rawCount)||0;
-   if(ttl<=0){
-    if(count>0)await redis.del(key);
-    return {locked:false,attempts:0,retryAfterSeconds:0};
+   if(ttl===-2)return {locked:false,attempts:0,retryAfterSeconds:0};
+   if(ttl===-1){
+    await redis.expire(key,windowSeconds);
+    return {locked:count>=limit,attempts:count,retryAfterSeconds:count>=limit?windowSeconds:0};
    }
    return {
     locked:count>=limit,
     attempts:count,
-    retryAfterSeconds:count>=limit?ttl:0
+    retryAfterSeconds:count>=limit?Math.max(1,ttl):0
    };
   },
   async recordFailure(email){
    const key=keyFor(email);
    const count=await redis.incr(key);
-   if(count===1)await redis.expire(key,windowSeconds);
-   const ttl=await redis.ttl(key);
+   let ttl=await redis.ttl(key);
+   if(count===1||ttl===-1){
+    await redis.expire(key,windowSeconds);
+    ttl=await redis.ttl(key);
+   }
    return {
     locked:count>=limit,
     attempts:count,
