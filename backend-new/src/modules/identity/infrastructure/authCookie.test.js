@@ -2,9 +2,14 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   clearAuthCookie,
+  clearCsrfCookie,
   getAuthCookieName,
+  getCsrfCookieName,
+  hasValidCsrfToken,
   readAuthCookie,
+  readCsrfCookie,
   setAuthCookie,
+  setCsrfCookie,
 } from "./authCookie.js";
 
 function createResponse() {
@@ -73,4 +78,37 @@ test("clears the cookie using matching security attributes", () => {
 test("requires an Express-compatible response", () => {
   assert.throws(() => setAuthCookie({}, "token"), /Express response/);
   assert.throws(() => clearAuthCookie({}), /Express response/);
+});
+
+
+test("sets a readable, random CSRF cookie with matching security policy", () => {
+  const res = createResponse();
+  const token = setCsrfCookie(res, { isProduction: true, maxAgeSeconds: 300 });
+  assert.equal(token.length, 43);
+  assert.equal(res.headers.length, 1);
+  assert.match(res.headers[0][1], /^__Host-aether_csrf=/);
+  assert.match(res.headers[0][1], /SameSite=Lax/);
+  assert.match(res.headers[0][1], /Secure/);
+  assert.doesNotMatch(res.headers[0][1], /HttpOnly/);
+  assert.match(res.headers[0][1], /Max-Age=300/);
+  assert.equal(getCsrfCookieName(true), "__Host-aether_csrf");
+  assert.equal(getCsrfCookieName(false), "aether_csrf");
+});
+
+test("validates the CSRF cookie and request header using constant-time comparison", () => {
+  const token = "csrf-token";
+  const req = { headers: { cookie: "aether_csrf=csrf-token", "x-csrf-token": token } };
+  assert.equal(readCsrfCookie(req), token);
+  assert.equal(hasValidCsrfToken(req), true);
+  assert.equal(hasValidCsrfToken({ headers: { cookie: "aether_csrf=csrf-token", "x-csrf-token": "other" } }), false);
+  assert.equal(hasValidCsrfToken({ headers: { cookie: "aether_csrf=csrf-token" } }), false);
+});
+
+test("clears the CSRF cookie using matching attributes", () => {
+  const res = createResponse();
+  clearCsrfCookie(res, { isProduction: true });
+  assert.match(res.headers[0][1], /^__Host-aether_csrf=;/);
+  assert.match(res.headers[0][1], /Max-Age=0/);
+  assert.match(res.headers[0][1], /Secure/);
+  assert.doesNotMatch(res.headers[0][1], /HttpOnly/);
 });
