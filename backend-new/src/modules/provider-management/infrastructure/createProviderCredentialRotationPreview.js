@@ -42,10 +42,11 @@ export function createProviderCredentialRotationPreview({
   }
 
   return Object.freeze({
-    async preview() {
+    async preview({ transaction = null } = {}) {
+      const queryOptions = transaction ? { transaction } : undefined;
       const [providers, reportingCredentials] = await Promise.all([
-        AIProvider.findAll(),
-        AIProviderReportingCredential.findAll(),
+        AIProvider.findAll(queryOptions),
+        AIProviderReportingCredential.findAll(queryOptions),
       ]);
       const records = [];
       const fingerprints = [];
