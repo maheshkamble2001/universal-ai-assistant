@@ -184,11 +184,10 @@ export default function ChatPage() {
   const recognitionRef = useRef(null);
   const lastSpokenMessageRef = useRef("");
 
-  const getToken = () => sessionStorage.getItem("accessToken");
+  const getToken = () => null;
 
   useEffect(() => {
     const token = getToken();
-    if (!token) return undefined;
     let cancelled = false;
     secureApiRequest("/user-settings", { token })
       .then((result) => {
@@ -209,11 +208,6 @@ export default function ChatPage() {
   const loadConversations = useCallback(async () => {
     const token = getToken();
 
-    if (!token) {
-      setConversations([]);
-      return;
-    }
-
     setHistoryLoading(true);
 
     try {
@@ -232,12 +226,6 @@ export default function ChatPage() {
 
   const loadProfiles = useCallback(async () => {
     const token = getToken();
-
-    if (!token) {
-      setProfiles([]);
-      setSelectedProfileId("");
-      return;
-    }
 
     setProfilesLoading(true);
 
@@ -371,12 +359,6 @@ export default function ChatPage() {
     setSelectedAttachmentPreview(null);
 
     const token = getToken();
-
-    if (!token) {
-      setError("Please log in to access your saved chat history.");
-      setConversations([]);
-      return;
-    }
 
     setLoading(true);
     setError("");
@@ -1040,11 +1022,6 @@ export default function ChatPage() {
 
     const token = getToken();
 
-    if (!token) {
-      setError("Please log in to delete saved conversations.");
-      return;
-    }
-
     try {
       const result = await secureApiRequest(`/ai/conversations/${id}`, {
         method: "DELETE",
@@ -1125,11 +1102,6 @@ export default function ChatPage() {
     if ((!message && imagesToSend.length === 0 && documentsToSend.length === 0 && !txtToSend && !markdownToSend && !plainTextDocumentToSend && !rtfToSend && !odtToSend && htmlDocumentsToSend.length === 0 && !ebookToSend && !mhtmlToSend && !emailToSend && !outlookMsgToSend && !pstToSend && !mboxToSend && spreadsheetsToSend.length === 0 && structuredDataToSend.length === 0 && !presentationToSend && !developerProjectToSend && developerFilesToSend.length === 0 && !audioToSend && !videoToSend && !websiteUrlToSend) || loading || audioRecording) return;
 
     const token = getToken();
-    if (selectedProfileId && !token) {
-      setError("Please log in to use an AI Profile.");
-      return;
-    }
-
     setInput("");
     setSelectedImages([]);
     setSelectedDocuments([]);
@@ -1196,7 +1168,7 @@ export default function ChatPage() {
       }
       let activeConversationId = conversationId;
 
-      if (token && !activeConversationId) {
+      if (!activeConversationId) {
         try {
           activeConversationId = await createConversation(token, selectedProfileId);
         } catch (historyError) {
@@ -1626,7 +1598,7 @@ export default function ChatPage() {
           retryOfMessageId: userMessage.serverMessageId ? Number(userMessage.serverMessageId) : undefined,
           retryAttempt: true,
           storageAttachments: storageReferences.length ? storageReferences : undefined,
-          conversationId: token && conversationId ? conversationId : undefined,
+          conversationId: conversationId || undefined,
           profileId: selectedProfileId ? Number(selectedProfileId) : undefined,
           responseLanguage,
           conversationMessages: messages.slice(0, userIndex)
@@ -1656,7 +1628,7 @@ export default function ChatPage() {
     }
   }
 
-  const loggedIn = Boolean(getToken());
+  const loggedIn = Boolean(sessionStorage.getItem("user"));
   const currentUser = (() => {
     try {
       return JSON.parse(sessionStorage.getItem("user") || "null");
