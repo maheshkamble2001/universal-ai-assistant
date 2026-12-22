@@ -80,7 +80,9 @@ export function decryptProviderCredential(record, keyringInput, providerSlug) {
   }
   let ciphertextText = record.ciphertext;
   let candidates = [keyring.active, ...keyring.previous];
-  let version = record.version;
+  // Infer the envelope version from its authenticated storage prefix. This also
+  // keeps older callers that pass a fixed version: 1 wrapper compatible.
+  const version = ciphertextText.startsWith("v2.") ? 2 : record.version;
   if (version === 2) {
     const match = /^v2\.([a-zA-Z0-9_-]{1,32})\.([A-Za-z0-9+/]+=*)$/.exec(ciphertextText);
     if (!match) {
