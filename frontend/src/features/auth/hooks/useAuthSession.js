@@ -20,19 +20,12 @@ export default function useAuthSession() {
       return null;
     }
   });
-  const [loading, setLoading] = useState(Boolean(sessionStorage.getItem("accessToken")));
+  const [loading, setLoading] = useState(true);
 
   const refreshUser = useCallback(async () => {
-    const token = sessionStorage.getItem("accessToken");
-    if (!token) {
-      setUser(null);
-      setLoading(false);
-      return null;
-    }
-
     setLoading(true);
     try {
-      const currentUser = await getCurrentUser(token);
+      const currentUser = await getCurrentUser();
       setUser(currentUser);
       sessionStorage.setItem("user", JSON.stringify(currentUser));
       return currentUser;
@@ -48,9 +41,8 @@ export default function useAuthSession() {
   }, []);
 
   const logout = useCallback(async () => {
-    const token = sessionStorage.getItem("accessToken");
     try {
-      if (token) await logoutCurrentSession(token);
+      await logoutCurrentSession();
     } finally {
       clearLocalSession();
       setUser(null);
@@ -58,10 +50,6 @@ export default function useAuthSession() {
   }, []);
 
   useEffect(() => {
-    if (!sessionStorage.getItem("accessToken")) {
-      setLoading(false);
-      return;
-    }
     refreshUser().catch(() => {});
   }, [refreshUser]);
 
