@@ -20,7 +20,7 @@ export function createAuthMiddleware({
   return async function authenticate(req, res, next) {
     const cookieToken = readAuthCookie(req, { isProduction });
     const header = String(req?.headers?.authorization || "");
-    const match = /^Bearer\\s+(.+)$/i.exec(header);
+    const match = /^Bearer\s+(.+)$/i.exec(header);
     const usesCookieAuthentication = !match && Boolean(cookieToken);
     const token = match ? match[1] : cookieToken;
 
