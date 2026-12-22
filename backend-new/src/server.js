@@ -65,7 +65,7 @@ async function start() {
   if (supabaseStatus && redisConnection && config.jwtSecret) {
     try {
       const supabase = databaseRuntime.getSequelize("supabase");
-      identityRuntime = createIdentityRuntime({ supabase, neon: supabase, redis: redisConnection.client, jwtSecret: config.jwtSecret });
+      identityRuntime = createIdentityRuntime({ supabase, neon: supabase, redis: redisConnection.client, jwtSecret: config.jwtSecret, logger });
       logger.info("identity.runtime.ready", { database: "supabase" });
     } catch (error) {
       logger.error("identity.runtime.disabled", { code: error?.code || "IDENTITY_RUNTIME_FAILED", message: error.message });
