@@ -363,7 +363,7 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
     logger?.info?.("storage.routing.loaded",{defaultProviderId:saved.defaultProviderId});
    }).catch(error=>logger?.warn?.("storage.routing.load_failed",{code:error?.code||"STORAGE_ROUTING_LOAD_FAILED"}));
   }
-  api.use("/storage/providers",createStorageProvidersRouter({authenticate:identityRuntime.authenticate,storageRuntime,AdminSetting:storageAdminSetting}));
+  api.use("/storage/providers",createStorageProvidersRouter({authenticate:identityRuntime.authenticate,storageRuntime,AdminSetting:storageAdminSetting,approvalService}));
   logger?.info?.("storage.providers.runtime.ready",{providers:storageRuntime.listProviders().map(provider=>provider.id)});
   if(config.serverStorageRoot){
    api.use("/storage",createServerStorageRouter({authenticate:identityRuntime.authenticate,rootPath:config.serverStorageRoot,logger}));
