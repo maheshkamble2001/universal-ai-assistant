@@ -29,6 +29,25 @@ async function isEncryptionEnabled() {
   return FRONTEND_ENCRYPTION_ENABLED;
 }
 
+function readCsrfToken() {
+  if (typeof document === "undefined") return null;
+  const cookieName = import.meta.env?.PROD ? "__Host-aether_csrf" : "aether_csrf";
+  const prefix = cookieName + "=";
+  const item = document.cookie.split(";").map((part) => part.trim()).find((part) => part.startsWith(prefix));
+  if (!item) return null;
+  try {
+    return decodeURIComponent(item.slice(prefix.length)) || null;
+  } catch {
+    return null;
+  }
+}
+
+function csrfHeaders(method) {
+  if (["GET", "HEAD", "OPTIONS"].includes(method)) return {};
+  const token = readCsrfToken();
+  return token ? { "X-CSRF-Token": token } : {};
+}
+
 async function createSession(token = null) {
   const pair = await crypto.subtle.generateKey(
     { name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits'],
@@ -38,7 +57,8 @@ async function createSession(token = null) {
   );
   const response = await fetch(API_BASE_URL + SESSION_PATH, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) },
+    headers: { 'Content-Type': 'application/json', ...csrfHeaders('POST'), ...(token ? { Authorization: 'Bearer ' + token } : {}) },
+    credentials: 'include',
     body: JSON.stringify({ clientPublicKey }),
   });
   const result = await response.json().catch(() => null);
@@ -141,6 +161,7 @@ async function sendRequest(endpoint, options, method, token, session) {
   const headers = { ...(options.headers || {}) };
   if (token) headers.Authorization = 'Bearer ' + token;
   if (session) headers[SESSION_HEADER] = session.id;
+  Object.assign(headers, csrfHeaders(method));
 
   let body;
   if (!['GET', 'HEAD'].includes(method) && (options.body !== undefined || session)) {
@@ -166,6 +187,7 @@ async function sendRequest(endpoint, options, method, token, session) {
     method,
     headers,
     ...(body !== undefined ? { body } : {}),
+    credentials: 'include',
     ...(options.signal ? { signal: options.signal } : {}),
   });
   const contentType = response.headers.get('content-type') || '';
@@ -193,7 +215,7 @@ async function sendRequest(endpoint, options, method, token, session) {
 
 export async function secureApiRequest(endpoint, options = {}) {
   const method = String(options.method || 'GET').toUpperCase();
-  const token = options.token || sessionStorage.getItem('accessToken');
+  const token = options.token || null;
   let session = await getSession(token);
 
   for (let attempt = 0; attempt < 2; attempt += 1) {
@@ -223,7 +245,7 @@ export async function secureApiRequest(endpoint, options = {}) {
 export async function secureApiBlobRequest(endpoint, options = {}) {
   const method = String(options.method || 'GET').toUpperCase();
   if (!['GET', 'HEAD'].includes(method)) throw new TypeError('Binary storage requests currently support GET and HEAD only.');
-  const token = options.token || sessionStorage.getItem('accessToken');
+  const token = options.token || null;
   let session = await getSession(token);
 
   for (let attempt = 0; attempt < 2; attempt += 1) {
