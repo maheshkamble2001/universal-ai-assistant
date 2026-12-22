@@ -1,8 +1,8 @@
 import {Router} from "express";
 import {createMigrationController} from "./createMigrationController.js";
-export function createMigrationRouter({authenticate,databaseRuntime,historyDatabase=null}={}){
+export function createMigrationRouter({authenticate,databaseRuntime,historyDatabase=null,approvalService=null}={}){
  if(typeof authenticate!=="function")throw new TypeError("Authentication middleware is required.");
- const router=Router(),controller=createMigrationController({databaseRuntime,historyDatabase});
+ const router=Router(),controller=createMigrationController({databaseRuntime,historyDatabase,approvalService});
  router.use(authenticate);
  router.get("/history",controller.history);
  router.get("/:databaseId/tables",controller.legacyTables);
