@@ -49,10 +49,17 @@ export function createManagedAIModelsRouter({ authenticate, models, encryptionKe
         data,
       });
     } catch (error) {
+      const databaseError = error?.parent || error?.original || null;
       logger?.error?.("provider.credentials.rotation.preview_failed", {
         code: error?.code || "PROVIDER_CREDENTIAL_ROTATION_PREVIEW_FAILED",
         errorName: error?.name || "Error",
         status: Number(error?.status) || 500,
+        databaseErrorName: databaseError?.name || null,
+        databaseErrorCode: databaseError?.code || null,
+        databaseSqlState: databaseError?.sqlState || databaseError?.sqlstate || null,
+        databaseMessage: typeof databaseError?.message === "string"
+          ? databaseError.message.replace(/\s+/g, " ").slice(0, 240)
+          : null,
       });
       return res.status(Number(error?.status) || 500).json({
         success: false,
