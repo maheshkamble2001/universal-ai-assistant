@@ -10,7 +10,6 @@ export default function useMasterAdminLogin() {
     setError("");
     setLoading(true);
     resetSecureTransportSession();
-    sessionStorage.removeItem("accessToken");
     sessionStorage.removeItem("user");
 
     try {
@@ -18,7 +17,6 @@ export default function useMasterAdminLogin() {
       sessionStorage.setItem("user", JSON.stringify(user));
       return true;
     } catch (err) {
-      sessionStorage.removeItem("accessToken");
       sessionStorage.removeItem("user");
       resetSecureTransportSession();
       setError(err.message || "Something went wrong during login.");
