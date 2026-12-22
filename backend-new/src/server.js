@@ -43,9 +43,15 @@ async function start() {
       logger.error("redis.startup.failed", { code: error?.code || "REDIS_CONNECTION_FAILED", message: error.message });
       await redisConnection.close().catch(() => {});
       redisConnection = null;
+      if (config.isProduction) {
+        throw new Error("Redis is required in production; backend startup has been stopped.", { cause: error });
+      }
       logger.warn("redis.dependent.features.disabled", { encryptionSessionStorage: "in-memory", reason: "REDIS_UNAVAILABLE" });
     }
   } else {
+    if (config.isProduction) {
+      throw new Error("REDIS_URL is required in production; backend startup has been stopped.");
+    }
     logger.info("redis.not_configured", { encryptionSessionStorage: "in-memory" });
   }
 
