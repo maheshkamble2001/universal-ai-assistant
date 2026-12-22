@@ -13,7 +13,7 @@ function serialize(row) {
   };
 }
 
-export function createProviderReportingCredentialController({ model, encryptionKey, auditLogger = null } = {}) {
+export function createProviderReportingCredentialController({ model, encryptionKey, encryptionKeyring = encryptionKey, auditLogger = null } = {}) {
   if (!model || typeof model.findByPk !== "function" || typeof model.upsert !== "function") {
     throw new TypeError("Provider reporting credential model is required.");
   }
@@ -41,7 +41,7 @@ export function createProviderReportingCredentialController({ model, encryptionK
     },
     async save(req, res) {
       const providerSlug = validateSlug(req.params.providerSlug);
-      const encrypted = encryptProviderCredential(req.body?.apiKey, encryptionKey, aadSlug(providerSlug));
+      const encrypted = encryptProviderCredential(req.body?.apiKey, encryptionKeyring, aadSlug(providerSlug));
       await requireAudit();
       const previous = await model.findByPk(providerSlug);
       const wasConfigured = Boolean(previous?.encrypted_api_key && previous?.encryption_iv && previous?.encryption_auth_tag);
