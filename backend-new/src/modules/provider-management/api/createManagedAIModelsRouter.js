@@ -5,7 +5,7 @@ import { createProviderCredentialController } from "./createProviderCredentialCo
 import { createProviderReportingCredentialController } from "./createProviderReportingCredentialController.js";
 import { createProviderCredentialRotationService } from "../infrastructure/createProviderCredentialRotationService.js";
 
-export function createManagedAIModelsRouter({ authenticate, models, encryptionKey = null, encryptionKeyring = encryptionKey, auditLogger = null, auditModel = null, approvalService = null, getHealthExecutionStatus = null, usageTelemetry = null, runtimeMapping = null, quotaService = null, runtimeRegistry = null } = {}) {
+export function createManagedAIModelsRouter({ authenticate, models, encryptionKey = null, encryptionKeyring = encryptionKey, auditLogger = null, auditModel = null, approvalService = null, getHealthExecutionStatus = null, usageTelemetry = null, runtimeMapping = null, quotaService = null, runtimeRegistry = null, logger = null } = {}) {
   if (typeof authenticate !== "function") throw new TypeError("Authentication middleware is required.");
   const router = Router();
   const controller = createManagedAIModelsController({ models, auditLogger, auditModel, getHealthExecutionStatus, usageTelemetry, runtimeMapping, quotaService, runtimeRegistry });
@@ -49,6 +49,11 @@ export function createManagedAIModelsRouter({ authenticate, models, encryptionKe
         data,
       });
     } catch (error) {
+      logger?.error?.("provider.credentials.rotation.preview_failed", {
+        code: error?.code || "PROVIDER_CREDENTIAL_ROTATION_PREVIEW_FAILED",
+        errorName: error?.name || "Error",
+        status: Number(error?.status) || 500,
+      });
       return res.status(Number(error?.status) || 500).json({
         success: false,
         code: error?.code || "PROVIDER_CREDENTIAL_ROTATION_PREVIEW_FAILED",
