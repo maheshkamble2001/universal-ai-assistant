@@ -9,11 +9,12 @@ const LEGACY_DATABASES=new Set(["sqlite","neon","prisma","supabase","prisma-post
 const MIGRATION_APPROVAL_TYPE="DATABASE_MIGRATION";
 const MIGRATION_APPROVAL_ACTOR=Object.freeze({type:"SYSTEM_SERVICE",id:"database-migration"});
 function createMigrationApprovalEnvelope(plan){
+ const {createdAt,...stablePlan}=plan;
  return {
   requestType:MIGRATION_APPROVAL_TYPE,
   target:{sourceId:plan.source.id,targetId:plan.target.id},
   action:{operation:"EXECUTE_DATABASE_MIGRATION"},
-  plan:{migrationPlan:plan},
+  plan:{migrationPlan:stablePlan},
   planVersion:1,
   riskLevel:"HIGH",
   requiredPermissions:["database.migration.execute"]
