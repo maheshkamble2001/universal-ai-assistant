@@ -4,7 +4,7 @@ import {asyncHandler} from "../../../core/http/asyncHandler.js";
 export function createCryptoSessionHandler({cryptoSessionService,logger=null}){
   return asyncHandler(async(req,res)=>{
     try {
-      const data=await cryptoSessionService.createSession(req.body?.clientPublicKey);
+      const data=await cryptoSessionService.createSession(req.body?.clientPublicKey,req.auth?.userId??null);
       return res.status(201).json({success:true,data});
     } catch(error) {
       if(error?.code==="CRYPTO_SESSION_LIMIT") {
