@@ -12,7 +12,7 @@ const apiKey = [
 const model = "gemini-3.8-flash";
 const requestTimeoutMs = 60_000;
 
-test("Gemini 3.8 Flash live Interactions API connectivity", { timeout: 70_000 }, async () => {
+test("Gemini 3.8 Flash live Interactions API connectivity", { skip: process.env.RUN_GEMINI_LIVE_TESTS !== "true", timeout: 70_000 }, async () => {
   assert.ok(
     apiKey,
     "Gemini API key missing. Configure the shared GEMINI_API_KEY in backend-new/.env.",
