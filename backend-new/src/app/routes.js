@@ -66,7 +66,7 @@ import {createStorageRuntime} from "../modules/storage/infrastructure/createStor
 import {createStorageProvidersRouter} from "../modules/storage/api/createStorageProvidersRouter.js";
 
 export function registerRoutes(app,{logger,config,redis,databaseRuntime,identityRuntime=null,queueManager=null,cacheService=null,workerManager=null}){
- const api=Router(),encryption=createTransportEncryption({enabled:config.encryptionEnabled,redis,masterKey:config.encryptionKey,encryptionContext:config.encryptionContext,isProduction:config.isProduction,logger});
+ const api=Router(),encryption=createTransportEncryption({enabled:config.encryptionEnabled,redis,masterKey:config.encryptionKey,encryptionContext:config.encryptionContext,isProduction:config.isProduction,logger,authenticate:identityRuntime?.authenticate||null});
  const storageRuntime=createStorageRuntime({config,logger});
  let activityService=null;
  let approvalService=null;
@@ -84,7 +84,14 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
    logger?.warn?.("activity_management.runtime.disabled",{code:error?.code||"ACTIVITY_RUNTIME_DISABLED",message:error?.message});
   }
  }
- api.post("/crypto/session",encryption.sessionHandler);
+ api.post("/crypto/session",(req,res,next)=>{
+  if(!identityRuntime)return res.status(503).json({success:false,code:"AUTH_RUNTIME_UNAVAILABLE",message:"Encrypted sessions are unavailable until authentication is ready."});
+  if(!req.headers.authorization)return encryption.sessionHandler(req,res,next);
+  return identityRuntime.authenticate(req,res,error=>{
+   if(error)return next(error);
+   return encryption.sessionHandler(req,res,next);
+  }).catch(next);
+ });
  if(config.encryptionEnabled&&config.encryptionTestEnabled){
   const decryptPayloadHandler=createDecryptPayloadHandler();
   api.post("/crypto/decrypt",(req,res)=>{
