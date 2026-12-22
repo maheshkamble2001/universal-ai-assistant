@@ -11,6 +11,12 @@ function plain(row) {
   return row?.toJSON ? row.toJSON() : row || {};
 }
 
+function safeActorId(value) {
+  if (value == null || value === "") return null;
+  const id = Number(value);
+  return Number.isSafeInteger(id) && id > 0 ? id : null;
+}
+
 /**
  * Atomically re-encrypts configured provider and reporting credentials with the
  * active key. All models and the existing audit log must share one Sequelize
@@ -96,7 +102,7 @@ export function createProviderCredentialRotationService({
             encryption_auth_tag: encrypted.authTag,
             updated_at: rotatedAt,
           };
-          if (record.kind === "reporting") changes.updated_by = Number.isSafeInteger(Number(actorUserId)) ? Number(actorUserId) : null;
+          if (record.kind === "reporting") changes.updated_by = safeActorId(actorUserId);
           await row.update(changes, { transaction });
           if (record.kind === "provider") providerCount += 1;
           else reportingCount += 1;
