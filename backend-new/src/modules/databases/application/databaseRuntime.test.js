@@ -18,8 +18,10 @@ test("database connections initialize independently and in parallel",async()=>{
   assert.equal(maxActive,3);
   assert.deepEqual(result.map(x=>x.status),["DISCONNECTED","CONNECTED","CONNECTED"]);
   assert.equal(runtime.statuses().length,3);
-  assert.throws(()=>runtime.getAdapter("neon"),{code:"DATABASE_UNAVAILABLE"});
-  assert.equal(typeof runtime.getAdapter("prisma").connect,"function");
+  const supabaseAdapter=runtime.getAdapter("supabase");
+  assert.equal(runtime.getAdapter("neon"),supabaseAdapter);
+  assert.equal(runtime.getAdapter("prisma"),supabaseAdapter);
+  assert.equal(typeof supabaseAdapter.connect,"function");
   await runtime.close();
 });
 
