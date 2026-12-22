@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { decryptProviderCredential } from "./providerCredentialCrypto.js";
 
 function toPlain(row) {
@@ -47,8 +48,16 @@ export function createProviderCredentialRotationPreview({
         AIProviderReportingCredential.findAll(),
       ]);
       const records = [];
+      const fingerprints = [];
       const inspect = (kind, identity, row, aadSlug) => {
         const source = toPlain(row);
+        const hasCredentialMaterial = Boolean(source.encrypted_api_key || source.encryption_iv || source.encryption_auth_tag);
+        if (hasCredentialMaterial) fingerprints.push({
+          kind, identity,
+          ciphertext: source.encrypted_api_key ?? null,
+          iv: source.encryption_iv ?? null,
+          authTag: source.encryption_auth_tag ?? null,
+        });
         const configured = Boolean(source.encrypted_api_key && source.encryption_iv && source.encryption_auth_tag);
         if (!configured) {
           if (source.encrypted_api_key || source.encryption_iv || source.encryption_auth_tag) {
@@ -90,8 +99,13 @@ export function createProviderCredentialRotationPreview({
         result[record.status] += 1;
         return result;
       }, { total: 0, CURRENT: 0, ROTATION_REQUIRED: 0, BLOCKED: 0 });
+      const planHash = createHash("sha256").update(JSON.stringify({
+        activeKeyId: encryptionKeyring.active.id,
+        credentials: fingerprints.sort((a, b) => (a.kind + ":" + a.identity).localeCompare(b.kind + ":" + b.identity)),
+      })).digest("hex");
       return Object.freeze({
         activeKeyId: encryptionKeyring.active.id,
+        planHash,
         summary: Object.freeze(summary),
         records: Object.freeze(records.map((record) => Object.freeze(record))),
         safeToRotate: summary.BLOCKED === 0,
