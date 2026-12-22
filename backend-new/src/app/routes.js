@@ -85,7 +85,9 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
   }
  }
  api.post("/crypto/session",(req,res,next)=>{
-  if(!identityRuntime)return res.status(503).json({success:false,code:"AUTH_RUNTIME_UNAVAILABLE",message:"Encrypted sessions are unavailable until authentication is ready."});
+  if(!identityRuntime)return config.encryptionEnabled
+   ?res.status(503).json({success:false,code:"AUTH_RUNTIME_UNAVAILABLE",message:"Encrypted sessions are unavailable until authentication is ready."})
+   :encryption.sessionHandler(req,res,next);
   if(!req.headers.authorization)return encryption.sessionHandler(req,res,next);
   return identityRuntime.authenticate(req,res,error=>{
    if(error)return next(error);
