@@ -6,12 +6,7 @@ import useAuthSession from "../features/auth/hooks/useAuthSession";
  * protected routes. Backend authorization remains authoritative for APIs.
  */
 export default function ProtectedRoute({ children }) {
-  const token = sessionStorage.getItem("accessToken");
   const { user, loading } = useAuthSession();
-
-  if (!token) {
-    return <Navigate to="/login" replace />;
-  }
 
   if (loading) {
     return (
