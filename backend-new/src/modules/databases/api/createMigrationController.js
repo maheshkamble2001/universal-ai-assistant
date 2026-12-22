@@ -122,12 +122,16 @@ export function createMigrationController({databaseRuntime,historyDatabase=null,
   const status=Number(error?.statusCode)||(error.code==="MIGRATION_CANCELLED"?409:error.code?.startsWith("MIGRATION_")||error.code==="MIGRATION_DATABASE_INVALID"?400:error.code==="DATABASE_UNAVAILABLE"?503:500);
   return fail(res,status,status===500?"Database migration operation failed.":error.message,error.code||defaultCode,(error.migrationReport?{...(error.details||{}),migrationReport:error.migrationReport}:error.details));
  }
- async function beginApprovedMigration(approvalRequestId,plan){
+ async function beginApprovedMigration(approvalRequestId,plan,actor){
   if(!approvalService)throw Object.assign(new Error("Database migration approvals are unavailable."),{code:"APPROVALS_UNAVAILABLE",statusCode:503});
-  if(typeof approvalRequestId!=="string"||!approvalRequestId.trim())throw Object.assign(new Error("An approved database migration requestId is required."),{code:"MIGRATION_APPROVAL_REQUIRED",statusCode:409});
-  await approvalService.authorizeExecution(approvalRequestId,createMigrationApprovalEnvelope(plan),MIGRATION_APPROVAL_ACTOR);
+  const envelope=createMigrationApprovalEnvelope(plan);
+  if(typeof approvalRequestId!=="string"||!approvalRequestId.trim()){
+   const request=await approvalService.submit({...envelope,expiresInMinutes:60},actor);
+   return {requestId:request.requestId,created:true,request};
+  }
+  await approvalService.authorizeExecution(approvalRequestId,envelope,MIGRATION_APPROVAL_ACTOR);
   await approvalService.startExecution(approvalRequestId,MIGRATION_APPROVAL_ACTOR);
-  return approvalRequestId;
+  return {requestId:approvalRequestId,created:false};
  }
  async function finishApprovedMigration(approvalRequestId,outcome){
   if(!approvalRequestId||!approvalService)return;
@@ -251,7 +255,9 @@ export function createMigrationController({databaseRuntime,historyDatabase=null,
    let historyId=null,approvalRequestId=null;
    try{
     const {sourceDb,targetDb,plan}=await buildPlan({sourceId,targetId,selectedTables:req.body?.selectedTables,columnMappings:req.body?.columnMappings||{},relationships:req.body?.relationships||[],dependencies:req.body?.dependencies||[],conflictPolicy:"FAIL_IF_EXISTS"},{allowSqliteSource:true});
-    approvalRequestId=await beginApprovedMigration(req.body?.approvalRequestId,plan);
+    const approval=await beginApprovedMigration(req.body?.approvalRequestId,plan,req.auth);
+    if(approval.created)return res.status(202).json({success:true,approvalRequired:true,message:"Migration approval request submitted. No database changes were made.",data:{approvalRequestId:approval.requestId,status:approval.request.status,expiresAt:approval.request.expiresAt}});
+    approvalRequestId=approval.requestId;
     if(historyRepository){const entry=await historyRepository.create({plan,actorId:req.auth?.userId??req.auth?.id??null});historyId=entry.id;}
     const report=await executeMigrationPlan({source:sourceDb,target:targetDb,plan,batchSize:Number(req.body?.batchSize)||500});
     await finishApprovedMigration(approvalRequestId,"SUCCEEDED");
@@ -276,7 +282,9 @@ export function createMigrationController({databaseRuntime,historyDatabase=null,
     if(typeof planHash!=="string"||!/^[a-f0-9]{64}$/.test(planHash))return fail(res,400,"A valid preview planHash is required.","MIGRATION_PLAN_HASH_REQUIRED");
     const {sourceDb,targetDb,plan}=await buildPlan(req.body,{allowSqliteSource:true});
     if(plan.planHash!==planHash)return fail(res,409,"Database schema or migration selection changed after preview. Generate a new preview.","MIGRATION_PLAN_STALE",{currentPlanHash:plan.planHash});
-    approvalRequestId=await beginApprovedMigration(req.body?.approvalRequestId,plan);
+    const approval=await beginApprovedMigration(req.body?.approvalRequestId,plan,req.auth);
+    if(approval.created)return res.status(202).json({success:true,approvalRequired:true,message:"Migration approval request submitted. No database changes were made.",data:{approvalRequestId:approval.requestId,status:approval.request.status,expiresAt:approval.request.expiresAt}});
+    approvalRequestId=approval.requestId;
     if(historyRepository){
      const entry=await historyRepository.create({plan,actorId:req.auth?.userId??req.auth?.id??null});
      historyId=entry.id;
