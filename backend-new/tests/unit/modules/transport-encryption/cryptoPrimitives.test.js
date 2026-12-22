@@ -34,8 +34,14 @@ test("encryption requires a 32-byte key and JSON serializable input",()=>{
   assert.throws(()=>encryptJson(undefined,Buffer.alloc(32)),/JSON serializable/);
 });
 
-test("encryptJson rejects payloads larger than the one-megabyte limit",()=>{
-  assert.throws(()=>encryptJson({value:"x".repeat(MAX_ENCRYPTED_JSON_BYTES)},Buffer.alloc(32)),/exceeds 1 MB/);
+test("encryptJson rejects payloads larger than the 56 MB limit", () => {
+  assert.throws(
+    () => encryptJson(
+      { value: "x".repeat(MAX_ENCRYPTED_JSON_BYTES) },
+      Buffer.alloc(32)
+    ),
+    /exceeds 56 MB/
+  );
 });
 
 test("ECDH session material derives the same shared key for the client",()=>{
