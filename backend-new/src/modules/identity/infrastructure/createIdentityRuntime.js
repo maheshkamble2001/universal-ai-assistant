@@ -16,7 +16,7 @@ import { createSequelizePermissionRepository } from "../../authorization/infrast
 import { createAuthorizationRouter } from "../../authorization/api/createAuthorizationRouter.js";
 import { createWorkspaceRuntime } from "../../workspaces/infrastructure/createWorkspaceRuntime.js";
 import bcrypt from "bcrypt";
-export function createIdentityRuntime({ supabase, neon = null, redis, jwtSecret, sessionTtlSeconds = 86400, logger = null } = {}) {
+export function createIdentityRuntime({ supabase, neon = null, redis, jwtSecret, sessionTtlSeconds = 86400, logger = null, isProduction = process.env.NODE_ENV === "production" } = {}) {
   if (!supabase || !redis) throw new TypeError("Supabase and Redis must be connected to enable authentication.");
   const models = registerAuthModels(supabase);
   const userRepository = createSequelizeUserRepository({ User: models.User });
@@ -25,13 +25,13 @@ export function createIdentityRuntime({ supabase, neon = null, redis, jwtSecret,
   const loginAttemptStore = createRedisLoginAttemptStore({ redis });
   const tokenService = createJwtTokenService({ secret: jwtSecret });
   const authService = createAuthService({ userRepository, sessionRepository, sessionStore, loginAttemptStore, passwordVerifier: verifyPassword, tokenService, sessionTtlSeconds, logger });
-  const authenticate = createAuthMiddleware({ tokenService, sessionStore, sessionRepository });
+  const authenticate = createAuthMiddleware({ tokenService, sessionStore, sessionRepository, isProduction });
   const userService = createUserService({ repository: userRepository, passwordHasher: password => bcrypt.hash(password, 12) });
   const permissionRepository = createSequelizePermissionRepository(models);
   const authorizationService = createAuthorizationService({ permissionRepository });
   const authorizationRouter = createAuthorizationRouter({ authorizationService, authenticate });
-  const identityRouter = createIdentityRouter({ authService, userService, authenticate });
-  const identityController = createIdentityController({ authService, userService });
+  const identityRouter = createIdentityRouter({ authService, userService, authenticate, isProduction });
+  const identityController = createIdentityController({ authService, userService, isProduction });
   const adminUsersRouter = createAdminUsersRouter({ authenticate, authorizationService, identityController });
   const workspaceModels = neon ? registerAuthModels(neon) : null;
   const workspaceRuntime = workspaceModels
