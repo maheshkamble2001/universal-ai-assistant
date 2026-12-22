@@ -1219,7 +1219,7 @@ export default function ChatPage() {
           audio: serverStorageAttachments.length ? undefined : audioToSend ? { dataUrl: audioToSend.dataUrl, fileName: audioToSend.fileName } : undefined,
           video: serverStorageAttachments.length ? undefined : videoToSend ? { dataUrl: videoToSend.dataUrl, fileName: videoToSend.fileName } : undefined,
           websiteUrl: websiteUrlToSend || undefined,
-          conversationId: token && activeConversationId ? activeConversationId : undefined,
+          conversationId: activeConversationId || undefined,
           profileId: selectedProfileId ? Number(selectedProfileId) : undefined,
           responseLanguage,
           conversationMessages: messages
