@@ -29,7 +29,7 @@ function buildApp({enabled,redis}){
  const app=express();
  app.use(express.json());
  const authenticate=(req,res,next)=>{
-  const match=/^Bearer user-(\\d+)$/.exec(String(req.headers.authorization||""));
+  const match=/^Bearer user-(\d+)$/.exec(String(req.headers.authorization||""));
   if(!match)return res.status(401).json({success:false,code:"AUTHENTICATION_REQUIRED"});
   req.auth={userId:Number(match[1])};
   return next();
