@@ -104,7 +104,7 @@ test("execution queue lists status groups and filters without changing task stat
   };
   const service = createTaskExecutionQueueService({
     taskService,
-    taskExecutionService: { async getReadiness() { return { eligible: true }; } },
+    taskExecutionService: { async getReadiness() { return { eligible: true }; }, async listHistory() { return { rows: [] }; } },
     activityLogService,
   });
   const all = await service.list({ ownerUserId: 3 });
