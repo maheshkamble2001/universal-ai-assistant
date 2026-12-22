@@ -230,7 +230,7 @@ export async function secureApiBlobRequest(endpoint, options = {}) {
     if (session && result?.code === SESSION_REQUIRED_CODE && attempt === 0) {
       activeSession = null;
       sessionPromise = null;
-      session = await getSession();
+      session = await getSession(token);
       continue;
     }
     if (!response.ok) {
