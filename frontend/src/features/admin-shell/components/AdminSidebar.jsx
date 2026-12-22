@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { apiRequest } from "../../../lib/apiClient";
+import { resetSecureTransportSession } from "../../../lib/secureTransport.js";
 import { adminNavigation } from "../../../config/adminNavigation";
 import useTheme from "../../../hooks/useTheme";
 import { translate } from "../../../i18n/translations";
@@ -85,6 +86,7 @@ export default function AdminSidebar({ mobileOpen = false, onClose }) {
     } finally {
       sessionStorage.removeItem("accessToken");
       sessionStorage.removeItem("user");
+      resetSecureTransportSession();
 
       onClose?.();
 
