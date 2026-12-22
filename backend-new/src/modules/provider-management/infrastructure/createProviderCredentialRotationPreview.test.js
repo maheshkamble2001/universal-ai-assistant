@@ -76,3 +76,27 @@ test("requires both credential models and an active keyring", () => {
     encryptionKeyring: null,
   }), { code: "PROVIDER_CREDENTIAL_ENCRYPTION_UNAVAILABLE", status: 503 });
 });
+
+test("generates a stable opaque plan hash and changes it when stored credential material changes", async () => {
+  const first = encryptProviderCredential("first-secret", oldKey, "anthropic");
+  const provider = row({
+    id: 11,
+    slug: "anthropic",
+    encrypted_api_key: first.ciphertext,
+    encryption_iv: first.iv,
+    encryption_auth_tag: first.authTag,
+  });
+  const service = setup([provider]);
+  const initial = await service.preview();
+  const repeated = await service.preview();
+  assert.equal(initial.planHash, repeated.planHash);
+  assert.match(initial.planHash, /^[a-f0-9]{64}$/);
+  assert.equal(JSON.stringify(initial).includes(first.ciphertext), false);
+
+  const replacement = encryptProviderCredential("replacement-secret", oldKey, "anthropic");
+  provider.encrypted_api_key = replacement.ciphertext;
+  provider.encryption_iv = replacement.iv;
+  provider.encryption_auth_tag = replacement.authTag;
+  const changed = await service.preview();
+  assert.notEqual(changed.planHash, initial.planHash);
+});
