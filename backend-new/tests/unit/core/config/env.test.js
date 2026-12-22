@@ -27,3 +27,10 @@ test("rejects insecure Supabase Storage URLs and invalid provider defaults",()=>
  assert.throws(()=>loadConfig({STORAGE_DEFAULT_PROVIDER:"../filesystem"}),/STORAGE_DEFAULT_PROVIDER/);
  assert.throws(()=>loadConfig({S3_FORCE_PATH_STYLE:"yes"}),/S3_FORCE_PATH_STYLE/);
 });
+
+test("requires Redis in production even when transport encryption is disabled",()=>{
+ assert.throws(()=>loadConfig({NODE_ENV:"production"}),/REDIS_URL is required in production/);
+ const c=loadConfig({NODE_ENV:"production",REDIS_URL:"redis://localhost:6379"});
+ assert.equal(c.isProduction,true);
+ assert.equal(c.redisUrl,"redis://localhost:6379");
+});
