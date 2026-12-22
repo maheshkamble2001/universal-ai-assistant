@@ -31,7 +31,7 @@ export async function executeMigrationPlan({source,target,plan,batchSize=DEFAULT
     if(table.destinationExists&&table.missingTargetColumns.length){
      for(const targetColumnName of table.missingTargetColumns){
       const column=table.columns.find(item=>item.target===targetColumnName);
-      if(!column)fail("A missing destination column has no source mapping.","MIGRATION_SCHEMA_COLUMN_INVALID",{table:tableName,column:targetColumnName});
+      if(!column)fail("A missing destination column has no source mapping.","MIGRATION_DESTINATION_SCHEMA_MISMATCH",{table:tableName,column:targetColumnName});
       if((table.sourcePrimaryKey||[]).includes(column.source))fail("A missing primary-key column cannot be added to an existing table automatically.","MIGRATION_PRIMARY_KEY_MAPPING_MISSING",{table:tableName,column:column.source});
       const definition=buildSequelizeColumnDefinition({column});
       await target.getQueryInterface().addColumn(tableName,targetColumnName,definition,{transaction});
