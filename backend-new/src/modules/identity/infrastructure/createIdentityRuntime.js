@@ -3,6 +3,7 @@ import { createAuthService } from "../application/authService.js";
 import { createSequelizeUserRepository } from "./sequelizeUserRepository.js";
 import { createSequelizeAuthSessionRepository } from "./sequelizeAuthSessionRepository.js";
 import { createRedisSessionStore } from "./redisSessionStore.js";
+import { createRedisLoginAttemptStore } from "./redisLoginAttemptStore.js";
 import { verifyPassword } from "./passwordVerifier.js";
 import { createJwtTokenService } from "./jwtTokenService.js";
 import { registerAuthModels } from "./registerAuthModels.js";
@@ -15,14 +16,15 @@ import { createSequelizePermissionRepository } from "../../authorization/infrast
 import { createAuthorizationRouter } from "../../authorization/api/createAuthorizationRouter.js";
 import { createWorkspaceRuntime } from "../../workspaces/infrastructure/createWorkspaceRuntime.js";
 import bcrypt from "bcrypt";
-export function createIdentityRuntime({ supabase, neon = null, redis, jwtSecret, sessionTtlSeconds = 86400 } = {}) {
+export function createIdentityRuntime({ supabase, neon = null, redis, jwtSecret, sessionTtlSeconds = 86400, logger = null } = {}) {
   if (!supabase || !redis) throw new TypeError("Supabase and Redis must be connected to enable authentication.");
   const models = registerAuthModels(supabase);
   const userRepository = createSequelizeUserRepository({ User: models.User });
   const sessionRepository = createSequelizeAuthSessionRepository({ AuthSession: models.AuthSession });
   const sessionStore = createRedisSessionStore({ redis });
+  const loginAttemptStore = createRedisLoginAttemptStore({ redis });
   const tokenService = createJwtTokenService({ secret: jwtSecret });
-  const authService = createAuthService({ userRepository, sessionRepository, sessionStore, passwordVerifier: verifyPassword, tokenService, sessionTtlSeconds });
+  const authService = createAuthService({ userRepository, sessionRepository, sessionStore, loginAttemptStore, passwordVerifier: verifyPassword, tokenService, sessionTtlSeconds, logger });
   const authenticate = createAuthMiddleware({ tokenService, sessionStore, sessionRepository });
   const userService = createUserService({ repository: userRepository, passwordHasher: password => bcrypt.hash(password, 12) });
   const permissionRepository = createSequelizePermissionRepository(models);
