@@ -124,6 +124,7 @@ test("archiving is blocked while an AI execution is RUNNING", async () => {
       sequelize: { async transaction(callback) { return callback({}); } },
       async findOne() { return { id: 41, collection_id: 7 }; },
     },
+    TaskTag: {}, TaskTagAssignment: { async destroy() {} },
     TaskClassificationLink: {}, TaskResourceAssignment: {}, TaskAssignment: {}, TaskDependency: {},
     TaskExecutionHistory,
   });
@@ -144,6 +145,7 @@ test("archiving is blocked while the Execution Queue latest event is STARTED or 
       sequelize: { async transaction(callback) { return callback({}); } },
       async findOne() { return { id: 41, collection_id: 7 }; },
     },
+    TaskTag: {}, TaskTagAssignment: { async destroy() {} },
     TaskActivityLog,
   });
   const result = await repository.archiveOwned({ taskId: 41, ownerUserId: 9 });
