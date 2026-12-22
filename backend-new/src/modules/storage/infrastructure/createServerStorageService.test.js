@@ -43,11 +43,19 @@ test("server storage does not resolve unknown ids or follow symlinks",async()=>{
  try{
   await createStorageDirectoryStructure({rootPath:root});
   await fs.writeFile(path.join(outside,"secret.txt"),"secret");
-  await fs.symlink(path.join(outside,"secret.txt"),path.join(root,"developer-files","linked-secret.txt"));
+  let symlinkSupported=true;
+  try{
+   await fs.symlink(path.join(outside,"secret.txt"),path.join(root,"developer-files","linked-secret.txt"));
+  }catch(error){
+   if(process.platform==="win32"&&["EPERM","EACCES"].includes(error?.code))symlinkSupported=false;
+   else throw error;
+  }
   const service=createServerStorageService({rootPath:root});
   assert.equal(await service.resolveFile("a".repeat(64)),null);
-  const result=await service.list({category:"developer"});
-  assert.equal(result.items.length,0);
+  if(symlinkSupported){
+   const result=await service.list({category:"developer"});
+   assert.equal(result.items.length,0);
+  }
  }finally{
   await fs.rm(root,{recursive:true,force:true});
   await fs.rm(outside,{recursive:true,force:true});
