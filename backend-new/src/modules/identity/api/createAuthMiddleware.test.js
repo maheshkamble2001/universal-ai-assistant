@@ -87,3 +87,62 @@ test("uses the production host-prefixed cookie name", async () => {
   );
   assert.equal(calls.next, 1);
 });
+
+
+test("rejects unsafe cookie-authenticated requests without a CSRF token", async () => {
+  const { middleware, calls } = setup();
+  const res = response();
+  await middleware(
+    { method: "POST", headers: { cookie: "aether_session=valid-token" } },
+    res,
+    () => { calls.next += 1; },
+  );
+  assert.equal(res.statusCode, 403);
+  assert.equal(res.body.code, "CSRF_VALIDATION_FAILED");
+  assert.equal(calls.next, 0);
+  assert.equal(calls.verified.length, 0);
+});
+
+test("accepts unsafe cookie-authenticated requests with a matching CSRF token", async () => {
+  const { middleware, calls } = setup();
+  const res = response();
+  await middleware(
+    {
+      method: "POST",
+      headers: {
+        cookie: "aether_session=valid-token; aether_csrf=csrf-value",
+        "x-csrf-token": "csrf-value",
+      },
+    },
+    res,
+    () => { calls.next += 1; },
+  );
+  assert.equal(calls.next, 1);
+  assert.equal(res.statusCode, null);
+});
+
+test("does not require CSRF for safe cookie-authenticated requests", async () => {
+  const { middleware, calls } = setup();
+  await middleware(
+    { method: "GET", headers: { cookie: "aether_session=valid-token" } },
+    response(),
+    () => { calls.next += 1; },
+  );
+  assert.equal(calls.next, 1);
+});
+
+test("does not change bearer-token compatibility during cookie rollout", async () => {
+  const { middleware, calls } = setup();
+  await middleware(
+    {
+      method: "POST",
+      headers: {
+        authorization: "Bearer valid-token",
+        cookie: "aether_session=stale-cookie",
+      },
+    },
+    response(),
+    () => { calls.next += 1; },
+  );
+  assert.equal(calls.next, 1);
+});
