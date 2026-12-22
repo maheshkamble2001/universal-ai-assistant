@@ -1,4 +1,9 @@
-import { setAuthCookie, clearAuthCookie } from "../infrastructure/authCookie.js";
+import {
+  clearAuthCookie,
+  clearCsrfCookie,
+  setAuthCookie,
+  setCsrfCookie,
+} from "../infrastructure/authCookie.js";
 
 export function createAuthController({ authService, isProduction = process.env.NODE_ENV === "production" } = {}) {
   if (!authService || typeof authService.login !== "function" || typeof authService.logout !== "function") {
@@ -10,6 +15,7 @@ export function createAuthController({ authService, isProduction = process.env.N
       try {
         const result = await authService.login(req.body || {}, { requireMasterAdmin: true });
         setAuthCookie(res, result.accessToken, { isProduction });
+        setCsrfCookie(res, { isProduction });
         return res.status(200).json({
           success: true,
           message: "Master Admin login successful.",
@@ -25,6 +31,7 @@ export function createAuthController({ authService, isProduction = process.env.N
         const sessionId = req.auth?.sessionId;
         if (!sessionId) {
           clearAuthCookie(res, { isProduction });
+          clearCsrfCookie(res, { isProduction });
           return res.status(401).json({
             success: false,
             message: "Authentication is required.",
@@ -34,6 +41,7 @@ export function createAuthController({ authService, isProduction = process.env.N
 
         await authService.logout(sessionId);
         clearAuthCookie(res, { isProduction });
+        clearCsrfCookie(res, { isProduction });
         return res.status(200).json({
           success: true,
           message: "Logout successful.",
