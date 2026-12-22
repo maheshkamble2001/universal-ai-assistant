@@ -6,6 +6,20 @@ import {createMigrationHistoryRepository} from "../migrations/migrationHistoryRe
 import {mapSqliteType,normalizeSqliteDefault} from "../migrations/migrationSchemaBuilder.js";
 const ALLOWED_DATABASES=new Set(["neon","prisma","supabase"]);
 const LEGACY_DATABASES=new Set(["sqlite","neon","prisma","supabase","prisma-postgres","supabase-postgres"]);
+const MIGRATION_APPROVAL_TYPE="DATABASE_MIGRATION";
+const MIGRATION_APPROVAL_ACTOR=Object.freeze({type:"SYSTEM_SERVICE",id:"database-migration"});
+function createMigrationApprovalEnvelope(plan){
+ return {
+  requestType:MIGRATION_APPROVAL_TYPE,
+  target:{sourceId:plan.source.id,targetId:plan.target.id},
+  action:{operation:"EXECUTE_DATABASE_MIGRATION"},
+  plan:{migrationPlan:plan},
+  planVersion:1,
+  riskLevel:"HIGH",
+  requiredPermissions:["database.migration.execute"]
+ };
+}
+
 function canonicalDatabaseId(value){const id=String(value||"").toLowerCase();return id==="prisma-postgres"?"prisma":id==="supabase-postgres"?"supabase":id;}
 function fail(res,status,message,code,details){return res.status(status).json({success:false,message,code,...(details?{details}:{})});}
 function writeSse(res,event,payload){if(res.destroyed||res.writableEnded)return;res.write("event: "+event+"\ndata: "+JSON.stringify(payload)+"\n\n");}
@@ -80,7 +94,7 @@ function createSqliteMigrationSource(adapter){
   },
  };
 }
-export function createMigrationController({databaseRuntime,historyDatabase=null}={}){
+export function createMigrationController({databaseRuntime,historyDatabase=null,approvalService=null}={}){
  if(!databaseRuntime)throw new TypeError("Database runtime is required.");
  const historyRepository=historyDatabase?createMigrationHistoryRepository({sequelize:historyDatabase}):null;
  async function buildPlan(body,{allowSqliteSource=false}={}){
@@ -104,8 +118,19 @@ export function createMigrationController({databaseRuntime,historyDatabase=null}
   return {sourceDb,targetDb,plan:createMigrationPlan({source:{id:sourceId,type:sourceType,role:sourceId==="sqlite"?"backup":undefined},target:{id:targetId,type:"postgres"},sourceTables,targetTables,selectedTables,columnMappings,relationships:[...relationships,...inspectedRelationships],dependencies,conflictPolicy})};
  }
  function respondError(res,error,defaultCode){
-  const status=error.code==="MIGRATION_CANCELLED"?409:error.code?.startsWith("MIGRATION_")||error.code==="MIGRATION_DATABASE_INVALID"?400:error.code==="DATABASE_UNAVAILABLE"?503:500;
+  const status=Number(error?.statusCode)||(error.code==="MIGRATION_CANCELLED"?409:error.code?.startsWith("MIGRATION_")||error.code==="MIGRATION_DATABASE_INVALID"?400:error.code==="DATABASE_UNAVAILABLE"?503:500);
   return fail(res,status,status===500?"Database migration operation failed.":error.message,error.code||defaultCode,(error.migrationReport?{...(error.details||{}),migrationReport:error.migrationReport}:error.details));
+ }
+ async function beginApprovedMigration(approvalRequestId,plan){
+  if(!approvalService)throw Object.assign(new Error("Database migration approvals are unavailable."),{code:"APPROVALS_UNAVAILABLE",statusCode:503});
+  if(typeof approvalRequestId!=="string"||!approvalRequestId.trim())throw Object.assign(new Error("An approved database migration requestId is required."),{code:"MIGRATION_APPROVAL_REQUIRED",statusCode:409});
+  await approvalService.authorizeExecution(approvalRequestId,createMigrationApprovalEnvelope(plan),MIGRATION_APPROVAL_ACTOR);
+  await approvalService.startExecution(approvalRequestId,MIGRATION_APPROVAL_ACTOR);
+  return approvalRequestId;
+ }
+ async function finishApprovedMigration(approvalRequestId,outcome){
+  if(!approvalRequestId||!approvalService)return;
+  await approvalService.completeExecution(approvalRequestId,outcome,MIGRATION_APPROVAL_ACTOR);
  }
  return Object.freeze({
   async legacyConnections(req,res){
@@ -222,14 +247,17 @@ export function createMigrationController({databaseRuntime,historyDatabase=null}
    const targetId=canonicalDatabaseId(req.params.targetId);
    const sourceId=String(req.params.sourceId||"").toLowerCase();
    if(sourceId!=="sqlite"||!ALLOWED_DATABASES.has(targetId))return fail(res,400,"This compatibility endpoint supports SQLite as source and Neon, Prisma or Supabase as destination.","MIGRATION_DATABASE_INVALID");
-   let historyId=null;
+   let historyId=null,approvalRequestId=null;
    try{
     const {sourceDb,targetDb,plan}=await buildPlan({sourceId,targetId,selectedTables:req.body?.selectedTables,columnMappings:req.body?.columnMappings||{},relationships:req.body?.relationships||[],dependencies:req.body?.dependencies||[],conflictPolicy:"FAIL_IF_EXISTS"},{allowSqliteSource:true});
+    approvalRequestId=await beginApprovedMigration(req.body?.approvalRequestId,plan);
     if(historyRepository){const entry=await historyRepository.create({plan,actorId:req.auth?.userId??req.auth?.id??null});historyId=entry.id;}
     const report=await executeMigrationPlan({source:sourceDb,target:targetDb,plan,batchSize:Number(req.body?.batchSize)||500});
+    await finishApprovedMigration(approvalRequestId,"SUCCEEDED");
     if(historyRepository&&historyId){try{await historyRepository.complete(historyId,{status:report.status,report});}catch(error){report.historyPersistenceWarning=error?.code||"MIGRATION_HISTORY_UPDATE_FAILED";}}
     return res.status(200).json({success:true,message:"SQLite data migration completed.",data:report});
    }catch(error){
+    if(approvalRequestId){try{await finishApprovedMigration(approvalRequestId,error.code==="MIGRATION_CANCELLED"?"CANCELLED":"FAILED");}catch{/* Preserve migration error. */}}
     if(historyRepository&&historyId){try{await historyRepository.complete(historyId,{status:error.code==="MIGRATION_CANCELLED"?"CANCELLED":"FAILED",report:error.migrationReport||null,errorCode:error.code||"MIGRATION_EXECUTION_FAILED",errorMessage:error.message});}catch{/* Preserve migration error. */}}
     return respondError(res,error,"MIGRATION_EXECUTION_FAILED");
    }
@@ -241,12 +269,13 @@ export function createMigrationController({databaseRuntime,historyDatabase=null}
   },
   async execute(req,res){
    if(!requireMasterAdmin(req.auth))return fail(res,403,"Master Admin privileges are required.","FORBIDDEN");
-   let historyId=null;
+   let historyId=null,approvalRequestId=null;
    try{
     const {planHash,batchSize}=req.body||{};
     if(typeof planHash!=="string"||!/^[a-f0-9]{64}$/.test(planHash))return fail(res,400,"A valid preview planHash is required.","MIGRATION_PLAN_HASH_REQUIRED");
     const {sourceDb,targetDb,plan}=await buildPlan(req.body,{allowSqliteSource:true});
     if(plan.planHash!==planHash)return fail(res,409,"Database schema or migration selection changed after preview. Generate a new preview.","MIGRATION_PLAN_STALE",{currentPlanHash:plan.planHash});
+    approvalRequestId=await beginApprovedMigration(req.body?.approvalRequestId,plan);
     if(historyRepository){
      const entry=await historyRepository.create({plan,actorId:req.auth?.userId??req.auth?.id??null});
      historyId=entry.id;
@@ -262,11 +291,12 @@ export function createMigrationController({databaseRuntime,historyDatabase=null}
      report=await executeMigrationPlan({source:sourceDb,target:targetDb,plan,batchSize,signal:abortController.signal,onProgress:update=>{tableProgress.set(update.table,{rowsRead:update.rowsRead,rowsInserted:update.rowsInserted});if(streamProgress)writeSse(res,update.type==="table_completed"?"table_completed":"progress",{...update,totalTables:plan.orderedTables.length});}});
     }finally{res.off("close",handleResponseClose);}
     report.progressSummary={totalTables:plan.orderedTables.length,completedTables:report.tables.length,totalRowsRead:report.totalRowsRead,totalRowsInserted:report.totalRowsInserted,tables:plan.orderedTables.map(table=>({table,...(tableProgress.get(table)||{rowsRead:0,rowsInserted:0})}))};
+    await finishApprovedMigration(approvalRequestId,"SUCCEEDED");
     if(historyRepository&&historyId){try{await historyRepository.complete(historyId,{status:report.status,report});}catch(historyError){report.historyPersistenceWarning=historyError?.code||"MIGRATION_HISTORY_UPDATE_FAILED";}}
 
     if(streamProgress){writeSse(res,"completed",{success:true,data:report});return res.end();}
     return res.status(200).json({success:true,message:"Database migration completed.",data:report});
-   }catch(error){if(historyRepository&&historyId){try{await historyRepository.complete(historyId,{status:error.code==="MIGRATION_CANCELLED"?"CANCELLED":"FAILED",report:error.migrationReport||null,errorCode:error.code||"MIGRATION_EXECUTION_FAILED",errorMessage:error.message});}catch(historyError){/* Preserve the original migration failure. */}}if(res.headersSent){writeSse(res,"error",{success:false,message:error.message,code:error.code||"MIGRATION_EXECUTION_FAILED",details:error.migrationReport?{...(error.details||{}),migrationReport:error.migrationReport}:error.details});return res.end();}return respondError(res,error,"MIGRATION_EXECUTION_FAILED");}
+   }catch(error){if(approvalRequestId){try{await finishApprovedMigration(approvalRequestId,error.code==="MIGRATION_CANCELLED"?"CANCELLED":"FAILED");}catch(approvalError){/* Preserve the original migration failure. */}}if(historyRepository&&historyId){try{await historyRepository.complete(historyId,{status:error.code==="MIGRATION_CANCELLED"?"CANCELLED":"FAILED",report:error.migrationReport||null,errorCode:error.code||"MIGRATION_EXECUTION_FAILED",errorMessage:error.message});}catch(historyError){/* Preserve the original migration failure. */}}if(res.headersSent){writeSse(res,"error",{success:false,message:error.message,code:error.code||"MIGRATION_EXECUTION_FAILED",details:error.migrationReport?{...(error.details||{}),migrationReport:error.migrationReport}:error.details});return res.end();}return respondError(res,error,"MIGRATION_EXECUTION_FAILED");}
   }
  });
 }
