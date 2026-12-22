@@ -6,6 +6,7 @@ function databaseDefinition(env,{id,name,envKey}){const raw=String(env[envKey]||
 export function loadConfig(env=process.env){
  const port=Number(env.PORT??DEFAULTS.PORT);if(!Number.isInteger(port)||port<1||port>65535)throw new Error("PORT must be an integer between 1 and 65535.");
  const nodeEnv=env.NODE_ENV||DEFAULTS.NODE_ENV,encryptionEnabled=parseBoolean(env.ENCRYPTION_ENABLED??DEFAULTS.ENCRYPTION_ENABLED),encryptionTestEnabled=parseBoolean(env.ENCRYPTION_TEST_API_ENABLED??DEFAULTS.ENCRYPTION_TEST_API_ENABLED,"ENCRYPTION_TEST_API_ENABLED"),redisUrl=String(env.REDIS_URL??"").trim(),jwtSecret=String(env.JWT_SECRET??""),encryptionKey=parseEncryptionKey(env.ENCRYPTION_KEY),encryptionContext=String(env.VITE_ENCRYPTION_KEY??DEFAULTS.VITE_ENCRYPTION_KEY).trim();
+ if(nodeEnv==="production"&&!redisUrl)throw new Error("REDIS_URL is required in production.");
  if(encryptionEnabled&&!redisUrl)throw new Error("REDIS_URL is required when ENCRYPTION_ENABLED=true.");
  if(encryptionEnabled&&!encryptionKey)throw new Error("ENCRYPTION_KEY is required when ENCRYPTION_ENABLED=true.");
  if(encryptionTestEnabled&&nodeEnv==="production")throw new Error("ENCRYPTION_TEST_API_ENABLED must be false in production.");
