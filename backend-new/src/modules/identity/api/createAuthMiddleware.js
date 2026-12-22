@@ -1,4 +1,4 @@
-import { readAuthCookie } from "../infrastructure/authCookie.js";
+import { hasValidCsrfToken, readAuthCookie } from "../infrastructure/authCookie.js";
 
 export function createAuthMiddleware({
   tokenService,
@@ -20,7 +20,8 @@ export function createAuthMiddleware({
   return async function authenticate(req, res, next) {
     const cookieToken = readAuthCookie(req, { isProduction });
     const header = String(req?.headers?.authorization || "");
-    const match = /^Bearer\s+(.+)$/i.exec(header);
+    const match = /^Bearer\\s+(.+)$/i.exec(header);
+    const usesCookieAuthentication = !match && Boolean(cookieToken);
     const token = match ? match[1] : cookieToken;
 
     if (!token) {
@@ -28,6 +29,18 @@ export function createAuthMiddleware({
         success: false,
         message: "Authentication is required.",
         code: "AUTHENTICATION_REQUIRED",
+      });
+    }
+
+    if (
+      usesCookieAuthentication &&
+      !["GET", "HEAD", "OPTIONS"].includes(String(req?.method || "GET").toUpperCase()) &&
+      !hasValidCsrfToken(req, { isProduction })
+    ) {
+      return res.status(403).json({
+        success: false,
+        message: "A valid CSRF token is required for cookie-authenticated requests.",
+        code: "CSRF_VALIDATION_FAILED",
       });
     }
 
