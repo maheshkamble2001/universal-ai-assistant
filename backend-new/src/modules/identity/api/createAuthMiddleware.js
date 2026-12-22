@@ -21,7 +21,7 @@ export function createAuthMiddleware({
     const cookieToken = readAuthCookie(req, { isProduction });
     const header = String(req?.headers?.authorization || "");
     const match = /^Bearer\s+(.+)$/i.exec(header);
-    const token = cookieToken || (match ? match[1] : null);
+    const token = match ? match[1] : cookieToken;
 
     if (!token) {
       return res.status(401).json({
