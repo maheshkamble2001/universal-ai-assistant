@@ -1,16 +1,7 @@
 import { secureApiRequest } from "./secureTransport.js";
 
 export async function apiRequest(endpoint, options = {}) {
-  const token = options.token || sessionStorage.getItem("accessToken");
-
-  if (!token) {
-    throw new Error("Please log in to continue.");
-  }
-
-  return secureApiRequest(endpoint, {
-    ...options,
-    token,
-  });
+  return secureApiRequest(endpoint, options);
 }
 
 export function buildQueryString(params = {}) {
