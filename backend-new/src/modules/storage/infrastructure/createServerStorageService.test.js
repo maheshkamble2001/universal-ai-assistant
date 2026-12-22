@@ -21,8 +21,7 @@ test("server storage browses files, filters categories and resolves opaque file 
   const fetched=await service.resolveFile(images.items[0].id);
   assert.equal(fetched.name,"photo.png");
   assert.equal(await fs.readFile(fetched.absolutePath).then(b=>b.length),3);
- });
- finally{await fs.rm(root,{recursive:true,force:true});}
+ } finally{await fs.rm(root,{recursive:true,force:true});}
 });
 
 test("server storage search is case-insensitive and pagination is bounded",async()=>{
