@@ -1,11 +1,28 @@
 import { decryptProviderCredential } from "./providerCredentialCrypto.js";
 
+function storedCredential(provider) {
+  const ciphertext = provider?.encrypted_api_key;
+  if (typeof ciphertext !== "string") return null;
+  return {
+    version: ciphertext.startsWith("v2.") ? 2 : 1,
+    ciphertext,
+    iv: provider.encryption_iv,
+    authTag: provider.encryption_auth_tag,
+  };
+}
+
 /**
- * Resolves provider API keys from the managed provider table.
- * Database credentials take precedence over environment fallbacks. Plaintext
- * values remain in process memory only and are never returned by an API.
+ * Resolves provider API keys from the managed provider table. The keyring
+ * accepts an active key plus previous keys so old credentials remain readable
+ * during a controlled rotation window.
  */
-export function createProviderCredentialResolver({ AIProvider, AIProviderReportingCredential = null, encryptionKey, env = process.env } = {}) {
+export function createProviderCredentialResolver({
+  AIProvider,
+  AIProviderReportingCredential = null,
+  encryptionKey,
+  encryptionKeyring = encryptionKey,
+  env = process.env,
+} = {}) {
   if (!AIProvider || typeof AIProvider.findOne !== "function") {
     throw new TypeError("AIProvider model is required for credential resolution.");
   }
@@ -13,13 +30,9 @@ export function createProviderCredentialResolver({ AIProvider, AIProviderReporti
     async resolve(providerSlug, fallbackEnvNames = []) {
       const slug = String(providerSlug ?? "").trim().toLowerCase();
       const provider = await AIProvider.findOne({ where: { slug } });
-      if (provider?.encrypted_api_key && provider?.encryption_iv && provider?.encryption_auth_tag) {
-        const value = decryptProviderCredential({
-          version: 1,
-          ciphertext: provider.encrypted_api_key,
-          iv: provider.encryption_iv,
-          authTag: provider.encryption_auth_tag,
-        }, encryptionKey, slug);
+      const record = storedCredential(provider);
+      if (record && provider?.encryption_iv && provider?.encryption_auth_tag) {
+        const value = decryptProviderCredential(record, encryptionKeyring, slug);
         return Object.freeze({ value, source: "database" });
       }
       for (const name of fallbackEnvNames) {
@@ -31,14 +44,10 @@ export function createProviderCredentialResolver({ AIProvider, AIProviderReporti
     async resolveReporting(providerSlug, fallbackEnvNames = []) {
       const slug = String(providerSlug ?? "").trim().toLowerCase();
       if (AIProviderReportingCredential?.findByPk) {
-        const record = await AIProviderReportingCredential.findByPk(slug);
-        if (record?.encrypted_api_key && record?.encryption_iv && record?.encryption_auth_tag) {
-          const value = decryptProviderCredential({
-            version: 1,
-            ciphertext: record.encrypted_api_key,
-            iv: record.encryption_iv,
-            authTag: record.encryption_auth_tag,
-          }, encryptionKey, slug + "-admin-reporting");
+        const reporting = await AIProviderReportingCredential.findByPk(slug);
+        const record = storedCredential(reporting);
+        if (record && reporting?.encryption_iv && reporting?.encryption_auth_tag) {
+          const value = decryptProviderCredential(record, encryptionKeyring, slug + "-admin-reporting");
           return Object.freeze({ value, source: "database" });
         }
       }
