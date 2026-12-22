@@ -53,3 +53,20 @@ test("logout revokes database and Redis session",async()=>{
  assert.equal(calls.revoked[0].id,"session-1");
  assert.equal(calls.removed[0],"session-1");
 });
+
+test("login attempt protection locks an account after the existing 10-attempt window",async()=>{
+ let attempts=0,locked=false,cleared=false;
+ const loginAttemptStore={
+  getStatus:async()=>({locked}),
+  recordFailure:async()=>{attempts+=1;locked=attempts>=10;return {locked};},
+  clear:async()=>{cleared=true;attempts=0;locked=false;}
+ };
+ const {service}=setup({dependencies:{loginAttemptStore,passwordVerifier:async()=>false}});
+ for(let i=0;i<9;i++){
+  await assert.rejects(service.login({email:"test@example.com",password:"wrong"}),{code:"INVALID_CREDENTIALS",statusCode:401});
+ }
+ await assert.rejects(service.login({email:"test@example.com",password:"wrong"}),{code:"LOGIN_ACCOUNT_LOCKED",statusCode:429});
+ await assert.rejects(service.login({email:"test@example.com",password:"wrong"}),{code:"LOGIN_ACCOUNT_LOCKED",statusCode:429});
+ assert.equal(attempts,10);
+ assert.equal(cleared,false);
+});
