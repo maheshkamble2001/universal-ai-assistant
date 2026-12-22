@@ -1,7 +1,7 @@
 import {randomUUID} from "node:crypto";
 import {normalizeEmail,assertMasterAdmin} from "../domain/userPolicy.js";
 function authError(message,code="INVALID_CREDENTIALS",statusCode=401){return Object.assign(new Error(message),{code,statusCode});}
-function logAuthStep(logger,logger,event,details={}) {
+function logAuthStep(logger,event,details={}) {
  logger?.debug?.(event,details);
 }
 async function rejectInvalidCredentials(loginAttemptStore,email) {
