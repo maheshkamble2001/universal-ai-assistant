@@ -104,7 +104,8 @@ test("anonymous bootstrap sessions can only be used for login",async()=>{
  const loginPayload=encryptJson({username:"master-admin"},sessionKey);
  const loginResponse=await encryptedRequest(app,"post","/auth/login",session,sessionKey).send(loginPayload).expect(200);
  assert.deepEqual(decryptJson(loginResponse.body,sessionKey),{success:true,data:{username:"master-admin"}});
- await encryptedRequest(app,"post","/echo",session,sessionKey).send(encryptJson({private:true},sessionKey)).expect(401);
+ const blocked=await encryptedRequest(app,"post","/echo",session,sessionKey).send(encryptJson({private:true},sessionKey)).expect(401);
+ assert.deepEqual(decryptJson(blocked.body,sessionKey),{success:false,code:"CRYPTO_SESSION_USER_BINDING_REQUIRED"});
  sessionKey.fill(0);
 });
 
@@ -112,8 +113,10 @@ test("user-bound encrypted sessions reject missing and mismatched authenticated 
  const app=buildApp({enabled:true,redis:createRedisMock()});
  const {session,sessionKey}=await openClientSession(app,{authorization:"Bearer user-7"});
  const payload=encryptJson({private:true},sessionKey);
- await encryptedRequest(app,"post","/echo",session,sessionKey).send(payload).expect(401);
- await encryptedRequest(app,"post","/echo",session,sessionKey,"Bearer user-8").send(payload).expect(403);
+ const missingAuth=await encryptedRequest(app,"post","/echo",session,sessionKey).send(payload).expect(401);
+ assert.deepEqual(decryptJson(missingAuth.body,sessionKey),{success:false,code:"AUTHENTICATION_REQUIRED"});
+ const wrongOwner=await encryptedRequest(app,"post","/echo",session,sessionKey,"Bearer user-8").send(payload).expect(403);
+ assert.deepEqual(decryptJson(wrongOwner.body,sessionKey),{success:false,code:"CRYPTO_SESSION_USER_MISMATCH"});
  await encryptedRequest(app,"post","/echo",session,sessionKey,"Bearer user-7").send(payload).expect(200);
  sessionKey.fill(0);
 });
