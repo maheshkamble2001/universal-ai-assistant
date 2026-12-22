@@ -210,7 +210,7 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
   const aiOrchestrator=createAIOrchestrator({registry:usageTrackedAIProviderRegistry,resolveEligibleModels:resolveEligibleAIModels});
   api.use("/admin/ai-providers",createAIProviderRegistryRouter({authenticate:identityRuntime.authenticate,registry:aiProviderRegistry,managedModels,credentialResolver}));
   if(managedModels) {
-   api.use("/admin/provider-management/models",createManagedAIModelsRouter({authenticate:identityRuntime.authenticate,models:managedModels,encryptionKeyring:config.providerCredentialKeyring,auditLogger:providerActivationAudit?.record||null,auditModel:providerActivationAudit?.AuditLog||null,getHealthExecutionStatus,usageTelemetry:providerUsageTelemetry,runtimeMapping:runtimeModelMapping,quotaService:providerQuotaService,runtimeRegistry:aiProviderRegistry}));
+   api.use("/admin/provider-management/models",createManagedAIModelsRouter({authenticate:identityRuntime.authenticate,models:managedModels,encryptionKeyring:config.providerCredentialKeyring,auditLogger:providerActivationAudit?.record||null,auditModel:providerActivationAudit?.AuditLog||null,approvalService,getHealthExecutionStatus,usageTelemetry:providerUsageTelemetry,runtimeMapping:runtimeModelMapping,quotaService:providerQuotaService,runtimeRegistry:aiProviderRegistry}));
   } else {
    api.use("/admin/provider-management/models",(_req,res)=>res.status(503).json({
     success:false,code:"MANAGED_AI_MODELS_UNAVAILABLE",
