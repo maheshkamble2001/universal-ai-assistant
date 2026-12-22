@@ -78,7 +78,7 @@ const identityRuntime = {
 const app = createApp({
   config: { encryptionEnabled: false, corsOrigins: [], jsonBodyLimit: "100kb", isProduction: false, logLevel: "silent" },
   logger: { debug() {}, error() {} },
-  databaseRuntime: { statuses: () => [] },
+  databaseRuntime: { statuses: () => [], check: async id => ({ id, status: "CONNECTED" }) },
   identityRuntime,
 });
 
@@ -246,7 +246,7 @@ function createSessionLifecycleApp() {
   return createApp({
     config: { encryptionEnabled: false, corsOrigins: [], jsonBodyLimit: "100kb", isProduction: false, logLevel: "silent" },
     logger: { debug() {}, error() {} },
-    databaseRuntime: { statuses: () => [] },
+    databaseRuntime: { statuses: () => [], check: async id => ({ id, status: "CONNECTED" }) },
     identityRuntime: { authenticate: authenticateLifecycle, router },
   });
 }
