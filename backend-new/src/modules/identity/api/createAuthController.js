@@ -14,12 +14,13 @@ export function createAuthController({ authService, isProduction = process.env.N
     async login(req, res, next) {
       try {
         const result = await authService.login(req.body || {}, { requireMasterAdmin: true });
-        setAuthCookie(res, result.accessToken, { isProduction });
+        const { accessToken, ...loginData } = result;
+        setAuthCookie(res, accessToken, { isProduction });
         setCsrfCookie(res, { isProduction });
         return res.status(200).json({
           success: true,
           message: "Master Admin login successful.",
-          data: result,
+          data: loginData,
         });
       } catch (error) {
         return next(error);
