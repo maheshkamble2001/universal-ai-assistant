@@ -17,7 +17,7 @@ let sessionPromise = null;
 const FRONTEND_ENCRYPTION_ENABLED = (() => {
   // Match backend-new's intended secure-by-default transport configuration.
   // Set VITE_ENCRYPTION_ENABLED=false only when ENCRYPTION_ENABLED=false on the backend.
-  const value = String(import.meta.env?.VITE_ENCRYPTION_ENABLED ?? 'true').trim().toLowerCase();
+  const value = String(import.meta.env?.VITE_ENCRYPTION_ENABLED ?? 'false').trim().toLowerCase();
   if (value === 'true') return true;
   if (value === 'false') return false;
   throw new Error('VITE_ENCRYPTION_ENABLED must be either true or false.');
