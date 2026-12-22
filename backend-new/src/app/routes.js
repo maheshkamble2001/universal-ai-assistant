@@ -122,8 +122,8 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
   let migrationHistoryDatabase=null;
   try{migrationHistoryDatabase=databaseRuntime?.getSequelize?.("supabase")||null;}
   catch(error){logger?.warn?.("migration.history.disabled",{code:error?.code||"SUPABASE_UNAVAILABLE"});}
-  api.use("/migrations",createMigrationRouter({authenticate:identityRuntime.authenticate,databaseRuntime,historyDatabase:migrationHistoryDatabase}));
-  api.use("/database-migration",createMigrationRouter({authenticate:identityRuntime.authenticate,databaseRuntime,historyDatabase:migrationHistoryDatabase}));
+  api.use("/migrations",createMigrationRouter({authenticate:identityRuntime.authenticate,databaseRuntime,historyDatabase:migrationHistoryDatabase,approvalService}));
+  api.use("/database-migration",createMigrationRouter({authenticate:identityRuntime.authenticate,databaseRuntime,historyDatabase:migrationHistoryDatabase,approvalService}));
   api.use("/databases",createDatabaseManagementRouter({authenticate:identityRuntime.authenticate,databaseRuntime}));
   api.use("/admin/infrastructure",createInfrastructureRouter({authenticate:identityRuntime.authenticate,redis,config,queueManager,cacheService,workerManager,identityRuntime,getEncryptionSessionStats:encryption.getSessionStats}));
   api.use("/admin/prompt-ai",createPromptProviderSetupRouter({authenticate:identityRuntime.authenticate}));
