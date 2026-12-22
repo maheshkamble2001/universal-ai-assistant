@@ -66,7 +66,7 @@ import {createStorageRuntime} from "../modules/storage/infrastructure/createStor
 import {createStorageProvidersRouter} from "../modules/storage/api/createStorageProvidersRouter.js";
 
 export function registerRoutes(app,{logger,config,redis,databaseRuntime,identityRuntime=null,queueManager=null,cacheService=null,workerManager=null}){
- const api=Router(),encryption=createTransportEncryption({enabled:config.encryptionEnabled,redis,masterKey:config.encryptionKey,encryptionContext:config.encryptionContext,logger});
+ const api=Router(),encryption=createTransportEncryption({enabled:config.encryptionEnabled,redis,masterKey:config.encryptionKey,encryptionContext:config.encryptionContext,isProduction:config.isProduction,logger});
  const storageRuntime=createStorageRuntime({config,logger});
  let activityService=null;
  let approvalService=null;
