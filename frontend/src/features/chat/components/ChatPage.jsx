@@ -1253,7 +1253,7 @@ export default function ChatPage() {
         model: result.data.model,
       });
 
-      if (token && activeConversationId) await loadConversations();
+      if (activeConversationId) await loadConversations();
     } catch (err) {
       setMessages((previous) => previous.map((item) => item.id === outgoingMessageId ? { ...item, processingStatus: "failed", processingError: err.message || "AI request failed." } : item));
       if (imagesToSend.length) setSelectedImages(imagesToSend);
