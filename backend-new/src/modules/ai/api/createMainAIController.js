@@ -28,6 +28,7 @@ import { inspectDocumentSignature } from "../infrastructure/chat-parsers/documen
 import { parseDocumentDataUrl } from "../infrastructure/chat-parsers/documentInputParser.js";
 import { parseDeveloperFileDataUrl } from "../infrastructure/chat-parsers/developerFileInputParser.js";
 import { parseSpreadsheetDataUrl } from "../infrastructure/chat-parsers/spreadsheetInputParser.js";
+import { parseMhtmlDataUrl, parseEmlDataUrl, parseMboxDataUrl, parseOutlookMsgDataUrl, parseOutlookPstDataUrl } from "../infrastructure/chat-parsers/emailArchiveInputParser.js";
 
 
 export function createMainAIController({ mainAIService, chatAIUtilityService = null, progressService = null, chatDataService = null, activityService = null, serverStorageRoot = null, providerManager = null } = {}) {
@@ -344,9 +345,9 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
       const rawMhtml = req.body?.mhtml;
       let mhtml = null;
       if (rawMhtml !== undefined && rawMhtml !== null) {
-        const match = typeof rawMhtml?.dataUrl === "string" ? rawMhtml.dataUrl.match(/^data:application\/x-mimearchive;base64,([A-Za-z0-9+/]+={0,2})$/) : null;
-        const fileName = String(rawMhtml?.fileName || "web-archive.mhtml").replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 120), encoded = match?.[1] || "", bytes = encoded ? Buffer.from(encoded, "base64") : Buffer.alloc(0);
-        if (!match || !/\.(?:mhtml|mht)$/i.test(fileName) || !bytes.length || bytes.toString("base64") !== encoded) {
+        const parsedMhtml = parseMhtmlDataUrl(rawMhtml);
+        const { typeValid: mhtmlTypeValid, fileName, bytes, isBase64Valid } = parsedMhtml;
+        if (!mhtmlTypeValid || !isBase64Valid) {
           await recordMhtmlEvent("ai.chat.mhtml.validation_failed", "FAILURE", { fileName, code: "CHAT_MHTML_TYPE_INVALID" });
           return res.status(400).json({ success: false, code: "CHAT_MHTML_TYPE_INVALID", message: "Upload a valid MHTML or MHT web archive." });
         }
@@ -373,9 +374,9 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
       const rawEmail = req.body?.email;
       let email = null;
       if (rawEmail !== undefined && rawEmail !== null) {
-        const match = typeof rawEmail?.dataUrl === "string" ? rawEmail.dataUrl.match(/^data:message\/rfc822;base64,([A-Za-z0-9+/]+={0,2})$/) : null;
-        const fileName = String(rawEmail?.fileName || "message.eml").replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 120), encoded = match?.[1] || "", bytes = encoded ? Buffer.from(encoded, "base64") : Buffer.alloc(0);
-        if (!match || !/\.eml$/i.test(fileName) || !bytes.length || bytes.toString("base64") !== encoded) {
+        const parsedEmail = parseEmlDataUrl(rawEmail);
+        const { typeValid, fileName, bytes, isBase64Valid } = parsedEmail;
+        if (!typeValid || !isBase64Valid) {
           await recordEmailEvent("ai.chat.email.validation_failed", "FAILURE", { fileName, code: "CHAT_EML_TYPE_INVALID" });
           return res.status(400).json({ success: false, code: "CHAT_EML_TYPE_INVALID", message: "Upload a valid .eml email message." });
         }
@@ -404,9 +405,9 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
       const rawMbox = req.body?.mbox;
       let mbox = null;
       if (rawMbox !== undefined && rawMbox !== null) {
-        const match = typeof rawMbox?.dataUrl === "string" ? rawMbox.dataUrl.match(/^data:application\/mbox;base64,([A-Za-z0-9+/]+={0,2})$/) : null;
-        const fileName = String(rawMbox?.fileName || "mailbox.mbox").replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 120), encoded = match?.[1] || "", bytes = encoded ? Buffer.from(encoded, "base64") : Buffer.alloc(0);
-        if (!match || !/\.(?:mbox|mbx)$/i.test(fileName) || !bytes.length || bytes.toString("base64") !== encoded) {
+        const parsedMbox = parseMboxDataUrl(rawMbox);
+        const { typeValid, fileName, bytes, isBase64Valid } = parsedMbox;
+        if (!typeValid || !isBase64Valid) {
           await recordMboxEvent("ai.chat.mbox.validation_failed", "FAILURE", { fileName, code: "CHAT_MBOX_TYPE_INVALID" });
           return res.status(400).json({ success: false, code: "CHAT_MBOX_TYPE_INVALID", message: "Upload a valid .mbox or .mbx mailbox archive." });
         }
@@ -435,9 +436,9 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
       const rawOutlookMsg = req.body?.outlookMsg;
       let outlookMsg = null;
       if (rawOutlookMsg !== undefined && rawOutlookMsg !== null) {
-        const match = typeof rawOutlookMsg?.dataUrl === "string" ? rawOutlookMsg.dataUrl.match(/^data:application\/vnd\.ms-outlook;base64,([A-Za-z0-9+/]+={0,2})$/) : null;
-        const fileName = String(rawOutlookMsg?.fileName || "outlook-message.msg").replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 120), encoded = match?.[1] || "", bytes = encoded ? Buffer.from(encoded, "base64") : Buffer.alloc(0);
-        if (!match || !/\.msg$/i.test(fileName) || !bytes.length || bytes.toString("base64") !== encoded) {
+        const parsedOutlookMsg = parseOutlookMsgDataUrl(rawOutlookMsg);
+        const { typeValid, fileName, bytes, isBase64Valid } = parsedOutlookMsg;
+        if (!typeValid || !isBase64Valid) {
           await recordOutlookMsgEvent("ai.chat.outlook_msg.validation_failed", "FAILURE", { fileName, code: "CHAT_MSG_TYPE_INVALID" });
           return res.status(400).json({ success: false, code: "CHAT_MSG_TYPE_INVALID", message: "Upload a valid Outlook .msg email file." });
         }
@@ -466,9 +467,9 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
       const rawPst = req.body?.pst;
       let pst = null;
       if (rawPst !== undefined && rawPst !== null) {
-        const match = typeof rawPst?.dataUrl === "string" ? rawPst.dataUrl.match(/^data:application\/vnd\.ms-outlook-pst;base64,([A-Za-z0-9+/]+={0,2})$/) : null;
-        const fileName = String(rawPst?.fileName || "outlook-mailbox.pst").replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 120), encoded = match?.[1] || "", bytes = encoded ? Buffer.from(encoded, "base64") : Buffer.alloc(0);
-        if (!match || !/\.pst$/i.test(fileName) || !bytes.length || bytes.toString("base64") !== encoded) {
+        const parsedPst = parseOutlookPstDataUrl(rawPst);
+        const { typeValid, fileName, bytes, isBase64Valid } = parsedPst;
+        if (!typeValid || !isBase64Valid) {
           await recordPstEvent("ai.chat.pst.validation_failed", "FAILURE", { fileName, code: "CHAT_PST_TYPE_INVALID" });
           return res.status(400).json({ success: false, code: "CHAT_PST_TYPE_INVALID", message: "Upload a valid Outlook .pst mailbox archive." });
         }
