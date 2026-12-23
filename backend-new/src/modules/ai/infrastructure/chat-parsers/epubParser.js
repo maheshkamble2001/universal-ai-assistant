@@ -45,13 +45,13 @@ export function extractEpubArchive(zipBuffer) {
   const opfXml = readXml(opfPath), manifest = new Map(), spine = []; let title = "", creator = "";
   const opfParser = new SaxesParser({ xmlns: true });
   opfParser.on("doctype", () => {});
+  let capture = ""; const metadata = [];
   opfParser.on("opentag", (tag) => {
     const attrs = Object.values(tag.attributes || {}), attr = (key) => attrs.find((item) => item.local === key)?.value || "";
     if (tag.local === "item" && attr("id") && attr("href")) manifest.set(attr("id"), { href: attr("href"), mediaType: attr("media-type") });
     if (tag.local === "itemref" && attr("idref")) spine.push(attr("idref"));
+    if (["title", "creator"].includes(tag.local)) capture = tag.local;
   });
-  let capture = ""; const metadata = [];
-  opfParser.on("opentag", (tag) => { if (["title", "creator"].includes(tag.local)) capture = tag.local; });
   opfParser.on("text", (value) => { if (capture) metadata.push({ type: capture, value }); });
   opfParser.on("closetag", (tag) => { if (tag.local === capture) capture = ""; });
   opfParser.on("error", (error) => { xmlError = error; }); opfParser.write(opfXml).close();
