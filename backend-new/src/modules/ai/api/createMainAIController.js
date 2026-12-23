@@ -7,12 +7,12 @@ import { parseHtmlDocumentDataUrl } from "../infrastructure/chat-parsers/htmlDoc
 import { extractPresentationPptx } from "../infrastructure/chat-parsers/presentationParser.js";
 import { AI_UTILITY_SCOPES } from "../../ai-utilities/domain/utilityCatalog.js";
 import { extractEpubArchive } from "../infrastructure/chat-parsers/epubParser.js";
-import { extractDocumentText } from "../infrastructure/chat-parsers/documentParser.js";
 import { extractMhtmlArchive } from "../infrastructure/chat-parsers/mhtmlParser.js";
 import { extractEmlMessage, extractMboxArchive, extractOutlookMsg, extractOutlookPst } from "../infrastructure/chat-parsers/emailParser.js";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { resolveChatStorageAttachments } from "../application/resolveChatStorageAttachments.js";
+import { processChatDocuments } from "../application/processChatDocuments.js";
 import { persistGeneratedChatFiles } from "../application/persistGeneratedChatFiles.js";
 import { DEVELOPER_TEXT_EXTENSIONS, extractDeveloperProjectTar, extractDeveloperProjectZip } from "../infrastructure/chat-parsers/developerArchiveParser.js";
 import { extractDeveloperSourceFile, normalizeDeveloperRelativePath } from "../infrastructure/chat-parsers/developerFileParser.js";
@@ -22,8 +22,6 @@ import { parsePresentationDataUrl } from "../infrastructure/chat-parsers/present
 import { parseDeveloperProjectDataUrl } from "../infrastructure/chat-parsers/developerProjectInputParser.js";
 import { parseEpubDataUrl } from "../infrastructure/chat-parsers/epubInputParser.js";
 import { parseImageInput } from "../infrastructure/chat-parsers/imageInputParser.js";
-import { inspectDocumentSignature } from "../infrastructure/chat-parsers/documentSignatureParser.js";
-import { parseDocumentDataUrl } from "../infrastructure/chat-parsers/documentInputParser.js";
 import { parseDeveloperFileDataUrl } from "../infrastructure/chat-parsers/developerFileInputParser.js";
 import { parseSpreadsheetDataUrl } from "../infrastructure/chat-parsers/spreadsheetInputParser.js";
 import { parseMhtmlDataUrl, parseEmlDataUrl, parseMboxDataUrl, parseOutlookMsgDataUrl, parseOutlookPstDataUrl } from "../infrastructure/chat-parsers/emailArchiveInputParser.js";
@@ -167,63 +165,23 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           });
         } catch { /* document audit must never interrupt Chat AI */ }
       };
-      const rawDocuments = Array.isArray(req.body?.documents) ? req.body.documents : [];
-      const documents = [];
-      const MAX_DOCUMENTS = 5, MAX_DOCUMENT_BYTES = 10 * 1024 * 1024, MAX_TOTAL_DOCUMENT_BYTES = 20 * 1024 * 1024, MAX_EXTRACTED_CHARS = 100_000;
-      if (req.body?.documents !== undefined && (!Array.isArray(rawDocuments) || rawDocuments.length < 1 || rawDocuments.length > MAX_DOCUMENTS)) {
-        await recordDocumentEvent("ai.chat.document.validation_failed", "FAILURE", { code: "CHAT_DOCUMENT_COUNT_INVALID" });
-        return res.status(400).json({ success: false, code: "CHAT_DOCUMENT_COUNT_INVALID", message: "Attach between 1 and 5 documents." });
-      }
+      let documents = [];
       let totalDocumentBytes = 0, totalExtractedChars = 0;
-      for (let index = 0; index < rawDocuments.length; index += 1) {
-        const item = rawDocuments[index];
-        const parsedDocumentInput = parseDocumentDataUrl(item, index);
-        const { fileName, mimeType, bytes } = parsedDocumentInput;
-        if (!parsedDocumentInput.typeValid) {
-          await recordDocumentEvent("ai.chat.document.validation_failed", "FAILURE", { fileName, code: "CHAT_DOCUMENT_TYPE_INVALID" });
-          return res.status(400).json({ success: false, code: "CHAT_DOCUMENT_TYPE_INVALID", message: "Upload PDF, DOCX, ODT, TXT, RTF, Markdown, LOG, YAML, SQL or LaTeX documents only." });
-        }
-        const isBase64Valid = parsedDocumentInput.dataValid;
-        if (!isBase64Valid) {
-          await recordDocumentEvent("ai.chat.document.validation_failed", "FAILURE", { fileName, mimeType, code: "CHAT_DOCUMENT_INVALID" });
-          return res.status(400).json({ success: false, code: "CHAT_DOCUMENT_INVALID", message: "Document data is malformed." });
-        }
-        if (bytes.length > MAX_DOCUMENT_BYTES || (totalDocumentBytes += bytes.length) > MAX_TOTAL_DOCUMENT_BYTES) {
-          await recordDocumentEvent("ai.chat.document.validation_failed", "FAILURE", { fileName, mimeType, sizeBytes: bytes.length, code: "CHAT_DOCUMENT_TOO_LARGE" });
-          return res.status(413).json({ success: false, code: "CHAT_DOCUMENT_TOO_LARGE", message: "Each document must be 10 MB or smaller and all documents together must be 20 MB or smaller." });
-        }
-        const { isPdf, isDocx, isOdt, isRtf, isText } = inspectDocumentSignature({ fileName, mimeType, bytes });
-        if (!(isPdf || isDocx || isOdt || isRtf || isText)) {
-          await recordDocumentEvent("ai.chat.document.validation_failed", "FAILURE", { fileName, mimeType, code: "CHAT_DOCUMENT_SIGNATURE_INVALID" });
-          return res.status(400).json({ success: false, code: "CHAT_DOCUMENT_SIGNATURE_INVALID", message: "The document content does not match its declared file type." });
-        }
-        await recordDocumentEvent("ai.chat.document.received", "SUCCESS", { inputType: "document", fileName, mimeType, sizeBytes: bytes.length });
-        await recordDocumentEvent("ai.chat.document.validated", "SUCCESS", { inputType: "document", fileName, mimeType, sizeBytes: bytes.length });
-        await recordDocumentEvent("ai.chat.document.text_extraction_started", "STARTED", { fileName, mimeType });
-        let extractedText = "", pageCount = null, browserTextProvided = false;
-        try {
-          const extracted = await extractDocumentText({
-            bytes,
-            isPdf,
-            isDocx,
-            isOdt,
-            isRtf,
-            clientExtractedText: typeof item?.extractedText === "string" ? item.extractedText.trim() : "",
-          });
-          extractedText = extracted.text;
-          pageCount = extracted.pageCount;
-          browserTextProvided = extracted.browserTextProvided;
-          if (!extractedText) throw Object.assign(new Error("No readable text was found in this document."), { code: "CHAT_DOCUMENT_EMPTY" });
-          if (extractedText.length > MAX_EXTRACTED_CHARS || totalExtractedChars + extractedText.length > MAX_EXTRACTED_CHARS) {
-            throw Object.assign(new Error("Extracted document text exceeds the 100,000 character limit."), { code: "CHAT_DOCUMENT_TEXT_TOO_LARGE", statusCode: 413 });
-          }
-          totalExtractedChars += extractedText.length;
-          documents.push({ fileName, mimeType, text: extractedText, sizeBytes: bytes.length, pageCount });
-          await recordDocumentEvent("ai.chat.document.text_extracted", "SUCCESS", { fileName, mimeType, extractedCharacters: extractedText.length, pageCount, browserTextProvided });
-        } catch (error) {
-          await recordDocumentEvent("ai.chat.document.text_extraction_failed", "FAILURE", { fileName, mimeType, code: error?.code || "CHAT_DOCUMENT_EXTRACTION_FAILED" });
-          return res.status(Number(error?.statusCode) === 413 ? 413 : 400).json({ success: false, code: error?.code || "CHAT_DOCUMENT_EXTRACTION_FAILED", message: error?.message || "Unable to extract text from this document." });
-        }
+      try {
+        const processedDocuments = await processChatDocuments({
+          rawDocuments: req.body?.documents,
+          documentsProvided: req.body?.documents !== undefined,
+          recordEvent: recordDocumentEvent,
+        });
+        documents = processedDocuments.documents;
+        totalDocumentBytes = processedDocuments.totalDocumentBytes;
+        totalExtractedChars = processedDocuments.totalExtractedChars;
+      } catch (error) {
+        return res.status(Number(error?.statusCode) === 413 ? 413 : 400).json({
+          success: false,
+          code: error?.code || "CHAT_DOCUMENT_EXTRACTION_FAILED",
+          message: error?.message || "Unable to extract text from this document.",
+        });
       }
       const recordHtmlDocumentEvent = async (action, outcome, details = {}) => {
         try { await activityService?.record?.({ actorUserId, actorType: ["ai.chat.html_document.received", "ai.chat.html_document.validated"].includes(action) ? "USER" : "AI", module: "AI", action, entityType: "chat_request", outcome, requestId, details }); }
