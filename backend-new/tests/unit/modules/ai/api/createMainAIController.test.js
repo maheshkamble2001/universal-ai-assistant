@@ -528,3 +528,37 @@ test("extracts safe TAR and TAR.GZ developer project archives", async () => {
   assert.doesNotMatch(archive.text, /SECRET=do-not-send|ignored dependency/);
 });
 
+test("extracts HTML documents and records parser-provided title metadata", async () => {
+  let generatedInput;
+  const auditEvents = [];
+  const controller = createMainAIController({
+    activityService: { record: async (event) => { auditEvents.push(event); } },
+    mainAIService: {
+      getStatus: () => ({}),
+      generate: async (input) => { generatedInput = input; return { reply: "HTML analyzed" }; },
+    },
+  });
+  const html = '<!doctype html><html><head><title>Project Overview</title><meta name="description" content="A short project summary"></head><body><main><p>Visible page content.</p></main></body></html>';
+  const res = responseRecorder();
+
+  await controller.chat({
+    body: {
+      message: "Summarize this page",
+      htmlDocuments: [{
+        fileName: "project-overview.html",
+        dataUrl: \`data:text/html;base64,\${Buffer.from(html).toString("base64")}\`,
+      }],
+    },
+    requestId: "req-html-parser-metadata",
+  }, res);
+
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.data.reply, "HTML analyzed");
+  const document = generatedInput.documents.find((item) => item.fileName === "project-overview.html");
+  assert.match(document.text, /Title: Project Overview/);
+  assert.match(document.text, /Description: A short project summary/);
+  assert.match(document.text, /Visible page content/);
+  const extractedEvent = auditEvents.find((event) => event.action === "ai.chat.html_document.extracted");
+  assert.equal(extractedEvent.details.titlePresent, true);
+  assert.equal(extractedEvent.details.descriptionPresent, true);
+});
