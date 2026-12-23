@@ -21,6 +21,7 @@ import { parseVideoDataUrl } from "../infrastructure/chat-parsers/videoParser.js
 import { parsePublicWebsiteUrl } from "../infrastructure/chat-parsers/websiteParser.js";
 import { parsePresentationDataUrl } from "../infrastructure/chat-parsers/presentationInputParser.js";
 import { parseDeveloperProjectDataUrl } from "../infrastructure/chat-parsers/developerProjectInputParser.js";
+import { parseEpubDataUrl } from "../infrastructure/chat-parsers/epubInputParser.js";
 import { parseImageDataUrl } from "../infrastructure/chat-parsers/imageParser.js";
 import { inspectDocumentSignature } from "../infrastructure/chat-parsers/documentSignatureParser.js";
 
@@ -314,9 +315,9 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
       const rawEbook = req.body?.ebook;
       let ebook = null;
       if (rawEbook !== undefined && rawEbook !== null) {
-        const match = typeof rawEbook?.dataUrl === "string" ? rawEbook.dataUrl.match(/^data:application\/epub\+zip;base64,([A-Za-z0-9+/]+={0,2})$/) : null;
-        const fileName = String(rawEbook?.fileName || "book.epub").replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 120), encoded = match?.[1] || "", bytes = encoded ? Buffer.from(encoded, "base64") : Buffer.alloc(0);
-        if (!match || !/\.epub$/i.test(fileName) || !bytes.length || bytes.toString("base64") !== encoded || bytes.subarray(0, 2).toString("ascii") !== "PK") {
+        const parsedEbook = parseEpubDataUrl(rawEbook);
+        const { fileName, mimeType, bytes } = parsedEbook;
+        if (!parsedEbook.valid) {
           await recordEbookEvent("ai.chat.ebook.validation_failed", "FAILURE", { fileName, code: "CHAT_EPUB_TYPE_INVALID" });
           return res.status(400).json({ success: false, code: "CHAT_EPUB_TYPE_INVALID", message: "Upload a valid EPUB eBook file." });
         }
