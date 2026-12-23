@@ -1,0 +1,10 @@
+*** Begin Patch
+*** Update File: backend-new/src/modules/ai/infrastructure/chat-parsers/developerArchiveParser.js
+@@
+-const DEVELOPER_TEXT_EXTENSIONS = new Set([
++export const DEVELOPER_TEXT_EXTENSIONS = new Set([
+*** Update File: backend-new/src/modules/ai/api/createMainAIController.js
+@@
+-import { extractDeveloperProjectTar, extractDeveloperProjectZip } from "../infrastructure/chat-parsers/developerArchiveParser.js";
++import { DEVELOPER_TEXT_EXTENSIONS, extractDeveloperProjectTar, extractDeveloperProjectZip } from "../infrastructure/chat-parsers/developerArchiveParser.js";
+*** End Patch
