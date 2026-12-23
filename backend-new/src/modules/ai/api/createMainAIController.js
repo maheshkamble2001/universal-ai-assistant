@@ -13,7 +13,7 @@ import { extractEmlMessage, extractMboxArchive, extractOutlookMsg, extractOutloo
 import fs from "node:fs/promises";
 import path from "node:path";
 import { mimeFor } from "../../storage/infrastructure/createServerStorageService.js";
-import { parseStorageFileReference } from "../../storage/application/storageFileReference.js";
+import { parseChatStorageAttachmentReference } from "../infrastructure/chat-parsers/chatStorageAttachmentReferenceParser.js";
 import { persistGeneratedChatFiles } from "../application/persistGeneratedChatFiles.js";
 import { DEVELOPER_TEXT_EXTENSIONS, extractDeveloperProjectTar, extractDeveloperProjectZip } from "../infrastructure/chat-parsers/developerArchiveParser.js";
 import { extractDeveloperSourceFile, normalizeDeveloperRelativePath } from "../infrastructure/chat-parsers/developerFileParser.js";
@@ -139,28 +139,10 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           return res.status(503).json({ success: false, code: "CHAT_STORAGE_UNAVAILABLE", message: "Authenticated Storage providers are not configured for Chat AI." });
         }
         try {
-          const arrayFields = new Set(["images", "documents", "htmlDocuments", "spreadsheets", "structuredData", "developerProjects", "developerFiles"]);
-          const singleFields = new Set(["ebook", "mhtml", "email", "outlookMsg", "pst", "mbox", "presentation", "audio", "video"]);
           const seen = new Set();
           let totalStorageBytes = 0;
           for (const reference of storageReferences) {
-            const field = String(reference?.inputField || "");
-            const fileId = String(reference?.id || "");
-            const fileName = String(reference?.fileName || "attachment").slice(0, 180);
-            if ((!arrayFields.has(field) && !singleFields.has(field)) || !parseStorageFileReference(fileId, actorUserId)) {
-              throw Object.assign(new Error("A Chat attachment reference is invalid."), { code: "CHAT_STORAGE_REFERENCE_INVALID", statusCode: 400 });
-            }
-            const index = reference?.inputIndex === null || reference?.inputIndex === undefined ? null : Number(reference.inputIndex);
-            if (arrayFields.has(field) && (!Number.isSafeInteger(index) || index < 0 || index > 99)) {
-              throw Object.assign(new Error("A Chat attachment index is invalid."), { code: "CHAT_STORAGE_REFERENCE_INVALID", statusCode: 400 });
-            }
-            if (singleFields.has(field) && index !== null) {
-              throw Object.assign(new Error("A single-file attachment must not include an array index."), { code: "CHAT_STORAGE_REFERENCE_INVALID", statusCode: 400 });
-            }
-            const uniqueKey = field + ":" + (index === null ? "single" : index);
-            if (seen.has(uniqueKey)) throw Object.assign(new Error("Duplicate Chat attachment references were received."), { code: "CHAT_STORAGE_REFERENCE_DUPLICATE", statusCode: 400 });
-            seen.add(uniqueKey);
-            const storageReference = parseStorageFileReference(fileId, actorUserId);
+            const { field, fileName, index, storageReference } = parseChatStorageAttachmentReference(reference, actorUserId, seen);
             if (!storageReference) throw Object.assign(new Error("A Chat attachment reference is invalid or does not belong to this user."), { code: "CHAT_STORAGE_REFERENCE_INVALID", statusCode: 400 });
             const storedFile = await providerManager.getFile({ key: storageReference.key }, storageReference.providerId);
             const bytes = Buffer.isBuffer(storedFile?.body) ? storedFile.body : Buffer.from(storedFile?.body || []);
