@@ -17,7 +17,9 @@ import { processChatDeveloperFiles } from "../application/processChatDeveloperFi
 import { processChatDeveloperProjects } from "../application/processChatDeveloperProjects.js";
 import { persistGeneratedChatFiles } from "../application/persistGeneratedChatFiles.js";
 import { processChatVideo } from "../application/processChatVideo.js";
+import { analyzeChatVideo } from "../application/analyzeChatVideo.js";
 import { processChatAudio } from "../application/processChatAudio.js";
+import { transcribeChatAudio } from "../application/transcribeChatAudio.js";
 import { processChatWebsite, analyzeChatWebsite } from "../application/processChatWebsite.js";
 import { parseChatPresentation, extractChatPresentation } from "../application/processChatPresentation.js";
 import { parseImageInput } from "../infrastructure/chat-parsers/imageInputParser.js";
@@ -643,27 +645,25 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           });
         }
         if (video) {
-          await recordVideoEvent("ai.chat.video.analysis_started", "STARTED", { fileName: video.fileName, mimeType: video.mimeType, sizeBytes: video.sizeBytes });
-          try {
-            const analysis = await mainAIService.analyzeVideo({ data: video.data, mimeType: video.mimeType, responseLanguage });
-            videoAnalysisDocument = { fileName: video.fileName, mimeType: "text/plain", text: analysis.analysis, inputType: "video_analysis" };
-            await recordVideoEvent("ai.chat.video.analysis_extracted", "SUCCESS", { fileName: video.fileName, analysisCharacters: analysis.analysis.length, provider: analysis.provider, model: analysis.model, durationMs: Date.now() - requestStartedAt });
-          } catch (error) {
-            await recordVideoEvent("ai.chat.video.analysis_failed", "FAILURE", { fileName: video.fileName, code: error?.code || "AI_VIDEO_ANALYSIS_FAILED", durationMs: Date.now() - requestStartedAt });
-            throw error;
-          }
+          const processedVideoAnalysis = await analyzeChatVideo({
+            video,
+            mainAIService,
+            responseLanguage,
+            recordEvent: recordVideoEvent,
+            startedAt: requestStartedAt,
+          });
+          videoAnalysisDocument = processedVideoAnalysis.document;
         }
         if (audio) {
-          await recordAudioEvent("ai.chat.audio.transcription_started", "STARTED", { fileName: audio.fileName, mimeType: audio.mimeType, sizeBytes: audio.sizeBytes });
-          try {
-            const transcription = await mainAIService.transcribeAudio({ data: audio.data, mimeType: audio.mimeType, responseLanguage });
-            audioTranscription = transcription.transcript;
-            audioTranscriptDocument = { fileName: audio.fileName, mimeType: "text/plain", text: audioTranscription, inputType: "audio_transcript" };
-            await recordAudioEvent("ai.chat.audio.transcription_completed", "SUCCESS", { fileName: audio.fileName, transcriptCharacters: audioTranscription.length, provider: transcription.provider, model: transcription.model, durationMs: Date.now() - requestStartedAt });
-          } catch (error) {
-            await recordAudioEvent("ai.chat.audio.transcription_failed", "FAILURE", { fileName: audio.fileName, code: error?.code || "AI_AUDIO_TRANSCRIPTION_FAILED", durationMs: Date.now() - requestStartedAt });
-            throw error;
-          }
+          const processedAudioTranscription = await transcribeChatAudio({
+            audio,
+            mainAIService,
+            responseLanguage,
+            recordEvent: recordAudioEvent,
+            startedAt: requestStartedAt,
+          });
+          audioTranscription = processedAudioTranscription.transcript;
+          audioTranscriptDocument = processedAudioTranscription.document;
         }
         await audit("ai.chat.prompt.submitted", "SUCCESS", {
           prompt: audio ? "[Audio attached; transcription omitted from activity log]" : message || (images.length ? "[Images attached]" : documents.length ? "[Documents attached]" : htmlDocuments.length ? "[HTML documents attached]" : ebook ? "[EPUB eBook attached]" : mhtml ? "[MHTML web archive attached]" : email || outlookMsg || mbox ? "[Email mailbox attached; message bodies omitted from activity log]" : spreadsheets.length ? "[Spreadsheets attached]" : structuredData.length ? "[Structured data attached]" : presentation ? "[Presentation attached]" : developerProjects.length ? "[Developer project attached]" : developerFiles.length ? "[Developer source files attached]" : ""),
