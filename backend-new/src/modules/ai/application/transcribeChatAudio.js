@@ -1,3 +1,8 @@
+async function recordSafely(recordEvent, action, outcome, details = {}) {
+  try { await recordSafely(recordEvent, action, outcome, details); }
+  catch { /* audio lifecycle audit must never interrupt Chat AI */ }
+}
+
 export async function transcribeChatAudio({
   audio,
   mainAIService,
@@ -10,7 +15,7 @@ export async function transcribeChatAudio({
     throw new TypeError("Main AI audio transcription service is required.");
   }
 
-  await recordEvent("ai.chat.audio.transcription_started", "STARTED", {
+  await recordSafely(recordEvent, "ai.chat.audio.transcription_started", "STARTED", {
     fileName: audio.fileName,
     mimeType: audio.mimeType,
     sizeBytes: audio.sizeBytes,
@@ -28,7 +33,7 @@ export async function transcribeChatAudio({
       text: transcript,
       inputType: "audio_transcript",
     };
-    await recordEvent("ai.chat.audio.transcription_completed", "SUCCESS", {
+    await recordSafely(recordEvent, "ai.chat.audio.transcription_completed", "SUCCESS", {
       fileName: audio.fileName,
       transcriptCharacters: transcript.length,
       provider: transcription.provider,
@@ -37,7 +42,7 @@ export async function transcribeChatAudio({
     });
     return { transcript, document };
   } catch (error) {
-    await recordEvent("ai.chat.audio.transcription_failed", "FAILURE", {
+    await recordSafely(recordEvent, "ai.chat.audio.transcription_failed", "FAILURE", {
       fileName: audio.fileName,
       code: error?.code || "AI_AUDIO_TRANSCRIPTION_FAILED",
       durationMs: Date.now() - startedAt,
