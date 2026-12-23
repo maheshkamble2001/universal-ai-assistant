@@ -36,4 +36,3 @@ function inspectStructuredXml(xml) {
   return { nodeCount, attributeCount, textCharacters, maxDepth };
 }
 
-export { inspectStructuredJson, inspectStructuredXml };
