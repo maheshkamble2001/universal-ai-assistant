@@ -14,6 +14,8 @@ test("falls back to the sanitized file name for traversal and absolute paths", (
 
 test("rejects unsafe path segments and bounds accepted relative paths", () => {
   assert.equal(normalizeDeveloperRelativePath("safe.js", "src/<bad>.js"), "safe.js");
-  assert.equal(normalizeDeveloperRelativePath("safe.js", "a".repeat(250)), "a".repeat(240));
+  const longSafePath = `${"a".repeat(100)}/${"b".repeat(100)}/${"c".repeat(40)}`;
+  assert.equal(longSafePath.length, 242);
+  assert.equal(normalizeDeveloperRelativePath("safe.js", longSafePath), longSafePath.slice(0, 240));
   assert.equal(normalizeDeveloperRelativePath("safe.js", ""), "safe.js");
 });
