@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { processChatImages } from "../../../../src/modules/ai/application/processChatImages.js";
+import { processChatImages } from "../../../../../src/modules/ai/application/processChatImages.js";
 
 const png = (fileName = "sample.png") => ({
   fileName,
