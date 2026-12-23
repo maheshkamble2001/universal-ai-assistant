@@ -347,22 +347,33 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           message: error?.message || "Unable to read this spreadsheet.",
         });
       }
-      const processedStructuredData = await processChatStructuredData({
-        rawStructuredData: req.body?.structuredData,
-        structuredDataProvided: req.body?.structuredData !== undefined,
-        totalExtractedChars,
-        recordEvent: async (action, outcome, details = {}) => {
-          try {
-            await activityService?.record?.({
-              actorUserId,
-              actorType: ["ai.chat.structured_data.received", "ai.chat.structured_data.validated"].includes(action) ? "USER" : "AI",
-              module: "AI", action, entityType: "chat_request", outcome, requestId, details,
-            });
-          } catch { /* structured-data logs must never interrupt Chat AI */ }
-        },
-      });
-      const { structuredData, totalStructuredDataBytes } = processedStructuredData;
-      totalExtractedChars = processedStructuredData.totalExtractedChars;
+      let structuredData = [];
+      let totalStructuredDataBytes = 0;
+      try {
+        const processedStructuredData = await processChatStructuredData({
+          rawStructuredData: req.body?.structuredData,
+          structuredDataProvided: req.body?.structuredData !== undefined,
+          totalExtractedChars,
+          recordEvent: async (action, outcome, details = {}) => {
+            try {
+              await activityService?.record?.({
+                actorUserId,
+                actorType: ["ai.chat.structured_data.received", "ai.chat.structured_data.validated"].includes(action) ? "USER" : "AI",
+                module: "AI", action, entityType: "chat_request", outcome, requestId, details,
+              });
+            } catch { /* structured-data logs must never interrupt Chat AI */ }
+          },
+        });
+        structuredData = processedStructuredData.structuredData;
+        totalStructuredDataBytes = processedStructuredData.totalStructuredDataBytes;
+        totalExtractedChars = processedStructuredData.totalExtractedChars;
+      } catch (error) {
+        return res.status(Number(error?.statusCode) === 413 ? 413 : 400).json({
+          success: false,
+          code: error?.code || "CHAT_STRUCTURED_DATA_PARSE_FAILED",
+          message: error?.message || "Unable to parse this JSON/XML file.",
+        });
+      }
       const recordDeveloperEvent = async (action, outcome, details = {}) => {
         try {
           await activityService?.record?.({ actorUserId, actorType: ["ai.chat.developer_project.received", "ai.chat.developer_project.validated"].includes(action) ? "USER" : "AI", module: "AI", action, entityType: "chat_request", outcome, requestId, details });
