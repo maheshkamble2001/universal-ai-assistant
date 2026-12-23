@@ -17,8 +17,7 @@ import { parseStorageFileReference } from "../../storage/application/storageFile
 import { persistGeneratedChatFiles } from "../application/persistGeneratedChatFiles.js";
 import { DEVELOPER_TEXT_EXTENSIONS, extractDeveloperProjectTar, extractDeveloperProjectZip } from "../infrastructure/chat-parsers/developerArchiveParser.js";
 import { extractDeveloperSourceFile, normalizeDeveloperRelativePath } from "../infrastructure/chat-parsers/developerFileParser.js";
-import { parseAudioDataUrl } from "../infrastructure/chat-parsers/audioParser.js";
-import { parseVideoDataUrl } from "../infrastructure/chat-parsers/videoParser.js";
+import { parseAudioInput, parseVideoInput } from "../infrastructure/chat-parsers/mediaInputParser.js";
 import { parsePublicWebsiteUrl } from "../infrastructure/chat-parsers/websiteParser.js";
 import { parsePresentationDataUrl } from "../infrastructure/chat-parsers/presentationInputParser.js";
 import { parseDeveloperProjectDataUrl } from "../infrastructure/chat-parsers/developerProjectInputParser.js";
@@ -704,8 +703,8 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         catch { /* audio logs must not interrupt Chat AI */ }
       };
       if (rawAudio !== undefined) {
-        const parsedAudio = parseAudioDataUrl(rawAudio?.dataUrl);
-        const fileName = String(rawAudio?.fileName || "voice-recording").replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 120);
+        const parsedAudioInput = parseAudioInput(rawAudio);
+        const { fileName, parsed: parsedAudio } = parsedAudioInput;
         if (!parsedAudio || typeof mainAIService.transcribeAudio !== "function") {
           await recordAudioEvent("ai.chat.audio.validation_failed", "FAILURE", { fileName, code: "CHAT_AUDIO_TYPE_INVALID" });
           return res.status(400).json({ success: false, code: "CHAT_AUDIO_TYPE_INVALID", message: "Upload a supported audio file: WEBM, MP4, MP3, WAV, OGG, AAC or FLAC." });
@@ -748,8 +747,8 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         catch { /* video logs must not interrupt Chat AI */ }
       };
       if (rawVideo !== undefined) {
-        const parsedVideo = parseVideoDataUrl(rawVideo?.dataUrl);
-        const fileName = String(rawVideo?.fileName || "video").replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 120);
+        const parsedVideoInput = parseVideoInput(rawVideo);
+        const { fileName, parsed: parsedVideo } = parsedVideoInput;
         if (!parsedVideo || typeof mainAIService.analyzeVideo !== "function") {
           await recordVideoEvent("ai.chat.video.validation_failed", "FAILURE", { fileName, code: "CHAT_VIDEO_TYPE_INVALID" });
           return res.status(400).json({ success: false, code: "CHAT_VIDEO_TYPE_INVALID", message: "Upload a supported MP4, WEBM, MOV, AVI or MKV video." });
