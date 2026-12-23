@@ -217,7 +217,7 @@ export function extractOutlookPst(fileBuffer) {
   catch { throw Object.assign(new Error("The Outlook PST file is encrypted, corrupt, incomplete or uses an unsupported format."), { code: "CHAT_PST_PARSE_FAILED" }); }
   const safe = (value, max = 500) => typeof value === "string" ? value.replace(/\u0000/g, "").replace(/[\r\n]+/g, " ").trim().slice(0, max) : "";
   const messages = [], attachments = [];
-  let extractedTextCharacters = 0, extractedAttachmentBytes = 0, scannedMessages = 0, skippedItems = 0, folderCount = 0;
+  let extractedTextCharacters = 0, extractedAttachmentBytes = 0, scannedMessages = 0, skippedItems = 0, folderCount = 0, listedAttachmentCount = 0;
   const collectAttachment = (item) => {
     const fileName = safe(item?.longFilename || item?.filename || "pst-attachment", 180).replace(/[\\/]/g, "_");
     const mimeType = safe(item?.mimeTag, 120) || "application/octet-stream";
@@ -259,6 +259,7 @@ export function extractOutlookPst(fileBuffer) {
         body = rawBody.replace(/\u0000/g, "").replace(/\r\n?/g, "\n").trim().slice(0, MAX_TEXT);
         submittedAt = item.clientSubmitTime instanceof Date && !Number.isNaN(item.clientSubmitTime.getTime()) ? item.clientSubmitTime : null;
         attachmentCount = Math.max(0, Math.min(Number(item.numberOfAttachments) || 0, 100));
+        listedAttachmentCount += attachmentCount;
       } catch { skippedItems += 1; continue; }
       const header = [
         "Folder: " + folderPath,
