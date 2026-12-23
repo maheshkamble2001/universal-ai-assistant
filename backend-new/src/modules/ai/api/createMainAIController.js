@@ -18,7 +18,7 @@ import { processChatDeveloperProjects } from "../application/processChatDevelope
 import { persistGeneratedChatFiles } from "../application/persistGeneratedChatFiles.js";
 import { processChatVideo } from "../application/processChatVideo.js";
 import { processChatAudio } from "../application/processChatAudio.js";
-import { parsePublicWebsiteUrl } from "../infrastructure/chat-parsers/websiteParser.js";
+import { processChatWebsite, analyzeChatWebsite } from "../application/processChatWebsite.js";
 import { parseChatPresentation, extractChatPresentation } from "../application/processChatPresentation.js";
 import { parseImageInput } from "../infrastructure/chat-parsers/imageInputParser.js";
 
@@ -460,22 +460,23 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           message: error?.message || "Upload a supported audio file: WEBM, MP4, MP3, WAV, OGG, AAC or FLAC.",
         });
       }
-      const rawWebsiteUrl = req.body?.websiteUrl;
       let website = null;
       let websiteAnalysisDocument = null;
       const recordWebsiteEvent = async (action, outcome, details = {}) => {
         try { await activityService?.record?.({ actorUserId, actorType: ["ai.chat.website.received", "ai.chat.website.validated"].includes(action) ? "USER" : "AI", module: "AI", action, entityType: "chat_request", outcome, requestId, details }); }
         catch { /* website logs must not interrupt Chat AI */ }
       };
-      if (rawWebsiteUrl !== undefined && rawWebsiteUrl !== null && String(rawWebsiteUrl).trim()) {
-        const parsedWebsite = parsePublicWebsiteUrl(rawWebsiteUrl);
-        if (!parsedWebsite?.valid) {
-          await recordWebsiteEvent("ai.chat.website.validation_failed", "FAILURE", { code: "CHAT_WEBSITE_URL_INVALID", host: parsedWebsite?.host || null });
-          return res.status(400).json({ success: false, code: "CHAT_WEBSITE_URL_INVALID", message: "Enter a valid public HTTPS website URL (maximum 2048 characters). Private or local addresses are not supported." });
-        }
-        website = { url: parsedWebsite.url, displayUrl: parsedWebsite.displayUrl, host: parsedWebsite.host };
-        await recordWebsiteEvent("ai.chat.website.received", "SUCCESS", { inputType: "website_url", host: parsedWebsite.host });
-        await recordWebsiteEvent("ai.chat.website.validated", "SUCCESS", { inputType: "website_url", host: parsedWebsite.host });
+      try {
+        website = await processChatWebsite({
+          rawWebsiteUrl: req.body?.websiteUrl,
+          recordEvent: recordWebsiteEvent,
+        });
+      } catch (error) {
+        return res.status(Number(error?.statusCode) === 413 ? 413 : 400).json({
+          success: false,
+          code: error?.code || "CHAT_WEBSITE_URL_INVALID",
+          message: error?.message || "Enter a valid public HTTPS website URL (maximum 2048 characters). Private or local addresses are not supported.",
+        });
       }
       const rawVideo = req.body?.video;
       let video = null;
@@ -632,15 +633,14 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
       const requestStartedAt = Date.now();
       try {
         if (website) {
-          await recordWebsiteEvent("ai.chat.website.retrieval_started", "STARTED", { host: website.host });
-          try {
-            const result = await mainAIService.analyzeWebsite({ url: website.url, question: message, responseLanguage });
-            websiteAnalysisDocument = { fileName: website.host, mimeType: "text/plain", text: result.analysis, inputType: "website_analysis" };
-            await recordWebsiteEvent("ai.chat.website.retrieval_completed", "SUCCESS", { host: website.host, extractedCharacters: result.analysis.length, provider: result.provider, model: result.model, durationMs: Date.now() - requestStartedAt });
-          } catch (error) {
-            await recordWebsiteEvent("ai.chat.website.retrieval_failed", "FAILURE", { host: website.host, code: error?.code || "AI_WEBSITE_ANALYSIS_FAILED", durationMs: Date.now() - requestStartedAt });
-            throw error;
-          }
+          websiteAnalysisDocument = await analyzeChatWebsite({
+            website,
+            question: message,
+            responseLanguage,
+            mainAIService,
+            recordEvent: recordWebsiteEvent,
+            startedAt: requestStartedAt,
+          });
         }
         if (video) {
           await recordVideoEvent("ai.chat.video.analysis_started", "STARTED", { fileName: video.fileName, mimeType: video.mimeType, sizeBytes: video.sizeBytes });
