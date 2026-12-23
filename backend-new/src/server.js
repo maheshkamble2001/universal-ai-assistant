@@ -17,6 +17,7 @@ import { createIdentityRuntime } from "./modules/identity/infrastructure/createI
 import { createQueueManager } from "./core/queues/createQueueManager.js";
 import { createCacheService } from "./core/cache/createCacheService.js";
 import { createQueueWorkerManager } from "./core/queues/createQueueWorkerManager.js";
+import { createGracefulShutdown } from "./core/lifecycle/createGracefulShutdown.js";
 
 async function start() {
   const config = loadConfig();
@@ -83,18 +84,27 @@ async function start() {
   const app = createApp({ config, logger, redis: redisConnection?.client || null, databaseRuntime, identityRuntime, queueManager, cacheService, workerManager });
   const server = app.listen(config.port, config.host, () => logger.info("server.started", { host: config.host, port: config.port, environment: config.nodeEnv }));
 
-  let closing = false;
-  async function shutdown(signal) {
-    if (closing) return;
-    closing = true;
-    logger.info("server.shutdown.started", { signal });
-    server.close(async (error) => {
-      if (error) { logger.error("server.shutdown.failed", { message: error.message }); process.exitCode = 1; }
-      try { await Promise.all([databaseRuntime.close(), queueManager?.close(), workerManager?.close(), redisConnection?.close()]); }
-      catch (shutdownError) { logger.error("infrastructure.shutdown.failed", { message: shutdownError.message }); process.exitCode = 1; }
+  const shutdown = createGracefulShutdown({
+    server,
+    logger,
+    timeoutMs: 30_000,
+    resources: [
+      { name: "database", close: () => databaseRuntime.close() },
+      ...(queueManager ? [{ name: "queues", close: () => queueManager.close() }] : []),
+      ...(workerManager ? [{ name: "queue-workers", close: () => workerManager.close() }] : []),
+      ...(redisConnection ? [{ name: "redis", close: () => redisConnection.close() }] : []),
+    ],
+  });
+
+  for (const signal of ["SIGINT", "SIGTERM"]) {
+    process.once(signal, () => {
+      void shutdown(signal).then((result) => {
+        if (result.failed) process.exitCode = 1;
+      });
     });
   }
-  for (const signal of ["SIGINT", "SIGTERM"]) process.once(signal, () => { void shutdown(signal); });
+
   process.once("unhandledRejection", (reason) => logger.error("process.unhandled_rejection", { message: reason instanceof Error ? reason.message : String(reason) }));
 }
+
 start().catch((error) => { process.stderr.write(JSON.stringify({ level: "error", event: "server.startup.failed", message: error.message }) + "\\n"); process.exitCode = 1; });
