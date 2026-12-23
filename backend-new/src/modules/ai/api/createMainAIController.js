@@ -292,7 +292,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           const extractedText = parsedHtml.text;
           totalHtmlExtractedCharacters += extractedText.length;
           htmlDocuments.push({ fileName, mimeType, text: extractedText, sizeBytes: bytes.length, inputType: "html_document" });
-          await recordHtmlDocumentEvent("ai.chat.html_document.extracted", "SUCCESS", { fileName, mimeType, extractedCharacters: extractedText.length, titlePresent: Boolean(title), descriptionPresent: Boolean(metaDescription) });
+          await recordHtmlDocumentEvent("ai.chat.html_document.extracted", "SUCCESS", { fileName, mimeType, extractedCharacters: extractedText.length, titlePresent: Boolean(parsedHtml.title), descriptionPresent: Boolean(parsedHtml.description) });
         } catch (error) {
           await recordHtmlDocumentEvent("ai.chat.html_document.extraction_failed", "FAILURE", { fileName, mimeType, code: error?.code || "CHAT_HTML_DOCUMENT_EXTRACTION_FAILED" });
           return res.status(Number(error?.statusCode) === 413 ? 413 : 400).json({ success: false, code: error?.code || "CHAT_HTML_DOCUMENT_EXTRACTION_FAILED", message: error?.message || "Unable to extract text from this HTML document." });
