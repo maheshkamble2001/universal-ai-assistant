@@ -47,7 +47,7 @@ function makeZip(entries) {
 const epubBytes = makeZip([
   ["mimetype", "application/epub+zip"],
   ["META-INF/container.xml", '<container><rootfiles><rootfile full-path="OEBPS/content.opf"/></rootfiles></container>'],
-  ["OEBPS/content.opf", '<package><metadata><dc:title>Aether Guide</dc:title><dc:creator>OpenAI</dc:creator></metadata><manifest><item id="chapter" href="chapter.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="chapter"/></spine></package>'],
+  ["OEBPS/content.opf", '<package xmlns:dc="http://purl.org/dc/elements/1.1/"><metadata><dc:title>Aether Guide</dc:title><dc:creator>OpenAI</dc:creator></metadata><manifest><item id="chapter" href="chapter.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="chapter"/></spine></package>'],
   ["OEBPS/chapter.xhtml", "<html><body><h1>Welcome</h1><p>EPUB content.</p></body></html>"],
 ]);
 const dataUrl = (bytes) => "data:application/epub+zip;base64," + bytes.toString("base64");
