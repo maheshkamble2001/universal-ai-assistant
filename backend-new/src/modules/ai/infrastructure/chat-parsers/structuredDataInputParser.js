@@ -1,8 +1,8 @@
 export function parseStructuredDataInput(item, index) {
   const match = typeof item?.dataUrl === "string"
-    ? item.dataUrl.match(/^data:(application\\/json|text\\/xml|application\\/xml);base64,([A-Za-z0-9+/]+={0,2})$/)
+    ? item.dataUrl.match(/^data:(application\/json|text\/xml|application\/xml);base64,([A-Za-z0-9+/]+={0,2})$/)
     : null;
-  const fileName = String(item?.fileName || `structured-data-${index + 1}`).replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 120);
+  const fileName = String(item?.fileName || \`structured-data-\${index + 1}\`).replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 120);
   const extension = fileName.toLowerCase().slice(fileName.lastIndexOf("."));
   const mimeType = match?.[1];
   const encoded = match?.[2] || "";
