@@ -14,6 +14,7 @@ import { mimeFor } from "../../storage/infrastructure/createServerStorageService
 import { parseStorageFileReference } from "../../storage/application/storageFileReference.js";
 import { persistGeneratedChatFiles } from "../application/persistGeneratedChatFiles.js";
 import { DEVELOPER_TEXT_EXTENSIONS, extractDeveloperProjectTar, extractDeveloperProjectZip } from "../infrastructure/chat-parsers/developerArchiveParser.js";
+import { extractDeveloperSourceFile } from "../infrastructure/chat-parsers/developerFileParser.js";
 
 
 export function createMainAIController({ mainAIService, chatAIUtilityService = null, progressService = null, chatDataService = null, activityService = null, serverStorageRoot = null, providerManager = null } = {}) {
@@ -633,9 +634,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         await recordDeveloperFileEvent("ai.chat.developer_file.validated", "SUCCESS", { inputType: "developer_file", fileName, sizeBytes: bytes.length });
         await recordDeveloperFileEvent("ai.chat.developer_file.extraction_started", "STARTED", { fileName });
         try {
-          const sourceText = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-          if (sourceText.includes("\u0000")) throw Object.assign(new Error("Binary files are not supported as developer source."), { code: "CHAT_DEVELOPER_FILE_BINARY" });
-          const text = sourceText.slice(0, 80_000);
+          const text = extractDeveloperSourceFile(bytes);
           if (totalExtractedChars + text.length > MAX_EXTRACTED_CHARS) throw Object.assign(new Error("Combined extracted source text exceeds the 100,000 character limit."), { code: "CHAT_DEVELOPER_FILE_TEXT_TOO_LARGE", statusCode: 413 });
           totalExtractedChars += text.length;
           developerFiles.push({ fileName: safeRelativePath, mimeType: "application/octet-stream", text, sizeBytes: bytes.length, inputType: "developer_file" });
