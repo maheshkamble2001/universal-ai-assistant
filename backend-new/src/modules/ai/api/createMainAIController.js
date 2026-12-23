@@ -22,7 +22,7 @@ import { processChatAudio } from "../application/processChatAudio.js";
 import { transcribeChatAudio } from "../application/transcribeChatAudio.js";
 import { processChatWebsite, analyzeChatWebsite } from "../application/processChatWebsite.js";
 import { parseChatPresentation, extractChatPresentation } from "../application/processChatPresentation.js";
-import { parseImageInput } from "../infrastructure/chat-parsers/imageInputParser.js";
+import { processChatImages } from "../application/processChatImages.js";
 
 
 const MAX_EXTRACTED_CHARS = 100_000;
@@ -528,33 +528,38 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
       } = processedEmailAttachments;
       const rawImages = Array.isArray(req.body?.images) ? req.body.images : req.body?.image ? [req.body.image] : [];
       const hasImageInput = req.body?.images !== undefined || req.body?.image !== undefined;
-      const images = [];
       const MAX_IMAGES = 20, MAX_IMAGE_BYTES = 5 * 1024 * 1024, MAX_TOTAL_IMAGE_BYTES = 40 * 1024 * 1024;
-      if (hasImageInput && (!Array.isArray(rawImages) || rawImages.length < 1 || rawImages.length > MAX_IMAGES)) {
-        await recordImageValidationFailure("CHAT_IMAGE_COUNT_INVALID");
-        return res.status(400).json({ success: false, code: "CHAT_IMAGE_COUNT_INVALID", message: "Attach between 1 and 20 images." });
-      }
+      let images = [];
       let totalImageBytes = 0;
-      for (let index = 0; index < rawImages.length; index += 1) {
-        const imageInput = rawImages[index];
-        const parsedImage = parseImageInput(imageInput, index);
-        if (!parsedImage) { await recordImageValidationFailure("CHAT_IMAGE_INVALID"); return res.status(400).json({ success: false, code: "CHAT_IMAGE_INVALID", message: "Upload valid JPEG, PNG, WEBP or GIF images." }); }
-        const { mimeType, encoded, bytes: imageBytes, isBase64Valid, signatureValid } = parsedImage;
-        if (!imageBytes.length || !isBase64Valid) { await recordImageValidationFailure("CHAT_IMAGE_INVALID", mimeType); return res.status(400).json({ success: false, code: "CHAT_IMAGE_INVALID", message: "Image data is malformed." }); }
-        if (imageBytes.length > MAX_IMAGE_BYTES) { await recordImageValidationFailure("CHAT_IMAGE_TOO_LARGE", mimeType); return res.status(413).json({ success: false, code: "CHAT_IMAGE_TOO_LARGE", message: "Each image must be 5 MB or smaller." }); }
-        totalImageBytes += imageBytes.length;
-        if (totalImageBytes > MAX_TOTAL_IMAGE_BYTES || totalImageBytes + totalDocumentBytes + totalHtmlDocumentBytes + (ebook?.sizeBytes || 0) + (mhtml?.sizeBytes || 0) + (email?.sizeBytes || 0) + (outlookMsg?.sizeBytes || 0) + (pst?.sizeBytes || 0) + (mbox?.sizeBytes || 0) + totalSpreadsheetBytes + totalStructuredDataBytes + (presentation?.sizeBytes || 0) + totalDeveloperProjectBytes + totalDeveloperFileBytes + (audio?.sizeBytes || 0) + (video?.sizeBytes || 0) > 40 * 1024 * 1024) { await recordImageValidationFailure("CHAT_IMAGES_TOTAL_TOO_LARGE", mimeType); return res.status(413).json({ success: false, code: "CHAT_IMAGES_TOTAL_TOO_LARGE", message: "All attached files together must be 40 MB or smaller." }); }
-        if (!signatureValid) { await recordImageValidationFailure("CHAT_IMAGE_TYPE_MISMATCH", mimeType); return res.status(400).json({ success: false, code: "CHAT_IMAGE_TYPE_MISMATCH", message: "Image content does not match its declared file type." }); }
-        images.push({ mimeType, data: encoded, fileName: parsedImage.fileName, sizeBytes: imageBytes.length });
-      }
-      for (const attachmentImage of emailAttachmentImages) {
-        if (images.length >= MAX_IMAGES || totalImageBytes + attachmentImage.sizeBytes > MAX_TOTAL_IMAGE_BYTES) {
-          await recordEmailAttachmentEvent(attachmentImage.sourceType, "analysis_skipped", "FAILURE", { fileName: attachmentImage.fileName, code: "EMAIL_ATTACHMENT_IMAGE_LIMIT" });
-          continue;
-        }
-        images.push({ mimeType: attachmentImage.mimeType, data: attachmentImage.data, fileName: attachmentImage.fileName, sizeBytes: attachmentImage.sizeBytes, source: "email_attachment", emailSourceType: attachmentImage.sourceType });
-        totalImageBytes += attachmentImage.sizeBytes;
-        emailAttachmentImageBytes += attachmentImage.sizeBytes;
+      let emailAttachmentImageBytes = 0;
+      try {
+        const processedImages = await processChatImages({
+          rawImages,
+          hasImageInput,
+          emailAttachmentImages,
+          otherAttachmentBytes:
+            totalDocumentBytes + totalHtmlDocumentBytes + (ebook?.sizeBytes || 0) +
+            (mhtml?.sizeBytes || 0) + (email?.sizeBytes || 0) + (outlookMsg?.sizeBytes || 0) +
+            (pst?.sizeBytes || 0) + (mbox?.sizeBytes || 0) + totalSpreadsheetBytes +
+            totalStructuredDataBytes + (presentation?.sizeBytes || 0) +
+            totalDeveloperProjectBytes + totalDeveloperFileBytes + (audio?.sizeBytes || 0) +
+            (video?.sizeBytes || 0),
+          maxImages: MAX_IMAGES,
+          maxImageBytes: MAX_IMAGE_BYTES,
+          maxTotalImageBytes: MAX_TOTAL_IMAGE_BYTES,
+          maxTotalAttachmentBytes: 40 * 1024 * 1024,
+          recordValidationFailure: recordImageValidationFailure,
+          recordEmailAttachmentEvent,
+        });
+        images = processedImages.images;
+        totalImageBytes = processedImages.totalImageBytes;
+        emailAttachmentImageBytes = processedImages.emailAttachmentImageBytes;
+      } catch (error) {
+        return res.status(Number(error?.statusCode) === 413 ? 413 : 400).json({
+          success: false,
+          code: error?.code || "CHAT_IMAGE_INVALID",
+          message: error?.message || "Upload valid JPEG, PNG, WEBP or GIF images.",
+        });
       }
       documents.push(...emailAttachmentDocuments);
       totalExtractedChars += emailAttachmentTextCharacters;
