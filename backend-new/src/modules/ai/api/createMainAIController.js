@@ -4,7 +4,7 @@ import { extractEmailAttachmentContent } from "../infrastructure/chat-parsers/em
 import { extractSpreadsheetContent, inspectSpreadsheetSignature } from "../infrastructure/chat-parsers/spreadsheetParser.js";
 import { extractPresentationPptx } from "../infrastructure/chat-parsers/presentationParser.js";
 import { AI_UTILITY_SCOPES } from "../../ai-utilities/domain/utilityCatalog.js";
-import { extractOutlookMsg, extractOutlookPst } from "../infrastructure/chat-parsers/emailParser.js";
+import { extractOutlookPst } from "../infrastructure/chat-parsers/emailParser.js";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { resolveChatStorageAttachments } from "../application/resolveChatStorageAttachments.js";
@@ -14,6 +14,7 @@ import { processChatEbook } from "../application/processChatEbook.js";
 import { processChatMhtml } from "../application/processChatMhtml.js";
 import { processChatEmail } from "../application/processChatEmail.js";
 import { processChatMbox } from "../application/processChatMbox.js";
+import { processChatOutlookMsg } from "../application/processChatOutlookMsg.js";
 import { persistGeneratedChatFiles } from "../application/persistGeneratedChatFiles.js";
 import { DEVELOPER_TEXT_EXTENSIONS, extractDeveloperProjectTar, extractDeveloperProjectZip } from "../infrastructure/chat-parsers/developerArchiveParser.js";
 import { extractDeveloperSourceFile, normalizeDeveloperRelativePath } from "../infrastructure/chat-parsers/developerFileParser.js";
@@ -24,7 +25,7 @@ import { parseDeveloperProjectDataUrl } from "../infrastructure/chat-parsers/dev
 import { parseImageInput } from "../infrastructure/chat-parsers/imageInputParser.js";
 import { parseDeveloperFileDataUrl } from "../infrastructure/chat-parsers/developerFileInputParser.js";
 import { parseSpreadsheetDataUrl } from "../infrastructure/chat-parsers/spreadsheetInputParser.js";
-import { parseOutlookMsgDataUrl, parseOutlookPstDataUrl } from "../infrastructure/chat-parsers/emailArchiveInputParser.js";
+import { parseOutlookPstDataUrl } from "../infrastructure/chat-parsers/emailArchiveInputParser.js";
 
 
 const MAX_EXTRACTED_CHARS = 100_000;
@@ -286,32 +287,21 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         try { await activityService?.record?.({ actorUserId, actorType: action.endsWith(".received") || action.endsWith(".validated") ? "USER" : "AI", module: "AI", action, entityType: "chat_request", outcome, requestId, details }); }
         catch { /* Outlook MSG audit must never interrupt Chat AI */ }
       };
-      const rawOutlookMsg = req.body?.outlookMsg;
       let outlookMsg = null;
-      if (rawOutlookMsg !== undefined && rawOutlookMsg !== null) {
-        const parsedOutlookMsg = parseOutlookMsgDataUrl(rawOutlookMsg);
-        const { typeValid, fileName, bytes, isBase64Valid } = parsedOutlookMsg;
-        if (!typeValid || !isBase64Valid) {
-          await recordOutlookMsgEvent("ai.chat.outlook_msg.validation_failed", "FAILURE", { fileName, code: "CHAT_MSG_TYPE_INVALID" });
-          return res.status(400).json({ success: false, code: "CHAT_MSG_TYPE_INVALID", message: "Upload a valid Outlook .msg email file." });
-        }
-        if (bytes.length > 15 * 1024 * 1024) {
-          await recordOutlookMsgEvent("ai.chat.outlook_msg.validation_failed", "FAILURE", { fileName, sizeBytes: bytes.length, code: "CHAT_MSG_TOO_LARGE" });
-          return res.status(413).json({ success: false, code: "CHAT_MSG_TOO_LARGE", message: "An Outlook MSG file must be 15 MB or smaller." });
-        }
-        await recordOutlookMsgEvent("ai.chat.outlook_msg.received", "SUCCESS", { fileName, sizeBytes: bytes.length });
-        await recordOutlookMsgEvent("ai.chat.outlook_msg.validated", "SUCCESS", { fileName, sizeBytes: bytes.length });
-        await recordOutlookMsgEvent("ai.chat.outlook_msg.extraction_started", "STARTED", { fileName });
-        try {
-          const extracted = extractOutlookMsg(bytes);
-          if (totalExtractedChars + extracted.text.length > 100_000) throw Object.assign(new Error("Combined extracted email and document text exceeds the 100,000 character limit."), { code: "CHAT_MSG_TEXT_TOO_LARGE", statusCode: 413 });
-          totalExtractedChars += extracted.text.length;
-          outlookMsg = { fileName, mimeType: "application/vnd.ms-outlook", text: extracted.text, sizeBytes: bytes.length, metrics: extracted, inputType: "outlook_msg" };
-          await recordOutlookMsgEvent("ai.chat.outlook_msg.extracted", "SUCCESS", { fileName, subjectPresent: Boolean(extracted.subject), recipientCount: extracted.recipientCount, attachmentCount: extracted.attachmentCount, attachmentMetadataBytes: extracted.attachmentMetadataBytes, extractedAttachmentCount: extracted.attachments.length, extractedAttachmentBytes: extracted.extractedAttachmentBytes, extractedCharacters: extracted.extractedCharacters });
-        } catch (error) {
-          await recordOutlookMsgEvent("ai.chat.outlook_msg.extraction_failed", "FAILURE", { fileName, code: error?.code || "CHAT_MSG_EXTRACTION_FAILED" });
-          return res.status(Number(error?.statusCode) === 413 ? 413 : 400).json({ success: false, code: error?.code || "CHAT_MSG_EXTRACTION_FAILED", message: error?.message || "Unable to extract this Outlook MSG email." });
-        }
+      try {
+        const processedOutlookMsg = await processChatOutlookMsg({
+          rawOutlookMsg: req.body?.outlookMsg,
+          totalExtractedChars,
+          recordEvent: recordOutlookMsgEvent,
+        });
+        outlookMsg = processedOutlookMsg.outlookMsg;
+        totalExtractedChars = processedOutlookMsg.totalExtractedChars;
+      } catch (error) {
+        return res.status(Number(error?.statusCode) === 413 ? 413 : 400).json({
+          success: false,
+          code: error?.code || "CHAT_MSG_EXTRACTION_FAILED",
+          message: error?.message || "Unable to extract this Outlook MSG email.",
+        });
       }
       const recordPstEvent = async (action, outcome, details = {}) => {
         try { await activityService?.record?.({ actorUserId, actorType: action.endsWith(".received") || action.endsWith(".validated") ? "USER" : "AI", module: "AI", action, entityType: "chat_request", outcome, requestId, details }); }
