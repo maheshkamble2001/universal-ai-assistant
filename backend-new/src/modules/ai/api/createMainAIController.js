@@ -4,7 +4,6 @@ import { extractEmailAttachmentContent } from "../infrastructure/chat-parsers/em
 import { extractSpreadsheetContent, inspectSpreadsheetSignature } from "../infrastructure/chat-parsers/spreadsheetParser.js";
 import { extractPresentationPptx } from "../infrastructure/chat-parsers/presentationParser.js";
 import { AI_UTILITY_SCOPES } from "../../ai-utilities/domain/utilityCatalog.js";
-import { extractMhtmlArchive } from "../infrastructure/chat-parsers/mhtmlParser.js";
 import { extractEmlMessage, extractMboxArchive, extractOutlookMsg, extractOutlookPst } from "../infrastructure/chat-parsers/emailParser.js";
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -12,6 +11,7 @@ import { resolveChatStorageAttachments } from "../application/resolveChatStorage
 import { processChatDocuments } from "../application/processChatDocuments.js";
 import { processChatHtmlDocuments } from "../application/processChatHtmlDocuments.js";
 import { processChatEbook } from "../application/processChatEbook.js";
+import { processChatMhtml } from "../application/processChatMhtml.js";
 import { persistGeneratedChatFiles } from "../application/persistGeneratedChatFiles.js";
 import { DEVELOPER_TEXT_EXTENSIONS, extractDeveloperProjectTar, extractDeveloperProjectZip } from "../infrastructure/chat-parsers/developerArchiveParser.js";
 import { extractDeveloperSourceFile, normalizeDeveloperRelativePath } from "../infrastructure/chat-parsers/developerFileParser.js";
@@ -22,7 +22,7 @@ import { parseDeveloperProjectDataUrl } from "../infrastructure/chat-parsers/dev
 import { parseImageInput } from "../infrastructure/chat-parsers/imageInputParser.js";
 import { parseDeveloperFileDataUrl } from "../infrastructure/chat-parsers/developerFileInputParser.js";
 import { parseSpreadsheetDataUrl } from "../infrastructure/chat-parsers/spreadsheetInputParser.js";
-import { parseMhtmlDataUrl, parseEmlDataUrl, parseMboxDataUrl, parseOutlookMsgDataUrl, parseOutlookPstDataUrl } from "../infrastructure/chat-parsers/emailArchiveInputParser.js";
+import { parseEmlDataUrl, parseMboxDataUrl, parseOutlookMsgDataUrl, parseOutlookPstDataUrl } from "../infrastructure/chat-parsers/emailArchiveInputParser.js";
 
 
 const MAX_EXTRACTED_CHARS = 100_000;
@@ -226,30 +226,19 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         try { await activityService?.record?.({ actorUserId, actorType: ["ai.chat.mhtml.received", "ai.chat.mhtml.validated"].includes(action) ? "USER" : "AI", module: "AI", action, entityType: "chat_request", outcome, requestId, details }); }
         catch { /* MHTML audit must never interrupt Chat AI */ }
       };
-      const rawMhtml = req.body?.mhtml;
       let mhtml = null;
-      if (rawMhtml !== undefined && rawMhtml !== null) {
-        const parsedMhtml = parseMhtmlDataUrl(rawMhtml);
-        const { typeValid: mhtmlTypeValid, fileName, bytes, isBase64Valid } = parsedMhtml;
-        if (!mhtmlTypeValid || !isBase64Valid) {
-          await recordMhtmlEvent("ai.chat.mhtml.validation_failed", "FAILURE", { fileName, code: "CHAT_MHTML_TYPE_INVALID" });
-          return res.status(400).json({ success: false, code: "CHAT_MHTML_TYPE_INVALID", message: "Upload a valid MHTML or MHT web archive." });
-        }
-        if (bytes.length > 15 * 1024 * 1024) {
-          await recordMhtmlEvent("ai.chat.mhtml.validation_failed", "FAILURE", { fileName, sizeBytes: bytes.length, code: "CHAT_MHTML_TOO_LARGE" });
-          return res.status(413).json({ success: false, code: "CHAT_MHTML_TOO_LARGE", message: "An MHTML web archive must be 15 MB or smaller." });
-        }
-        await recordMhtmlEvent("ai.chat.mhtml.received", "SUCCESS", { fileName, sizeBytes: bytes.length });
-        await recordMhtmlEvent("ai.chat.mhtml.validated", "SUCCESS", { fileName, sizeBytes: bytes.length });
-        await recordMhtmlEvent("ai.chat.mhtml.extraction_started", "STARTED", { fileName });
-        try {
-          const extracted = extractMhtmlArchive(bytes);
-          mhtml = { fileName, mimeType: "application/x-mimearchive", text: extracted.text, sizeBytes: bytes.length, metrics: extracted, inputType: "mhtml" };
-          await recordMhtmlEvent("ai.chat.mhtml.extracted", "SUCCESS", { fileName, title: extracted.title || null, htmlPartCount: extracted.htmlPartCount, expandedBytes: extracted.expandedBytes, extractedCharacters: extracted.extractedCharacters });
-        } catch (error) {
-          await recordMhtmlEvent("ai.chat.mhtml.extraction_failed", "FAILURE", { fileName, code: error?.code || "CHAT_MHTML_EXTRACTION_FAILED" });
-          return res.status(Number(error?.statusCode) === 413 ? 413 : 400).json({ success: false, code: error?.code || "CHAT_MHTML_EXTRACTION_FAILED", message: error?.message || "Unable to extract this MHTML web archive." });
-        }
+      try {
+        const processedMhtml = await processChatMhtml({
+          rawMhtml: req.body?.mhtml,
+          recordEvent: recordMhtmlEvent,
+        });
+        mhtml = processedMhtml.mhtml;
+      } catch (error) {
+        return res.status(Number(error?.statusCode) === 413 ? 413 : 400).json({
+          success: false,
+          code: error?.code || "CHAT_MHTML_EXTRACTION_FAILED",
+          message: error?.message || "Unable to extract this MHTML web archive.",
+        });
       }
       const recordEmailEvent = async (action, outcome, details = {}) => {
         try { await activityService?.record?.({ actorUserId, actorType: action.endsWith(".received") || action.endsWith(".validated") ? "USER" : "AI", module: "AI", action, entityType: "chat_request", outcome, requestId, details }); }
