@@ -89,7 +89,8 @@ export function createGracefulShutdown({
         }
       });
 
-      const failed = Boolean(serverCloseResult.error) || failedResources.length > 0;
+      // A forced close is reported as an unsuccessful graceful shutdown.
+      const failed = Boolean(serverCloseResult.error) || timedOut || failedResources.length > 0;
       log(logger, failed ? "error" : "info", "server.shutdown.completed", {
         signal,
         timedOut,
