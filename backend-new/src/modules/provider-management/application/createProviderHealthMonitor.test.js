@@ -12,17 +12,28 @@ function fixture() {
   const updates = [];
   const models = {
     AIProvider: { findAll: async (options) => {
-      assert.deepEqual(options.where, { is_enabled: 1 });
+      if (options.where?.is_enabled === 1) return providers;
+      if (options.where?.slug) return providers.filter((item) => options.where.slug.includes(item.slug));
       return providers;
     } },
     AIModel: {
       findAll: async (options) => {
-        assert.deepEqual(options.where, { provider_id: [1, 2], is_enabled: 1 });
+        if (options.where?.is_enabled === 1) return records;
+        if (options.where?.provider_id && options.where?.model_key) {
+          return records.filter((item) => options.where.provider_id.includes(item.provider_id)
+            && options.where.model_key.includes(item.model_key));
+        }
         return records;
       },
       update: async (values, options) => { updates.push({ values, options }); },
     },
-    AIModelTestLog: { create: async (entry) => { logs.push(entry); } },
+    AIModelTestLog: {
+      create: async (entry) => { logs.push(entry); },
+      findAll: async (options) => logs
+        .filter((entry) => Number(entry.model_id) === Number(options.where.model_id))
+        .sort((a, b) => String(b.tested_at).localeCompare(String(a.tested_at)) || Number(b.id || 0) - Number(a.id || 0))
+        .slice(0, options.limit),
+    },
   };
   return { models, logs, updates };
 }
@@ -86,4 +97,41 @@ test("health monitor prevents overlapping runs", async () => {
   release();
   const completed = await first;
   assert.equal(completed.tested, 2);
+});
+
+
+test("circuit state opens after three consecutive failed health checks and closes after a success", async () => {
+  const { models, logs } = fixture();
+  logs.push(
+    { id: 1, model_id: 11, success: 0, tested_at: "2026-12-23T10:03:00.000Z" },
+    { id: 2, model_id: 11, success: 0, tested_at: "2026-12-23T10:02:00.000Z" },
+    { id: 3, model_id: 11, success: 0, tested_at: "2026-12-23T10:01:00.000Z" },
+    { id: 4, model_id: 12, success: 0, tested_at: "2026-12-23T10:03:00.000Z" },
+    { id: 5, model_id: 12, success: 0, tested_at: "2026-12-23T10:02:00.000Z" },
+  );
+  const monitor = createProviderHealthMonitor({ models, registry: { testModel: async () => null } });
+  assert.deepEqual(await monitor.getUnhealthyProviders([
+    { providerId: "groq", modelKey: "llama-3.3-70b" },
+    { providerId: "openai", modelKey: "gpt-4.1-mini" },
+  ]), ["groq"]);
+
+  logs.unshift({ id: 6, model_id: 11, success: 1, tested_at: "2026-12-23T10:04:00.000Z" });
+  assert.deepEqual(await monitor.getUnhealthyProviders([
+    { providerId: "groq", modelKey: "llama-3.3-70b" },
+  ]), []);
+});
+
+test("circuit state fails open when health history cannot be read", async () => {
+  const { models } = fixture();
+  models.AIModelTestLog.findAll = async () => { throw new Error("database temporarily unavailable"); };
+  const warnings = [];
+  const monitor = createProviderHealthMonitor({
+    models,
+    registry: { testModel: async () => null },
+    logger: { warn: (...args) => warnings.push(args) },
+  });
+  assert.deepEqual(await monitor.getUnhealthyProviders([
+    { providerId: "groq", modelKey: "llama-3.3-70b" },
+  ]), []);
+  assert.equal(warnings[0][0], "provider.health.circuit_read_failed");
 });
