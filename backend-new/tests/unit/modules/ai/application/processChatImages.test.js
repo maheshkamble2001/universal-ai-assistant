@@ -5,7 +5,7 @@ import { processChatImages } from "../../../../../src/modules/ai/application/pro
 const png = (fileName = "sample.png") => ({
   fileName,
   mimeType: "image/png",
-  data: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00]).toString("base64"),
+  dataUrl: `data:image/png;base64,${Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00]).toString("base64")}`,
 });
 
 test("returns empty image result when no image input is supplied", async () => {
