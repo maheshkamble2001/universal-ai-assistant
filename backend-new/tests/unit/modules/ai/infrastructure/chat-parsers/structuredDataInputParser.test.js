@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { parseStructuredDataInput } from "../../../../../../src/modules/ai/infrastructure/chat-parsers/structuredDataInputParser.js";
 
 test("parses JSON and XML data URLs with sanitized file names", () => {
-  const jsonBytes = Buffer.from("{\\"ok\\":true}");
+  const jsonBytes = Buffer.from('{"ok":true}');
   const json = parseStructuredDataInput({
     fileName: "../unsafe name.json",
     dataUrl: "data:application/json;base64," + jsonBytes.toString("base64"),
