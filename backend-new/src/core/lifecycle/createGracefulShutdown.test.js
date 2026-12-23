@@ -103,3 +103,45 @@ test("runs shutdown only once when multiple signals arrive", async () => {
 test("validates the HTTP server dependency", () => {
   assert.throws(() => createGracefulShutdown({ server: null }), /valid HTTP server/);
 });
+
+
+test("treats an HTTP server that is already stopped as a successful close", async () => {
+  let closeCalls = 0;
+  const logger = createLogger();
+  const server = {
+    listening: false,
+    close() {
+      closeCalls += 1;
+    },
+  };
+  const shutdown = createGracefulShutdown({
+    server,
+    logger,
+    resources: [{ name: "database", close: async () => {} }],
+  });
+
+  const result = await shutdown("SIGINT");
+
+  assert.equal(closeCalls, 0);
+  assert.equal(result.failed, false);
+  assert.equal(result.timedOut, false);
+  assert.ok(logger.entries.some((entry) => entry.event === "server.shutdown.http_server_already_closed"));
+});
+
+test("treats ERR_SERVER_NOT_RUNNING from close callback as already closed", async () => {
+  const logger = createLogger();
+  const server = {
+    close(callback) {
+      const error = new Error("Server is not running.");
+      error.code = "ERR_SERVER_NOT_RUNNING";
+      queueMicrotask(() => callback(error));
+    },
+  };
+  const shutdown = createGracefulShutdown({ server, logger });
+
+  const result = await shutdown("SIGTERM");
+
+  assert.equal(result.failed, false);
+  assert.equal(result.timedOut, false);
+  assert.ok(logger.entries.some((entry) => entry.event === "server.shutdown.http_server_already_closed"));
+});
