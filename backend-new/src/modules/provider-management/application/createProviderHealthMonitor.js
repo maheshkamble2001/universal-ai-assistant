@@ -28,6 +28,7 @@ export function createProviderHealthMonitor({
   models,
   logger = console,
   concurrency = 3,
+  failureThreshold = 3,
 } = {}) {
   if (typeof registry?.testModel !== "function") {
     throw new TypeError("An AI provider registry with testModel() is required.");
@@ -36,9 +37,83 @@ export function createProviderHealthMonitor({
     throw new TypeError("Managed AI provider, model and test-log models are required.");
   }
   const safeConcurrency = Math.max(1, Math.min(10, Number(concurrency) || 3));
+  const safeFailureThreshold = Math.max(2, Math.min(10, Math.floor(Number(failureThreshold) || 3)));
   let running = false;
 
   return Object.freeze({
+    async getUnhealthyProviders(candidates = []) {
+      if (!Array.isArray(candidates) || candidates.length === 0) return Object.freeze([]);
+      const normalized = candidates
+        .filter((item) => item && item.providerId && item.modelKey)
+        .map((item) => ({
+          providerId: String(item.providerId).trim().toLowerCase(),
+          modelKey: String(item.modelKey).trim(),
+        }));
+      if (!normalized.length) return Object.freeze([]);
+
+      try {
+        const providerSlugs = [...new Set(normalized.map((item) => item.providerId))];
+        const providers = await models.AIProvider.findAll({
+          where: { slug: providerSlugs },
+          attributes: ["id", "slug"],
+        });
+        const providerIdBySlug = new Map(providers.map((item) => [
+          String(item.slug || "").trim().toLowerCase(),
+          Number(item.id),
+        ]));
+        const providerIds = [...new Set(providerIdBySlug.values())];
+        if (!providerIds.length) return Object.freeze([]);
+
+        const modelRows = await models.AIModel.findAll({
+          where: {
+            provider_id: providerIds,
+            model_key: [...new Set(normalized.map((item) => item.modelKey))],
+          },
+          attributes: ["id", "provider_id", "model_key"],
+        });
+        const modelByCandidate = new Map(modelRows.map((item) => [
+          `${Number(item.provider_id)}:${String(item.model_key)}`,
+          item,
+        ]));
+
+        const unhealthy = [];
+        await Promise.all(normalized.map(async (candidate) => {
+          const providerId = providerIdBySlug.get(candidate.providerId);
+          const model = modelByCandidate.get(`${providerId}:${candidate.modelKey}`);
+          if (!providerId || !model) return;
+
+          const history = await models.AIModelTestLog.findAll({
+            where: { model_id: model.id },
+            attributes: ["success", "tested_at", "id"],
+            order: [["tested_at", "DESC"], ["id", "DESC"]],
+            limit: safeFailureThreshold,
+          });
+          let consecutiveFailures = 0;
+          for (const entry of history) {
+            if (Number(entry.success) === 1 || entry.success === true) break;
+            consecutiveFailures += 1;
+          }
+          if (consecutiveFailures >= safeFailureThreshold) {
+            unhealthy.push(candidate.providerId);
+            logger.warn?.("provider.health.circuit_open", {
+              providerId: candidate.providerId,
+              modelKey: candidate.modelKey,
+              consecutiveFailures,
+              threshold: safeFailureThreshold,
+            });
+          }
+        }));
+        return Object.freeze([...new Set(unhealthy)]);
+      } catch (error) {
+        // Health data is advisory: a read failure must not take every provider offline.
+        logger.warn?.("provider.health.circuit_read_failed", {
+          code: error?.code || "PROVIDER_HEALTH_READ_FAILED",
+          message: sanitizeMessage(error?.message),
+        });
+        return Object.freeze([]);
+      }
+    },
+
     async runOnce({ testedBy = null } = {}) {
       if (running) {
         return Object.freeze({ status: "SKIPPED", reason: "MONITOR_ALREADY_RUNNING", tested: 0, succeeded: 0, failed: 0, results: [] });
