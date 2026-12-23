@@ -3,6 +3,7 @@ import { parseStructuredDataInput } from "../infrastructure/chat-parsers/structu
 import { extractEmailAttachmentContent } from "../infrastructure/chat-parsers/emailAttachmentParser.js";
 import { extractSpreadsheetContent, inspectSpreadsheetSignature } from "../infrastructure/chat-parsers/spreadsheetParser.js";
 import { extractHtmlDocument } from "../infrastructure/chat-parsers/htmlDocumentParser.js";
+import { parseHtmlDocumentDataUrl } from "../infrastructure/chat-parsers/htmlDocumentInputParser.js";
 import { extractPresentationPptx } from "../infrastructure/chat-parsers/presentationParser.js";
 import { AI_UTILITY_SCOPES } from "../../ai-utilities/domain/utilityCatalog.js";
 import { extractEpubArchive } from "../infrastructure/chat-parsers/epubParser.js";
@@ -279,14 +280,13 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
       let totalHtmlDocumentBytes = 0, totalHtmlExtractedCharacters = 0;
       for (let index = 0; index < rawHtmlDocuments.length; index += 1) {
         const item = rawHtmlDocuments[index];
-        const match = typeof item?.dataUrl === "string" ? item.dataUrl.match(/^data:(text\/html|application\/xhtml\+xml);base64,([A-Za-z0-9+/]+={0,2})$/) : null;
-        const fileName = String(item?.fileName || `web-document-${index + 1}.html`).replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 120);
-        if (!match || !/\.(?:html?|xhtml)$/i.test(fileName)) {
+        const parsedHtmlInput = parseHtmlDocumentDataUrl(item, index);
+        const { fileName, mimeType, bytes } = parsedHtmlInput;
+        if (!parsedHtmlInput.typeValid) {
           await recordHtmlDocumentEvent("ai.chat.html_document.validation_failed", "FAILURE", { fileName, code: "CHAT_HTML_DOCUMENT_TYPE_INVALID" });
           return res.status(400).json({ success: false, code: "CHAT_HTML_DOCUMENT_TYPE_INVALID", message: "Upload HTML, HTM or XHTML documents only." });
         }
-        const mimeType = match[1], encoded = match[2], bytes = Buffer.from(encoded, "base64");
-        if (!bytes.length || bytes.toString("base64") !== encoded || bytes.includes(0)) {
+        if (!parsedHtmlInput.dataValid) {
           await recordHtmlDocumentEvent("ai.chat.html_document.validation_failed", "FAILURE", { fileName, mimeType, code: "CHAT_HTML_DOCUMENT_INVALID" });
           return res.status(400).json({ success: false, code: "CHAT_HTML_DOCUMENT_INVALID", message: "HTML document data is malformed." });
         }
