@@ -1,5 +1,6 @@
 import { inflateRawSync } from "node:zlib";
 import { SaxesParser } from "saxes";
+import { hasValidImageSignature } from "./imageSignatureParser.js";
 
 function readPresentationXmlText(xml) {
   let capture = false, current = "", paragraphs = [], parseError = null;
@@ -94,10 +95,8 @@ function extractPresentationPptx(zipBuffer) {
       const mediaPath = resolvePresentationMediaTarget(relationship.target);
       const mediaBytes = mediaPath ? mediaEntries.get(mediaPath) : null;
       if (!mediaBytes) { skippedImageCount += 1; continue; }
-      const mimeType = mediaBytes.subarray(0, 3).equals(Buffer.from([0xff,0xd8,0xff])) ? "image/jpeg"
-        : mediaBytes.subarray(0, 8).equals(Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a])) ? "image/png"
-        : ["GIF87a","GIF89a"].includes(mediaBytes.subarray(0, 6).toString("ascii")) ? "image/gif"
-        : mediaBytes.subarray(0,4).toString("ascii") === "RIFF" && mediaBytes.subarray(8,12).toString("ascii") === "WEBP" ? "image/webp" : null;
+      const mimeType = ["image/jpeg", "image/png", "image/gif", "image/webp"]
+        .find((candidate) => hasValidImageSignature(candidate, mediaBytes)) || null;
       if (!mimeType || images.length >= maxImages || mediaBytes.length > 5 * 1024 * 1024 || extractedImageBytes + mediaBytes.length > maxImageBytes) { skippedImageCount += 1; continue; }
       const extension = mimeType === "image/jpeg" ? "jpg" : mimeType.slice(6);
       images.push({ mimeType, data: mediaBytes.toString("base64"), fileName: `slide-${slide.number}-image-${images.length+1}.${extension}`, sizeBytes: mediaBytes.length, slideNumber: slide.number, altText: imageRef.altText });
