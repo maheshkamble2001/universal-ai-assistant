@@ -20,6 +20,7 @@ import { parseAudioDataUrl } from "../infrastructure/chat-parsers/audioParser.js
 import { parseVideoDataUrl } from "../infrastructure/chat-parsers/videoParser.js";
 import { parsePublicWebsiteUrl } from "../infrastructure/chat-parsers/websiteParser.js";
 import { parsePresentationDataUrl } from "../infrastructure/chat-parsers/presentationInputParser.js";
+import { parseDeveloperProjectDataUrl } from "../infrastructure/chat-parsers/developerProjectInputParser.js";
 import { parseImageDataUrl } from "../infrastructure/chat-parsers/imageParser.js";
 import { inspectDocumentSignature } from "../infrastructure/chat-parsers/documentSignatureParser.js";
 
@@ -651,24 +652,18 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
       }
       let totalDeveloperProjectBytes = 0;
       for (const [index, item] of rawDeveloperProjects.entries()) {
-        const match = typeof item?.dataUrl === "string" ? item.dataUrl.match(/^data:(application\/zip|application\/x-tar|application\/gzip);base64,([A-Za-z0-9+/]+={0,2})$/) : null;
-        const fileName = String(item?.fileName || `developer-project-${index + 1}.zip`).replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 120);
-        const lowerName = fileName.toLowerCase();
-        const archiveType = lowerName.endsWith(".tar.gz") ? "tar.gz" : lowerName.endsWith(".tgz") ? "tar.gz" : lowerName.endsWith(".tar") ? "tar" : lowerName.endsWith(".zip") ? "zip" : "";
-        if (!match || !archiveType) {
+        const parsedProject = parseDeveloperProjectDataUrl(item, index);
+        const { fileName, archiveType, mimeType, bytes: archiveBytes } = parsedProject;
+        if (!parsedProject.typeValid) {
           await recordDeveloperEvent("ai.chat.developer_project.validation_failed", "FAILURE", { fileName, code: "CHAT_DEVELOPER_PROJECT_TYPE_INVALID" });
           return res.status(400).json({ success: false, code: "CHAT_DEVELOPER_PROJECT_TYPE_INVALID", message: "Upload a ZIP, TAR or TAR.GZ project archive. 7Z is not supported yet." });
         }
-        const mimeType = match[1], encoded = match[2], archiveBytes = Buffer.from(encoded, "base64");
         totalDeveloperProjectBytes += archiveBytes.length;
-        if (!archiveBytes.length || archiveBytes.toString("base64") !== encoded || archiveBytes.length > 15 * 1024 * 1024 || totalDeveloperProjectBytes > 15 * 1024 * 1024) {
+        if (!archiveBytes.length || !parsedProject.isBase64Valid || archiveBytes.length > 15 * 1024 * 1024 || totalDeveloperProjectBytes > 15 * 1024 * 1024) {
           await recordDeveloperEvent("ai.chat.developer_project.validation_failed", "FAILURE", { fileName, sizeBytes: archiveBytes.length, code: "CHAT_DEVELOPER_PROJECT_TOO_LARGE" });
           return res.status(413).json({ success: false, code: "CHAT_DEVELOPER_PROJECT_TOO_LARGE", message: "Project archives must be 15 MB or smaller." });
         }
-        const validZip = archiveType === "zip" && (archiveBytes.subarray(0, 4).toString("hex") === "504b0304" || archiveBytes.subarray(0, 4).toString("hex") === "504b0506");
-        const validTar = archiveType === "tar" && archiveBytes.length >= 512 && archiveBytes.subarray(257, 262).toString("ascii") === "ustar";
-        const validGzip = archiveType === "tar.gz" && archiveBytes.subarray(0, 2).toString("hex") === "1f8b";
-        if (!(validZip || validTar || validGzip)) {
+        if (!parsedProject.signatureValid) {
           await recordDeveloperEvent("ai.chat.developer_project.validation_failed", "FAILURE", { fileName, mimeType, code: "CHAT_DEVELOPER_PROJECT_SIGNATURE_INVALID" });
           return res.status(400).json({ success: false, code: "CHAT_DEVELOPER_PROJECT_SIGNATURE_INVALID", message: "The uploaded file signature does not match ZIP, TAR or TAR.GZ." });
         }
