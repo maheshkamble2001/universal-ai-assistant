@@ -53,7 +53,7 @@ export async function extractDocumentText({ bytes, isPdf, isDocx, isOdt, isRtf, 
   }
 
   return {
-    text: extractedText.replace(/\\u0000/g, "").trim(),
+    text: extractedText.replace(/\u0000/g, "").trim(),
     pageCount,
     browserTextProvided,
   };
