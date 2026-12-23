@@ -35,3 +35,15 @@ export function inspectStructuredXml(xml) {
   if (textCharacters > 100_000) throw Object.assign(new Error("XML text exceeds the 100,000 character limit."), { code: "CHAT_STRUCTURED_DATA_TEXT_TOO_LARGE", statusCode: 413 });
   return { nodeCount, attributeCount, textCharacters, maxDepth };
 }
+
+export function parseStructuredDataContent(bytes, isJson) {
+  const sourceText = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  if (sourceText.includes("\u0000")) throw Object.assign(new Error("Binary data is not supported."), { code: "CHAT_STRUCTURED_DATA_BINARY" });
+  if (isJson) {
+    let parsed;
+    try { parsed = JSON.parse(sourceText); } catch { throw Object.assign(new Error("JSON syntax is invalid. Check commas, quotes, brackets and values."), { code: "CHAT_STRUCTURED_JSON_INVALID" }); }
+    return { canonicalText: JSON.stringify(parsed, null, 2), metrics: inspectStructuredJson(parsed) };
+  }
+  if (/<!\s*(?:DOCTYPE|ENTITY)\b/i.test(sourceText)) throw Object.assign(new Error("XML DOCTYPE and ENTITY declarations are not allowed for security."), { code: "CHAT_STRUCTURED_XML_DOCTYPE_FORBIDDEN" });
+  return { canonicalText: sourceText.trim(), metrics: inspectStructuredXml(sourceText) };
+}
