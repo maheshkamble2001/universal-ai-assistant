@@ -1,3 +1,8 @@
+async function recordSafely(recordEvent, action, outcome, details = {}) {
+  try { await recordSafely(recordEvent, action, outcome, details); }
+  catch { /* video lifecycle audit must never interrupt Chat AI */ }
+}
+
 export async function analyzeChatVideo({
   video,
   mainAIService,
@@ -10,7 +15,7 @@ export async function analyzeChatVideo({
     throw new TypeError("Main AI video analysis service is required.");
   }
 
-  await recordEvent("ai.chat.video.analysis_started", "STARTED", {
+  await recordSafely(recordEvent, "ai.chat.video.analysis_started", "STARTED", {
     fileName: video.fileName,
     mimeType: video.mimeType,
     sizeBytes: video.sizeBytes,
@@ -27,7 +32,7 @@ export async function analyzeChatVideo({
       text: analysis.analysis,
       inputType: "video_analysis",
     };
-    await recordEvent("ai.chat.video.analysis_extracted", "SUCCESS", {
+    await recordSafely(recordEvent, "ai.chat.video.analysis_extracted", "SUCCESS", {
       fileName: video.fileName,
       analysisCharacters: analysis.analysis.length,
       provider: analysis.provider,
@@ -36,7 +41,7 @@ export async function analyzeChatVideo({
     });
     return { analysis: analysis.analysis, document };
   } catch (error) {
-    await recordEvent("ai.chat.video.analysis_failed", "FAILURE", {
+    await recordSafely(recordEvent, "ai.chat.video.analysis_failed", "FAILURE", {
       fileName: video.fileName,
       code: error?.code || "AI_VIDEO_ANALYSIS_FAILED",
       durationMs: Date.now() - startedAt,
