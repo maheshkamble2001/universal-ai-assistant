@@ -209,30 +209,19 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         try { await activityService?.record?.({ actorUserId, actorType: ["ai.chat.ebook.received", "ai.chat.ebook.validated"].includes(action) ? "USER" : "AI", module: "AI", action, entityType: "chat_request", outcome, requestId, details }); }
         catch { /* eBook audit must never interrupt Chat AI */ }
       };
-      const rawEbook = req.body?.ebook;
       let ebook = null;
-      if (rawEbook !== undefined && rawEbook !== null) {
-        const parsedEbook = parseEpubDataUrl(rawEbook);
-        const { fileName, mimeType, bytes } = parsedEbook;
-        if (!parsedEbook.valid) {
-          await recordEbookEvent("ai.chat.ebook.validation_failed", "FAILURE", { fileName, code: "CHAT_EPUB_TYPE_INVALID" });
-          return res.status(400).json({ success: false, code: "CHAT_EPUB_TYPE_INVALID", message: "Upload a valid EPUB eBook file." });
-        }
-        if (bytes.length > 15 * 1024 * 1024) {
-          await recordEbookEvent("ai.chat.ebook.validation_failed", "FAILURE", { fileName, sizeBytes: bytes.length, code: "CHAT_EPUB_TOO_LARGE" });
-          return res.status(413).json({ success: false, code: "CHAT_EPUB_TOO_LARGE", message: "An EPUB eBook must be 15 MB or smaller." });
-        }
-        await recordEbookEvent("ai.chat.ebook.received", "SUCCESS", { fileName, sizeBytes: bytes.length });
-        await recordEbookEvent("ai.chat.ebook.validated", "SUCCESS", { fileName, sizeBytes: bytes.length });
-        await recordEbookEvent("ai.chat.ebook.extraction_started", "STARTED", { fileName });
-        try {
-          const extracted = extractEpubArchive(bytes);
-          ebook = { fileName, mimeType: "application/epub+zip", text: extracted.text, sizeBytes: bytes.length, metrics: extracted, inputType: "ebook" };
-          await recordEbookEvent("ai.chat.ebook.extracted", "SUCCESS", { fileName, title: extracted.title || null, creator: extracted.creator || null, chapterCount: extracted.chapterCount, expandedBytes: extracted.expandedBytes, extractedCharacters: extracted.extractedCharacters });
-        } catch (error) {
-          await recordEbookEvent("ai.chat.ebook.extraction_failed", "FAILURE", { fileName, code: error?.code || "CHAT_EPUB_EXTRACTION_FAILED" });
-          return res.status(Number(error?.statusCode) === 413 ? 413 : 400).json({ success: false, code: error?.code || "CHAT_EPUB_EXTRACTION_FAILED", message: error?.message || "Unable to extract this EPUB eBook." });
-        }
+      try {
+        const processedEbook = await processChatEbook({
+          rawEbook: req.body?.ebook,
+          recordEvent: recordEbookEvent,
+        });
+        ebook = processedEbook.ebook;
+      } catch (error) {
+        return res.status(Number(error?.statusCode) === 413 ? 413 : 400).json({
+          success: false,
+          code: error?.code || "CHAT_EPUB_EXTRACTION_FAILED",
+          message: error?.message || "Unable to extract this EPUB eBook.",
+        });
       }
       const recordMhtmlEvent = async (action, outcome, details = {}) => {
         try { await activityService?.record?.({ actorUserId, actorType: ["ai.chat.mhtml.received", "ai.chat.mhtml.validated"].includes(action) ? "USER" : "AI", module: "AI", action, entityType: "chat_request", outcome, requestId, details }); }
