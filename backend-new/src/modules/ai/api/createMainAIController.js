@@ -26,6 +26,7 @@ import { parseEpubDataUrl } from "../infrastructure/chat-parsers/epubInputParser
 import { parseImageDataUrl } from "../infrastructure/chat-parsers/imageParser.js";
 import { inspectDocumentSignature } from "../infrastructure/chat-parsers/documentSignatureParser.js";
 import { parseDocumentDataUrl } from "../infrastructure/chat-parsers/documentInputParser.js";
+import { parseSpreadsheetDataUrl } from "../infrastructure/chat-parsers/spreadsheetInputParser.js";
 
 
 export function createMainAIController({ mainAIService, chatAIUtilityService = null, progressService = null, chatDataService = null, activityService = null, serverStorageRoot = null, providerManager = null } = {}) {
@@ -509,16 +510,12 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
       let totalSpreadsheetBytes = 0;
       for (let index = 0; index < rawSpreadsheets.length; index += 1) {
         const item = rawSpreadsheets[index];
-        const match = typeof item?.dataUrl === "string" ? item.dataUrl.match(/^data:(text\/csv|application\/csv|application\/vnd\.openxmlformats-officedocument\.spreadsheetml\.sheet|application\/vnd\.oasis\.opendocument\.spreadsheet);base64,([A-Za-z0-9+/]+={0,2})$/) : null;
-        const fileName = String(item?.fileName || `spreadsheet-${index + 1}`).replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 120);
-        if (!match) {
+        const parsedSpreadsheet = parseSpreadsheetDataUrl(item, index);
+        const { typeValid, fileName, mimeType, bytes, isBase64Valid } = parsedSpreadsheet;
+        if (!typeValid) {
           await recordSpreadsheetEvent("ai.chat.spreadsheet.validation_failed", "FAILURE", { fileName, code: "CHAT_SPREADSHEET_TYPE_INVALID" });
           return res.status(400).json({ success: false, code: "CHAT_SPREADSHEET_TYPE_INVALID", message: "Upload CSV or XLSX spreadsheets only." });
         }
-        const mimeType = match[1];
-        const encoded = match[2];
-        const bytes = Buffer.from(encoded, "base64");
-        const isBase64Valid = bytes.length > 0 && bytes.toString("base64") === encoded;
         if (!isBase64Valid) {
           await recordSpreadsheetEvent("ai.chat.spreadsheet.validation_failed", "FAILURE", { fileName, mimeType, code: "CHAT_SPREADSHEET_INVALID" });
           return res.status(400).json({ success: false, code: "CHAT_SPREADSHEET_INVALID", message: "Spreadsheet data is malformed." });
