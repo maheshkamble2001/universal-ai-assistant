@@ -16,7 +16,8 @@ import { processChatStructuredData } from "../application/processChatStructuredD
 import { processChatDeveloperFiles } from "../application/processChatDeveloperFiles.js";
 import { processChatDeveloperProjects } from "../application/processChatDeveloperProjects.js";
 import { persistGeneratedChatFiles } from "../application/persistGeneratedChatFiles.js";
-import { parseAudioInput, parseVideoInput } from "../infrastructure/chat-parsers/mediaInputParser.js";
+import { parseVideoInput } from "../infrastructure/chat-parsers/mediaInputParser.js";
+import { processChatAudio } from "../application/processChatAudio.js";
 import { parsePublicWebsiteUrl } from "../infrastructure/chat-parsers/websiteParser.js";
 import { parseChatPresentation, extractChatPresentation } from "../application/processChatPresentation.js";
 import { parseImageInput } from "../infrastructure/chat-parsers/imageInputParser.js";
@@ -439,7 +440,6 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           message: error?.message || "Upload a valid PPTX presentation file. Legacy PPT files are not supported yet.",
         });
       }
-      const rawAudio = req.body?.audio;
       let audio = null;
       let audioTranscription = null;
       let audioTranscriptDocument = null;
@@ -447,25 +447,18 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         try { await activityService?.record?.({ actorUserId, actorType: ["ai.chat.audio.received", "ai.chat.audio.validated"].includes(action) ? "USER" : "AI", module: "AI", action, entityType: "chat_request", outcome, requestId, details }); }
         catch { /* audio logs must not interrupt Chat AI */ }
       };
-      if (rawAudio !== undefined) {
-        const parsedAudioInput = parseAudioInput(rawAudio);
-        const { fileName, parsed: parsedAudio } = parsedAudioInput;
-        if (!parsedAudio || typeof mainAIService.transcribeAudio !== "function") {
-          await recordAudioEvent("ai.chat.audio.validation_failed", "FAILURE", { fileName, code: "CHAT_AUDIO_TYPE_INVALID" });
-          return res.status(400).json({ success: false, code: "CHAT_AUDIO_TYPE_INVALID", message: "Upload a supported audio file: WEBM, MP4, MP3, WAV, OGG, AAC or FLAC." });
-        }
-        const { mimeType, encoded, bytes, isBase64Valid, signatureValid } = parsedAudio;
-        if (!bytes.length || !isBase64Valid || !signatureValid) {
-          await recordAudioEvent("ai.chat.audio.validation_failed", "FAILURE", { fileName, mimeType, sizeBytes: bytes.length, code: "CHAT_AUDIO_SIGNATURE_INVALID" });
-          return res.status(400).json({ success: false, code: "CHAT_AUDIO_SIGNATURE_INVALID", message: "The audio file is invalid or its file content does not match its format." });
-        }
-        if (bytes.length > 10 * 1024 * 1024) {
-          await recordAudioEvent("ai.chat.audio.validation_failed", "FAILURE", { fileName, mimeType, sizeBytes: bytes.length, code: "CHAT_AUDIO_TOO_LARGE" });
-          return res.status(413).json({ success: false, code: "CHAT_AUDIO_TOO_LARGE", message: "An audio file must be 10 MB or smaller." });
-        }
-        audio = { fileName, mimeType, data: encoded, sizeBytes: bytes.length };
-        await recordAudioEvent("ai.chat.audio.received", "SUCCESS", { inputType: "audio", fileName, mimeType, sizeBytes: bytes.length });
-        await recordAudioEvent("ai.chat.audio.validated", "SUCCESS", { inputType: "audio", fileName, mimeType, sizeBytes: bytes.length });
+      try {
+        audio = await processChatAudio({
+          rawAudio: req.body?.audio,
+          canTranscribe: typeof mainAIService.transcribeAudio === "function",
+          recordEvent: recordAudioEvent,
+        });
+      } catch (error) {
+        return res.status(Number(error?.statusCode) === 413 ? 413 : 400).json({
+          success: false,
+          code: error?.code || "CHAT_AUDIO_TYPE_INVALID",
+          message: error?.message || "Upload a supported audio file: WEBM, MP4, MP3, WAV, OGG, AAC or FLAC.",
+        });
       }
       const rawWebsiteUrl = req.body?.websiteUrl;
       let website = null;
