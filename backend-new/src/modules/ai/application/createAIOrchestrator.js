@@ -60,12 +60,20 @@ function candidateModels(registry, providerIds, taskType, includeRegisteredProvi
   }).filter(Boolean);
 }
 
-export function createAIOrchestrator({ registry, mainProviderId = "anthropic", timeoutMs = 300_000, resolveEligibleModels = null } = {}) {
+export function createAIOrchestrator({
+  registry,
+  mainProviderId = "anthropic",
+  timeoutMs = 300_000,
+  resolveEligibleModels = null,
+  resolveUnhealthyProviders = null,
+  logger = console,
+} = {}) {
   if (!registry || typeof registry.listModels !== "function" || typeof registry.executeModel !== "function") {
     throw new TypeError("AI provider registry with listModels() and executeModel() is required.");
   }
   if (!Number.isFinite(timeoutMs) || timeoutMs < 1) throw new TypeError("timeoutMs must be positive.");
   if (resolveEligibleModels !== null && typeof resolveEligibleModels !== "function") throw new TypeError("resolveEligibleModels must be a function.");
+  if (resolveUnhealthyProviders !== null && typeof resolveUnhealthyProviders !== "function") throw new TypeError("resolveUnhealthyProviders must be a function.");
 
   async function invoke(candidate, input) {
     const controller = new AbortController();
@@ -100,19 +108,67 @@ export function createAIOrchestrator({ registry, mainProviderId = "anthropic", t
       const eligible = safeMode !== "main" && resolveEligibleModels
         ? (Array.isArray(eligibilityResult) ? eligibilityResult : [])
         : null;
-      const candidates = candidateModels(registry, priorities, taskType, safeMode !== "main", eligible);
+      let candidates = candidateModels(registry, priorities, taskType, safeMode !== "main", eligible);
       if (!candidates.length) {
         throw Object.assign(new Error("No supported AI provider models are registered for this task."), { code: "AI_NO_ELIGIBLE_PROVIDER", statusCode: 503 });
       }
+
+      let healthSkippedProviders = [];
+      if (resolveUnhealthyProviders) {
+        try {
+          const unhealthy = await resolveUnhealthyProviders(candidates);
+          const unhealthyIds = new Set(Array.isArray(unhealthy)
+            ? unhealthy.map((item) => String(item).trim().toLowerCase()).filter(Boolean)
+            : []);
+          healthSkippedProviders = candidates
+            .filter((candidate) => unhealthyIds.has(candidate.providerId))
+            .map((candidate) => candidate.providerId);
+          candidates = candidates.filter((candidate) => !unhealthyIds.has(candidate.providerId));
+        } catch (error) {
+          logger.warn?.("ai.orchestrator.provider_health_unavailable", {
+            code: error?.code || "PROVIDER_HEALTH_READ_FAILED",
+            message: String(error?.message || "Provider health data is unavailable.").slice(0, 200),
+          });
+        }
+      }
+      if (!candidates.length) {
+        throw Object.assign(new Error("All eligible AI providers are currently unhealthy according to provider health checks."), {
+          code: "AI_NO_HEALTHY_PROVIDER", statusCode: 503, skippedProviders: healthSkippedProviders,
+        });
+      }
+
       const input = { messages, maxOutputTokens, thinkingLevel, chatAIActivity, actorUserId, requestId };
 
       if (safeMode === "all") {
-        const settled = await Promise.allSettled(candidates.map((candidate) => invoke(candidate, input)));
+        if (!Number.isInteger(maxOutputTokens) || maxOutputTokens < 64) {
+          throw Object.assign(new Error("maxOutputTokens must be an integer of at least 64."), { code: "AI_INVALID_TOKEN_BUDGET", statusCode: 400 });
+        }
+        // The existing token budget is shared by all provider generations and
+        // the optional synthesis call; it is not multiplied by provider count.
+        const providerCount = Math.min(candidates.length, Math.floor(maxOutputTokens / 64));
+        const selectedCandidates = candidates.slice(0, providerCount);
+        const budgetSkippedProviders = candidates.slice(providerCount).map((item) => item.providerId);
+        const remainingAfterMinimumProviderBudgets = maxOutputTokens - (providerCount * 64);
+        const synthesisBudget = remainingAfterMinimumProviderBudgets >= 64
+          ? Math.min(remainingAfterMinimumProviderBudgets, Math.max(64, Math.floor(maxOutputTokens * 0.25)))
+          : 0;
+        const providerBudgetPool = maxOutputTokens - synthesisBudget;
+        const baseProviderBudget = Math.floor(providerBudgetPool / providerCount);
+        const providerBudgetRemainder = providerBudgetPool % providerCount;
+        const providerBudgets = selectedCandidates.map((candidate, index) => ({
+          providerId: candidate.providerId,
+          modelKey: candidate.modelKey,
+          maxOutputTokens: baseProviderBudget + (index < providerBudgetRemainder ? 1 : 0),
+        }));
+        const settled = await Promise.allSettled(selectedCandidates.map((candidate, index) => invoke(candidate, {
+          ...input,
+          maxOutputTokens: providerBudgets[index].maxOutputTokens,
+        })));
         const successful = settled.flatMap((result, index) => result.status === "fulfilled"
-          ? [{ ...result.value, modelKey: candidates[index].modelKey }]
+          ? [{ ...result.value, modelKey: selectedCandidates[index].modelKey }]
           : []);
         const failures = settled.flatMap((result, index) => result.status === "rejected"
-          ? [safeFailure(result.reason, candidates[index].providerId)]
+          ? [safeFailure(result.reason, selectedCandidates[index].providerId)]
           : []);
         if (!successful.length) {
           throw Object.assign(new Error("All configured AI providers failed to complete the request."), {
@@ -122,26 +178,30 @@ export function createAIOrchestrator({ registry, mainProviderId = "anthropic", t
         let finalReply;
         let aggregation = "deterministic";
         let synthesisFailure = null;
-        const mainCandidate = candidates.find((candidate) => candidate.providerId === mainProviderId);
-        if (mainCandidate && successful.some((item) => item.providerId === mainProviderId)) {
+        const mainCandidate = selectedCandidates.find((candidate) => candidate.providerId === mainProviderId);
+        if (synthesisBudget >= 64 && mainCandidate && successful.some((item) => item.providerId === mainProviderId)) {
           try {
             const synthesisMessages = [
               ...messages,
               { role: "user", content: [
                 "Synthesize the following independent AI responses into one accurate, concise answer.",
                 "Resolve contradictions where possible, preserve useful differences, and do not invent facts.",
-                ...successful.map((item) => `[ ${item.providerId}/${item.modelKey} ]\n${item.reply}`),
-              ].join("\n\n") },
+                ...successful.map((item) => `[ ${item.providerId}/${item.modelKey} ]\\n${item.reply}`),
+              ].join("\\n\\n") },
             ];
-            const synthesis = await invoke(mainCandidate, { ...input, messages: synthesisMessages });
+            const synthesis = await invoke(mainCandidate, {
+              ...input,
+              messages: synthesisMessages,
+              maxOutputTokens: synthesisBudget,
+            });
             finalReply = synthesis.reply;
             aggregation = "main-ai-synthesis";
           } catch (error) {
             synthesisFailure = safeFailure(error, mainCandidate.providerId);
-            finalReply = successful.map((item) => `[${item.providerId}]\n${item.reply}`).join("\n\n");
+            finalReply = successful.map((item) => `[${item.providerId}]\\n${item.reply}`).join("\\n\\n");
           }
         } else {
-          finalReply = successful.map((item) => `[${item.providerId}]\n${item.reply}`).join("\n\n");
+          finalReply = successful.map((item) => `[${item.providerId}]\\n${item.reply}`).join("\\n\\n");
         }
         return Object.freeze({
           provider: "Multi-provider consensus",
@@ -150,14 +210,21 @@ export function createAIOrchestrator({ registry, mainProviderId = "anthropic", t
           reply: finalReply,
           usage: null,
           routing: Object.freeze({
-            mode: safeMode, taskType, aggregation,
+            mode: safeMode,
+            taskType,
+            aggregation,
+            outputTokenBudget: maxOutputTokens,
+            providerBudgets: Object.freeze(providerBudgets),
+            synthesisOutputTokenBudget: synthesisBudget,
+            allocatedOutputTokens: providerBudgets.reduce((total, item) => total + item.maxOutputTokens, 0) + synthesisBudget,
+            healthSkippedProviders: Object.freeze(healthSkippedProviders),
+            budgetSkippedProviders: Object.freeze(budgetSkippedProviders),
             providersUsed: successful.map((item) => ({ providerId: item.providerId, modelKey: item.modelKey })),
             failures,
             synthesisFailure,
           }),
         });
       }
-
       const attempts = [];
       const failures = [];
       for (const candidate of candidates) {
@@ -168,6 +235,7 @@ export function createAIOrchestrator({ registry, mainProviderId = "anthropic", t
             routing: Object.freeze({
               mode: safeMode, taskType,
               selectedProvider: candidate.providerId,
+              healthSkippedProviders: Object.freeze(healthSkippedProviders),
               selectedModelCapability: candidate.capability,
               attemptedProviders: [...attempts, candidate.providerId],
               fallbackUsed: attempts.length > 0,
