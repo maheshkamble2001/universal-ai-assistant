@@ -1,5 +1,5 @@
 async function recordSafely(recordEvent, action, outcome, details = {}) {
-  try { await recordSafely(recordEvent, action, outcome, details); }
+  try { await recordEvent(action, outcome, details); }
   catch { /* audio lifecycle audit must never interrupt Chat AI */ }
 }
 
