@@ -51,10 +51,6 @@ export async function analyzeChatWebsite({
   startedAt = Date.now(),
 } = {}) {
   if (!website) return null;
-  if (!mainAIService || typeof mainAIService.analyzeWebsite !== "function") {
-    throw new TypeError("Main AI website analysis service is required.");
-  }
-
   await recordSafely(recordEvent, "ai.chat.website.retrieval_started", "STARTED", {
     host: website.host,
   });
