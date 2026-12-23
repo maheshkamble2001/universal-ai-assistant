@@ -1,7 +1,6 @@
 import { AI_UTILITY_SCOPES } from "../../ai-utilities/domain/utilityCatalog.js";
 import { extractOpenDocumentArchive } from "../infrastructure/chat-parsers/openDocumentParser.js";
-import pdfParse from "pdf-parse";
-import mammoth from "mammoth";
+import { extractRtfText, parseDocxDocument, parsePdfDocument } from "../infrastructure/chat-parsers/documentParser.js";
 import ExcelJS from "exceljs";
 import csvParser from "csv-parser";
 import { Readable } from "node:stream";
@@ -657,10 +656,10 @@ async function extractEmailAttachmentContent(attachment) {
   let text = "", inputType = "email_attachment", metadata = {};
   try {
     if (extension === ".pdf" && bytes.subarray(0, 5).toString("ascii") === "%PDF-") {
-      const parsed = await pdfParse(bytes, { max: 0 }); text = parsed.text || ""; metadata.pageCount = parsed.numpages ?? null;
+      const parsed = await parsePdfDocument(bytes); text = parsed.text || ""; metadata.pageCount = parsed.numpages ?? null;
     } else if (extension === ".docx" && bytes.subarray(0, 2).toString("ascii") === "PK") {
       validateEmailOfficeZipArchive(bytes);
-      const parsed = await mammoth.extractRawText({ buffer: bytes }); text = parsed.value || "";
+      const parsed = await parseDocxDocument(bytes); text = parsed.value || "";
     } else if ([".txt", ".md", ".log", ".csv"].includes(extension) && !bytes.includes(0)) {
       text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
       if (extension === ".csv") {
@@ -949,30 +948,20 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         let extractedText = "", pageCount = null, browserTextProvided = false;
         try {
           if (isPdf) {
-            const parsed = await pdfParse(bytes, { max: 0 });
+            const parsed = await parsePdfDocument(bytes);
             const clientExtractedText = typeof item?.extractedText === "string" ? item.extractedText.trim() : "";
             browserTextProvided = Boolean(clientExtractedText);
             if (clientExtractedText.length > 50_000) throw Object.assign(new Error("Client-extracted PDF text exceeds the 50,000 character limit."), { code: "CHAT_PDF_OCR_TEXT_TOO_LARGE", statusCode: 413 });
             extractedText = clientExtractedText || parsed.text || "";
             pageCount = parsed.numpages ?? null;
           } else if (isDocx) {
-            const parsed = await mammoth.extractRawText({ buffer: bytes });
+            const parsed = await parseDocxDocument(bytes);
             extractedText = parsed.value || "";
           } else if (isOdt) {
             const parsed = extractOpenDocumentArchive(bytes, "application/vnd.oasis.opendocument.text", "odt");
             extractedText = parsed.text;
           } else if (isRtf) {
-            extractedText = bytes.toString("latin1")
-              .replace(/\\'[0-9a-f]{2}/gi, (value) => String.fromCharCode(Number.parseInt(value.slice(2), 16)))
-              .replace(/\\u(-?\d+)\??/g, (_match, value) => String.fromCharCode((Number(value) + 65536) % 65536))
-              .replace(/\\(par|line)\b ?/gi, "\n")
-              .replace(/\\tab\b ?/gi, "\t")
-              .replace(/\\([\\{}])/g, "$1")
-              .replace(/\\[a-zA-Z]+-?\d* ?/g, "")
-              .replace(/[{}]/g, "")
-              .replace(/\\~/g, " ")
-              .replace(/\\-/g, "")
-              .trim();
+            extractedText = extractRtfText(bytes);
           } else {
             extractedText = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
           }
