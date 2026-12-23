@@ -1,6 +1,6 @@
 import { parseStructuredDataContent } from "../infrastructure/chat-parsers/structuredDataParser.js";
 import { extractEmailAttachmentContent } from "../infrastructure/chat-parsers/emailAttachmentParser.js";
-import { extractSpreadsheetContent } from "../infrastructure/chat-parsers/spreadsheetParser.js";
+import { extractSpreadsheetContent, inspectSpreadsheetSignature } from "../infrastructure/chat-parsers/spreadsheetParser.js";
 import { extractHtmlDocument } from "../infrastructure/chat-parsers/htmlDocumentParser.js";
 import { extractPresentationPptx } from "../infrastructure/chat-parsers/presentationParser.js";
 import { AI_UTILITY_SCOPES } from "../../ai-utilities/domain/utilityCatalog.js";
@@ -516,9 +516,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           await recordSpreadsheetEvent("ai.chat.spreadsheet.validation_failed", "FAILURE", { fileName, mimeType, sizeBytes: bytes.length, code: "CHAT_SPREADSHEET_TOO_LARGE" });
           return res.status(413).json({ success: false, code: "CHAT_SPREADSHEET_TOO_LARGE", message: "Each spreadsheet must be 10 MB or smaller and all spreadsheets together must be 20 MB or smaller." });
         }
-        const isXlsx = mimeType === "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" && bytes.subarray(0, 2).toString("ascii") === "PK";
-        const isOds = mimeType === "application/vnd.oasis.opendocument.spreadsheet" && bytes.subarray(0, 2).toString("ascii") === "PK";
-        const isCsv = (mimeType === "text/csv" || mimeType === "application/csv") && !bytes.includes(0);
+        const { isXlsx, isOds, isCsv } = inspectSpreadsheetSignature({ mimeType, bytes });
         if (!(isXlsx || isOds || isCsv)) {
           await recordSpreadsheetEvent("ai.chat.spreadsheet.validation_failed", "FAILURE", { fileName, mimeType, code: "CHAT_SPREADSHEET_SIGNATURE_INVALID" });
           return res.status(400).json({ success: false, code: "CHAT_SPREADSHEET_SIGNATURE_INVALID", message: "Spreadsheet content does not match its declared file type." });
