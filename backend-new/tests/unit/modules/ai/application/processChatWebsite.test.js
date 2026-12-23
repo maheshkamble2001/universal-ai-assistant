@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { processChatWebsite, analyzeChatWebsite } from "../../../../src/modules/ai/application/processChatWebsite.js";
+import { processChatWebsite, analyzeChatWebsite } from "../../../../../src/modules/ai/application/processChatWebsite.js";
 
 test("returns null when no website URL is supplied", async () => {
   assert.equal(await processChatWebsite({}), null);
