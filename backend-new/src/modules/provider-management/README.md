@@ -118,3 +118,10 @@ Master Admin can run a per-model runtime connection test:
 - Runtime mapping reports `CAPABILITY_MISMATCH` and excludes incompatible models from Main AI eligible model resolution.
 - A successful connection test does not enable a model or activate its provider. Those remain separate Master Admin actions.
 
+
+
+### Runtime health circuit breaker
+
+Automatic AI routing reads the existing `ai_model_test_logs` history for each selected managed provider/model. Three consecutive failed health checks open that candidate's circuit and the orchestrator skips its provider in `main`, `auto`, and `all` routing. A later successful health check resets the consecutive-failure count. After one configured provider-health interval without a fresh health result, the circuit becomes half-open and routing may try the provider again. The default interval is 15 minutes and is controlled by `PROVIDER_HEALTH_CHECK_INTERVAL_MS`.
+
+Health-history read failures fail open (routing continues) so a temporary database read issue does not disable every provider. This uses the existing `ai_model_test_logs` and `ai_models` data; no migration or new table is required.
