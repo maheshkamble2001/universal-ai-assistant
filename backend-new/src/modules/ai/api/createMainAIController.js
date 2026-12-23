@@ -15,6 +15,7 @@ import { processChatMbox } from "../application/processChatMbox.js";
 import { processChatOutlookMsg } from "../application/processChatOutlookMsg.js";
 import { processChatOutlookPst } from "../application/processChatOutlookPst.js";
 import { processChatEmailAttachments } from "../application/processChatEmailAttachments.js";
+import { processChatSpreadsheets } from "../application/processChatSpreadsheets.js";
 import { persistGeneratedChatFiles } from "../application/persistGeneratedChatFiles.js";
 import { DEVELOPER_TEXT_EXTENSIONS, extractDeveloperProjectTar, extractDeveloperProjectZip } from "../infrastructure/chat-parsers/developerArchiveParser.js";
 import { extractDeveloperSourceFile, normalizeDeveloperRelativePath } from "../infrastructure/chat-parsers/developerFileParser.js";
@@ -330,51 +331,24 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           });
         } catch { /* spreadsheet audit must never interrupt Chat AI */ }
       };
-      const rawSpreadsheets = Array.isArray(req.body?.spreadsheets) ? req.body.spreadsheets : [];
-      const spreadsheets = [];
-      const MAX_SPREADSHEETS = 5, MAX_SPREADSHEET_BYTES = 10 * 1024 * 1024, MAX_TOTAL_SPREADSHEET_BYTES = 20 * 1024 * 1024, MAX_SPREADSHEET_ROWS = 5000, MAX_SPREADSHEET_COLUMNS = 100;
-      if (req.body?.spreadsheets !== undefined && (!Array.isArray(rawSpreadsheets) || rawSpreadsheets.length < 1 || rawSpreadsheets.length > MAX_SPREADSHEETS)) {
-        await recordSpreadsheetEvent("ai.chat.spreadsheet.validation_failed", "FAILURE", { code: "CHAT_SPREADSHEET_COUNT_INVALID" });
-        return res.status(400).json({ success: false, code: "CHAT_SPREADSHEET_COUNT_INVALID", message: "Attach between 1 and 5 spreadsheets." });
-      }
+      let spreadsheets = [];
       let totalSpreadsheetBytes = 0;
-      for (let index = 0; index < rawSpreadsheets.length; index += 1) {
-        const item = rawSpreadsheets[index];
-        const parsedSpreadsheet = parseSpreadsheetDataUrl(item, index);
-        const { typeValid, fileName, mimeType, bytes, isBase64Valid } = parsedSpreadsheet;
-        if (!typeValid) {
-          await recordSpreadsheetEvent("ai.chat.spreadsheet.validation_failed", "FAILURE", { fileName, code: "CHAT_SPREADSHEET_TYPE_INVALID" });
-          return res.status(400).json({ success: false, code: "CHAT_SPREADSHEET_TYPE_INVALID", message: "Upload CSV or XLSX spreadsheets only." });
-        }
-        if (!isBase64Valid) {
-          await recordSpreadsheetEvent("ai.chat.spreadsheet.validation_failed", "FAILURE", { fileName, mimeType, code: "CHAT_SPREADSHEET_INVALID" });
-          return res.status(400).json({ success: false, code: "CHAT_SPREADSHEET_INVALID", message: "Spreadsheet data is malformed." });
-        }
-        if (bytes.length > MAX_SPREADSHEET_BYTES || (totalSpreadsheetBytes += bytes.length) > MAX_TOTAL_SPREADSHEET_BYTES) {
-          await recordSpreadsheetEvent("ai.chat.spreadsheet.validation_failed", "FAILURE", { fileName, mimeType, sizeBytes: bytes.length, code: "CHAT_SPREADSHEET_TOO_LARGE" });
-          return res.status(413).json({ success: false, code: "CHAT_SPREADSHEET_TOO_LARGE", message: "Each spreadsheet must be 10 MB or smaller and all spreadsheets together must be 20 MB or smaller." });
-        }
-        const { isXlsx, isOds, isCsv } = inspectSpreadsheetSignature({ mimeType, bytes });
-        if (!(isXlsx || isOds || isCsv)) {
-          await recordSpreadsheetEvent("ai.chat.spreadsheet.validation_failed", "FAILURE", { fileName, mimeType, code: "CHAT_SPREADSHEET_SIGNATURE_INVALID" });
-          return res.status(400).json({ success: false, code: "CHAT_SPREADSHEET_SIGNATURE_INVALID", message: "Spreadsheet content does not match its declared file type." });
-        }
-        await recordSpreadsheetEvent("ai.chat.spreadsheet.received", "SUCCESS", { inputType: "spreadsheet", fileName, mimeType, sizeBytes: bytes.length });
-        await recordSpreadsheetEvent("ai.chat.spreadsheet.validated", "SUCCESS", { inputType: "spreadsheet", fileName, mimeType, sizeBytes: bytes.length });
-        await recordSpreadsheetEvent("ai.chat.spreadsheet.extraction_started", "STARTED", { fileName, mimeType });
-        try {
-          const { extractedText: parsedSpreadsheetText, rowCount, sheetCount, columnCount } = await extractSpreadsheetContent({ bytes, isOds, isXlsx });
-          let extractedText = parsedSpreadsheetText;
-          extractedText = extractedText.trim();
-          if (!extractedText || rowCount === 0) throw Object.assign(new Error("No spreadsheet rows were found."), { code: "CHAT_SPREADSHEET_EMPTY" });
-          if (totalExtractedChars + extractedText.length > MAX_EXTRACTED_CHARS) throw Object.assign(new Error("Combined extracted file text exceeds the 100,000 character limit."), { code: "CHAT_SPREADSHEET_TEXT_TOO_LARGE", statusCode: 413 });
-          totalExtractedChars += extractedText.length;
-          spreadsheets.push({ fileName, mimeType, text: extractedText, sizeBytes: bytes.length, rowCount, sheetCount, columnCount, inputType: "spreadsheet" });
-          await recordSpreadsheetEvent("ai.chat.spreadsheet.extracted", "SUCCESS", { fileName, mimeType, rowCount, sheetCount, columnCount, extractedCharacters: extractedText.length });
-        } catch (error) {
-          await recordSpreadsheetEvent("ai.chat.spreadsheet.extraction_failed", "FAILURE", { fileName, mimeType, code: error?.code || "CHAT_SPREADSHEET_EXTRACTION_FAILED" });
-          return res.status(Number(error?.statusCode) === 413 ? 413 : 400).json({ success: false, code: error?.code || "CHAT_SPREADSHEET_EXTRACTION_FAILED", message: error?.message || "Unable to read this spreadsheet." });
-        }
+      try {
+        const processedSpreadsheets = await processChatSpreadsheets({
+          rawSpreadsheets: req.body?.spreadsheets,
+          spreadsheetsProvided: req.body?.spreadsheets !== undefined,
+          totalExtractedChars,
+          recordEvent: recordSpreadsheetEvent,
+        });
+        spreadsheets = processedSpreadsheets.spreadsheets;
+        totalSpreadsheetBytes = processedSpreadsheets.totalSpreadsheetBytes;
+        totalExtractedChars = processedSpreadsheets.totalExtractedChars;
+      } catch (error) {
+        return res.status(Number(error?.statusCode) === 413 ? 413 : 400).json({
+          success: false,
+          code: error?.code || "CHAT_SPREADSHEET_EXTRACTION_FAILED",
+          message: error?.message || "Unable to read this spreadsheet.",
+        });
       }
       const recordStructuredDataEvent = async (action, outcome, details = {}) => {
         try { await activityService?.record?.({ actorUserId, actorType: ["ai.chat.structured_data.received", "ai.chat.structured_data.validated"].includes(action) ? "USER" : "AI", module: "AI", action, entityType: "chat_request", outcome, requestId, details }); }
