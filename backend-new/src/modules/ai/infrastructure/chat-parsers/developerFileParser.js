@@ -7,3 +7,17 @@ export function extractDeveloperSourceFile(bytes) {
   }
   return sourceText.slice(0, 80_000);
 }
+
+export function normalizeDeveloperRelativePath(fileName, relativePath) {
+  const rawRelativePath = typeof relativePath === "string"
+    ? relativePath.replace(/\\\\/g, "/")
+    : fileName;
+  const isSafe = rawRelativePath
+    .split("/")
+    .filter(Boolean)
+    .every((part) => part !== "." && part !== ".." && /^[a-zA-Z0-9._@+ -]{1,100}$/.test(part))
+    && !rawRelativePath.startsWith("/")
+    && !/^[a-zA-Z]:/.test(rawRelativePath);
+
+  return isSafe ? rawRelativePath.slice(0, 240) : fileName;
+}
