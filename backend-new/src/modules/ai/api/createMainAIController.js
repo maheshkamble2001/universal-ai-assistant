@@ -23,7 +23,7 @@ import { parsePublicWebsiteUrl } from "../infrastructure/chat-parsers/websitePar
 import { parsePresentationDataUrl } from "../infrastructure/chat-parsers/presentationInputParser.js";
 import { parseDeveloperProjectDataUrl } from "../infrastructure/chat-parsers/developerProjectInputParser.js";
 import { parseEpubDataUrl } from "../infrastructure/chat-parsers/epubInputParser.js";
-import { parseImageDataUrl } from "../infrastructure/chat-parsers/imageParser.js";
+import { parseImageInput } from "../infrastructure/chat-parsers/imageInputParser.js";
 import { inspectDocumentSignature } from "../infrastructure/chat-parsers/documentSignatureParser.js";
 import { parseDocumentDataUrl } from "../infrastructure/chat-parsers/documentInputParser.js";
 import { parseDeveloperFileDataUrl } from "../infrastructure/chat-parsers/developerFileInputParser.js";
@@ -824,7 +824,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
       let totalImageBytes = 0;
       for (let index = 0; index < rawImages.length; index += 1) {
         const imageInput = rawImages[index];
-        const parsedImage = parseImageDataUrl(imageInput?.dataUrl);
+        const parsedImage = parseImageInput(imageInput, index);
         if (!parsedImage) { await recordImageValidationFailure("CHAT_IMAGE_INVALID"); return res.status(400).json({ success: false, code: "CHAT_IMAGE_INVALID", message: "Upload valid JPEG, PNG, WEBP or GIF images." }); }
         const { mimeType, encoded, bytes: imageBytes, isBase64Valid, signatureValid } = parsedImage;
         if (!imageBytes.length || !isBase64Valid) { await recordImageValidationFailure("CHAT_IMAGE_INVALID", mimeType); return res.status(400).json({ success: false, code: "CHAT_IMAGE_INVALID", message: "Image data is malformed." }); }
@@ -832,7 +832,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         totalImageBytes += imageBytes.length;
         if (totalImageBytes > MAX_TOTAL_IMAGE_BYTES || totalImageBytes + totalDocumentBytes + totalHtmlDocumentBytes + (ebook?.sizeBytes || 0) + (mhtml?.sizeBytes || 0) + (email?.sizeBytes || 0) + (outlookMsg?.sizeBytes || 0) + (pst?.sizeBytes || 0) + (mbox?.sizeBytes || 0) + totalSpreadsheetBytes + totalStructuredDataBytes + (presentation?.sizeBytes || 0) + totalDeveloperProjectBytes + totalDeveloperFileBytes + (audio?.sizeBytes || 0) + (video?.sizeBytes || 0) > 40 * 1024 * 1024) { await recordImageValidationFailure("CHAT_IMAGES_TOTAL_TOO_LARGE", mimeType); return res.status(413).json({ success: false, code: "CHAT_IMAGES_TOTAL_TOO_LARGE", message: "All attached files together must be 40 MB or smaller." }); }
         if (!signatureValid) { await recordImageValidationFailure("CHAT_IMAGE_TYPE_MISMATCH", mimeType); return res.status(400).json({ success: false, code: "CHAT_IMAGE_TYPE_MISMATCH", message: "Image content does not match its declared file type." }); }
-        images.push({ mimeType, data: encoded, fileName: String(imageInput.fileName || `image-${index+1}`).replace(/[^a-zA-Z0-9._-]/g,"_").slice(0,120), sizeBytes: imageBytes.length });
+        images.push({ mimeType, data: encoded, fileName: parsedImage.fileName, sizeBytes: imageBytes.length });
       }
       for (const attachmentImage of emailAttachmentImages) {
         if (images.length >= MAX_IMAGES || totalImageBytes + attachmentImage.sizeBytes > MAX_TOTAL_IMAGE_BYTES) {
