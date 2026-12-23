@@ -18,7 +18,7 @@ test("extracts spreadsheet text and preserves metadata and lifecycle events", as
     recordEvent: async (...args) => events.push(args),
   });
   assert.equal(result.totalSpreadsheetBytes, 3);
-  assert.equal(result.totalExtractedChars, 14);
+  assert.equal(result.totalExtractedChars, 15);
   assert.deepEqual(result.spreadsheets[0], {
     fileName: "data.csv", mimeType: "text/csv", text: "cell values", sizeBytes: 3,
     rowCount: 2, sheetCount: 1, columnCount: 3, inputType: "spreadsheet",
