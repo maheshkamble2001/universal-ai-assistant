@@ -99,7 +99,7 @@ export function createProviderHealthMonitor({
           if (consecutiveFailures >= safeFailureThreshold) {
             const latestTestAt = Date.parse(history[0]?.tested_at);
             const healthAgeMs = Number(now()) - latestTestAt;
-            if (Number.isFinite(latestTestAt) && healthAgeMs >= 0 && healthAgeMs < safeCooldownMs) {
+            if (Number.isFinite(latestTestAt) && healthAgeMs < safeCooldownMs) {
               unhealthy.push(candidate.providerId);
               logger.warn?.("provider.health.circuit_open", {
                 providerId: candidate.providerId,
