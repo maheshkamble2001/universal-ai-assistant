@@ -12,8 +12,7 @@ import { extractMhtmlArchive } from "../infrastructure/chat-parsers/mhtmlParser.
 import { extractEmlMessage, extractMboxArchive, extractOutlookMsg, extractOutlookPst } from "../infrastructure/chat-parsers/emailParser.js";
 import fs from "node:fs/promises";
 import path from "node:path";
-import { mimeFor } from "../../storage/infrastructure/createServerStorageService.js";
-import { parseChatStorageAttachmentReference } from "../infrastructure/chat-parsers/chatStorageAttachmentReferenceParser.js";
+import { resolveChatStorageAttachments } from "../application/resolveChatStorageAttachments.js";
 import { persistGeneratedChatFiles } from "../application/persistGeneratedChatFiles.js";
 import { DEVELOPER_TEXT_EXTENSIONS, extractDeveloperProjectTar, extractDeveloperProjectZip } from "../infrastructure/chat-parsers/developerArchiveParser.js";
 import { extractDeveloperSourceFile, normalizeDeveloperRelativePath } from "../infrastructure/chat-parsers/developerFileParser.js";
@@ -132,37 +131,15 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         }
       }
       if (storageReferences !== undefined) {
-        if (!Array.isArray(storageReferences) || storageReferences.length < 1 || storageReferences.length > 100) {
-          return res.status(400).json({ success: false, code: "CHAT_STORAGE_REFERENCES_INVALID", message: "Storage attachment references are invalid." });
-        }
-        if (!providerManager || typeof providerManager.getFile !== "function" || !Number.isSafeInteger(Number(actorUserId)) || Number(actorUserId) < 1) {
-          return res.status(503).json({ success: false, code: "CHAT_STORAGE_UNAVAILABLE", message: "Authenticated Storage providers are not configured for Chat AI." });
-        }
         try {
-          const seen = new Set();
-          let totalStorageBytes = 0;
-          for (const reference of storageReferences) {
-            const { field, fileName, index, storageReference } = parseChatStorageAttachmentReference(reference, actorUserId, seen);
-            if (!storageReference) throw Object.assign(new Error("A Chat attachment reference is invalid or does not belong to this user."), { code: "CHAT_STORAGE_REFERENCE_INVALID", statusCode: 400 });
-            const storedFile = await providerManager.getFile({ key: storageReference.key }, storageReference.providerId);
-            const bytes = Buffer.isBuffer(storedFile?.body) ? storedFile.body : Buffer.from(storedFile?.body || []);
-            if (!bytes.length) throw Object.assign(new Error("A referenced file was not found in your Storage provider."), { code: "CHAT_STORAGE_FILE_NOT_FOUND", statusCode: 404 });
-            totalStorageBytes += bytes.length;
-            if (totalStorageBytes > 40 * 1024 * 1024) throw Object.assign(new Error("Combined Chat storage attachments exceed 40 MB."), { code: "CHAT_STORAGE_ATTACHMENTS_TOO_LARGE", statusCode: 413 });
-            const mimeType = storedFile?.contentType || mimeFor(fileName);
-            const attachment = { fileName, dataUrl: "data:" + mimeType + ";base64," + bytes.toString("base64") };
-            if (index !== null) {
-              const values = Array.isArray(req.body[field]) ? [...req.body[field]] : [];
-              values[index] = attachment;
-              req.body[field] = values;
-            } else {
-              if (req.body[field] !== undefined && req.body[field] !== null) throw Object.assign(new Error("The request contains both inline and Storage references for the same attachment."), { code: "CHAT_STORAGE_REFERENCE_CONFLICT", statusCode: 400 });
-              req.body[field] = attachment;
-            }
-          }
-          try {
-            await activityService?.record?.({ actorUserId, actorType: "USER", module: "AI", action: "ai.chat.storage_attachments.resolved", entityType: "chat_request", outcome: "SUCCESS", requestId, details: { attachmentCount: storageReferences.length, totalBytes: totalStorageBytes } });
-          } catch { /* storage attachment audit must not interrupt Chat AI */ }
+          await resolveChatStorageAttachments({
+            storageReferences,
+            actorUserId,
+            providerManager,
+            requestBody: req.body,
+            activityService,
+            requestId,
+          });
         } catch (error) {
           const status = Number(error?.statusCode);
           return res.status(status >= 400 && status <= 599 ? status : 400).json({
