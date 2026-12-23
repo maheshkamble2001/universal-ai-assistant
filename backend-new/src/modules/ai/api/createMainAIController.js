@@ -25,6 +25,7 @@ import { parseDeveloperProjectDataUrl } from "../infrastructure/chat-parsers/dev
 import { parseEpubDataUrl } from "../infrastructure/chat-parsers/epubInputParser.js";
 import { parseImageDataUrl } from "../infrastructure/chat-parsers/imageParser.js";
 import { inspectDocumentSignature } from "../infrastructure/chat-parsers/documentSignatureParser.js";
+import { parseDocumentDataUrl } from "../infrastructure/chat-parsers/documentInputParser.js";
 
 
 export function createMainAIController({ mainAIService, chatAIUtilityService = null, progressService = null, chatDataService = null, activityService = null, serverStorageRoot = null, providerManager = null } = {}) {
@@ -215,16 +216,13 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
       let totalDocumentBytes = 0, totalExtractedChars = 0;
       for (let index = 0; index < rawDocuments.length; index += 1) {
         const item = rawDocuments[index];
-        const match = typeof item?.dataUrl === "string" ? item.dataUrl.match(/^data:(application\/pdf|application\/vnd\.openxmlformats-officedocument\.wordprocessingml\.document|application\/vnd\.oasis\.opendocument\.text|text\/plain|text\/markdown|text\/x-yaml|text\/yaml|application\/x-yaml|application\/yaml|application\/sql|application\/x-sql|text\/x-sql|text\/x-log|application\/x-tex|text\/x-tex|text\/x-markdown|application\/octet-stream|application\/rtf|text\/rtf);base64,([A-Za-z0-9+/]+={0,2})$/) : null;
-        const fileName = String(item?.fileName || `document-${index + 1}`).replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 120);
-        if (!match) {
+        const parsedDocumentInput = parseDocumentDataUrl(item, index);
+        const { fileName, mimeType, bytes } = parsedDocumentInput;
+        if (!parsedDocumentInput.typeValid) {
           await recordDocumentEvent("ai.chat.document.validation_failed", "FAILURE", { fileName, code: "CHAT_DOCUMENT_TYPE_INVALID" });
           return res.status(400).json({ success: false, code: "CHAT_DOCUMENT_TYPE_INVALID", message: "Upload PDF, DOCX, ODT, TXT, RTF, Markdown, LOG, YAML, SQL or LaTeX documents only." });
         }
-        const mimeType = match[1];
-        const encoded = match[2];
-        const bytes = Buffer.from(encoded, "base64");
-        const isBase64Valid = bytes.length > 0 && bytes.toString("base64") === encoded;
+        const isBase64Valid = parsedDocumentInput.dataValid;
         if (!isBase64Valid) {
           await recordDocumentEvent("ai.chat.document.validation_failed", "FAILURE", { fileName, mimeType, code: "CHAT_DOCUMENT_INVALID" });
           return res.status(400).json({ success: false, code: "CHAT_DOCUMENT_INVALID", message: "Document data is malformed." });
