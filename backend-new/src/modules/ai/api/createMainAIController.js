@@ -19,6 +19,7 @@ import { extractDeveloperSourceFile, normalizeDeveloperRelativePath } from "../i
 import { parseAudioDataUrl } from "../infrastructure/chat-parsers/audioParser.js";
 import { parseVideoDataUrl } from "../infrastructure/chat-parsers/videoParser.js";
 import { parsePublicWebsiteUrl } from "../infrastructure/chat-parsers/websiteParser.js";
+import { parsePresentationDataUrl } from "../infrastructure/chat-parsers/presentationInputParser.js";
 import { parseImageDataUrl } from "../infrastructure/chat-parsers/imageParser.js";
 import { inspectDocumentSignature } from "../infrastructure/chat-parsers/documentSignatureParser.js";
 
@@ -692,9 +693,9 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         catch { /* presentation logs must never interrupt Chat AI */ }
       };
       if (rawPresentation !== undefined && rawPresentation !== null) {
-        const match = typeof rawPresentation?.dataUrl === "string" ? rawPresentation.dataUrl.match(/^data:application\/vnd\.openxmlformats-officedocument\.presentationml\.presentation;base64,([A-Za-z0-9+/]+={0,2})$/) : null;
-        const fileName = String(rawPresentation?.fileName || "presentation.pptx").replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 120), encoded = match?.[1] || "", bytes = encoded ? Buffer.from(encoded, "base64") : Buffer.alloc(0);
-        if (!match || !/\\.pptx$/i.test(fileName) || !bytes.length || bytes.toString("base64") !== encoded || bytes.subarray(0,2).toString("ascii") !== "PK") {
+        const parsedPresentation = parsePresentationDataUrl(rawPresentation);
+        const { fileName, mimeType, bytes } = parsedPresentation;
+        if (!parsedPresentation.valid) {
           await recordPresentationEvent("ai.chat.presentation.validation_failed", "FAILURE", { fileName, code: "CHAT_PRESENTATION_TYPE_INVALID" });
           return res.status(400).json({ success: false, code: "CHAT_PRESENTATION_TYPE_INVALID", message: "Upload a valid PPTX presentation file. Legacy PPT files are not supported yet." });
         }
@@ -702,7 +703,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           await recordPresentationEvent("ai.chat.presentation.validation_failed", "FAILURE", { fileName, sizeBytes: bytes.length, code: "CHAT_PRESENTATION_TOO_LARGE" });
           return res.status(413).json({ success: false, code: "CHAT_PRESENTATION_TOO_LARGE", message: "A presentation must be 15 MB or smaller." });
         }
-        presentation = { fileName, mimeType: "application/vnd.openxmlformats-officedocument.presentationml.presentation", bytes, sizeBytes: bytes.length };
+        presentation = { fileName, mimeType, bytes, sizeBytes: bytes.length };
         await recordPresentationEvent("ai.chat.presentation.received", "SUCCESS", { inputType: "presentation", fileName, sizeBytes: bytes.length, mimeType: presentation.mimeType });
         await recordPresentationEvent("ai.chat.presentation.validated", "SUCCESS", { inputType: "presentation", fileName, sizeBytes: bytes.length });
       }
