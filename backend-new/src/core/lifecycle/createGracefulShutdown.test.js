@@ -57,7 +57,7 @@ test("forces remaining HTTP connections closed after the timeout", async () => {
   const result = await shutdown("SIGINT");
 
   assert.equal(result.timedOut, true);
-  assert.equal(result.failed, false);
+  assert.equal(result.failed, true);
   assert.deepEqual(events, ["server.close", "server.closeAllConnections", "redis.close"]);
   assert.ok(logger.entries.some((entry) => entry.event === "server.shutdown.timeout"));
 });
