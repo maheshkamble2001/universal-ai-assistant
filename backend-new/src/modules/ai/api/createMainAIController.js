@@ -1,4 +1,3 @@
-import { extractPresentationPptx } from "../infrastructure/chat-parsers/presentationParser.js";
 import { AI_UTILITY_SCOPES } from "../../ai-utilities/domain/utilityCatalog.js";
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -19,7 +18,7 @@ import { processChatDeveloperProjects } from "../application/processChatDevelope
 import { persistGeneratedChatFiles } from "../application/persistGeneratedChatFiles.js";
 import { parseAudioInput, parseVideoInput } from "../infrastructure/chat-parsers/mediaInputParser.js";
 import { parsePublicWebsiteUrl } from "../infrastructure/chat-parsers/websiteParser.js";
-import { parsePresentationDataUrl } from "../infrastructure/chat-parsers/presentationInputParser.js";
+import { parseChatPresentation, extractChatPresentation } from "../application/processChatPresentation.js";
 import { parseImageInput } from "../infrastructure/chat-parsers/imageInputParser.js";
 
 
@@ -423,26 +422,22 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           message: error?.message || "Unable to analyze this project ZIP.",
         });
       }
-      const rawPresentation = req.body?.presentation;
       let presentation = null;
       const recordPresentationEvent = async (action, outcome, details = {}) => {
         try { await activityService?.record?.({ actorUserId, actorType: ["ai.chat.presentation.received", "ai.chat.presentation.validated"].includes(action) ? "USER" : "AI", module: "AI", action, entityType: "chat_request", outcome, requestId, details }); }
         catch { /* presentation logs must never interrupt Chat AI */ }
       };
-      if (rawPresentation !== undefined && rawPresentation !== null) {
-        const parsedPresentation = parsePresentationDataUrl(rawPresentation);
-        const { fileName, mimeType, bytes } = parsedPresentation;
-        if (!parsedPresentation.valid) {
-          await recordPresentationEvent("ai.chat.presentation.validation_failed", "FAILURE", { fileName, code: "CHAT_PRESENTATION_TYPE_INVALID" });
-          return res.status(400).json({ success: false, code: "CHAT_PRESENTATION_TYPE_INVALID", message: "Upload a valid PPTX presentation file. Legacy PPT files are not supported yet." });
-        }
-        if (bytes.length > 15 * 1024 * 1024) {
-          await recordPresentationEvent("ai.chat.presentation.validation_failed", "FAILURE", { fileName, sizeBytes: bytes.length, code: "CHAT_PRESENTATION_TOO_LARGE" });
-          return res.status(413).json({ success: false, code: "CHAT_PRESENTATION_TOO_LARGE", message: "A presentation must be 15 MB or smaller." });
-        }
-        presentation = { fileName, mimeType, bytes, sizeBytes: bytes.length };
-        await recordPresentationEvent("ai.chat.presentation.received", "SUCCESS", { inputType: "presentation", fileName, sizeBytes: bytes.length, mimeType: presentation.mimeType });
-        await recordPresentationEvent("ai.chat.presentation.validated", "SUCCESS", { inputType: "presentation", fileName, sizeBytes: bytes.length });
+      try {
+        presentation = await parseChatPresentation({
+          rawPresentation: req.body?.presentation,
+          recordEvent: recordPresentationEvent,
+        });
+      } catch (error) {
+        return res.status(Number(error?.statusCode) === 413 ? 413 : 400).json({
+          success: false,
+          code: error?.code || "CHAT_PRESENTATION_TYPE_INVALID",
+          message: error?.message || "Upload a valid PPTX presentation file. Legacy PPT files are not supported yet.",
+        });
       }
       const rawAudio = req.body?.audio;
       let audio = null;
@@ -617,33 +612,34 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         return res.status(413).json({ success: false, code: "CHAT_ATTACHMENTS_TOTAL_TOO_LARGE", message: "All attached files together must be 40 MB or smaller." });
       }
       if (presentation) {
-        await recordPresentationEvent("ai.chat.presentation.extraction_started", "STARTED", { fileName: presentation.fileName, sizeBytes: presentation.sizeBytes });
         try {
-          const extracted = extractPresentationPptx(presentation.bytes);
-          if (totalExtractedChars + extracted.text.length > MAX_EXTRACTED_CHARS) throw Object.assign(new Error("Combined extracted file text exceeds the 100,000 character limit."), { code: "CHAT_PRESENTATION_TEXT_TOO_LARGE", statusCode: 413 });
-          totalExtractedChars += extracted.text.length; presentation.text = extracted.text; presentation.metrics = extracted;
-          const availableImageSlots = Math.max(0, MAX_IMAGES - images.length);
-          const acceptedPresentationImages = extracted.images.slice(0, availableImageSlots);
-          const omittedPresentationImages = extracted.images.length - acceptedPresentationImages.length;
-          for (const [imageIndex, embeddedImage] of acceptedPresentationImages.entries()) {
-            if (embeddedImage.sizeBytes > MAX_IMAGE_BYTES || totalImageBytes + embeddedImage.sizeBytes > MAX_TOTAL_IMAGE_BYTES) { extracted.skippedImageCount += 1; continue; }
-            totalImageBytes += embeddedImage.sizeBytes;
-            images.push({ ...embeddedImage, source: "presentation", slideImageIndex: imageIndex + 1 });
-            await recordPresentationEvent("ai.chat.presentation.image_extracted", "SUCCESS", { fileName: presentation.fileName, imageIndex: imageIndex + 1, slideNumber: embeddedImage.slideNumber, altText: embeddedImage.altText || null, imageFileName: embeddedImage.fileName, mimeType: embeddedImage.mimeType, sizeBytes: embeddedImage.sizeBytes });
-          }
-          extracted.skippedImageCount += omittedPresentationImages;
-          const presentationImageManifest = images.filter((item) => item.source === "presentation").map((item, index) => `Slide ${item.slideNumber}: embedded image ${index + 1}${item.altText ? ` (description: ${item.altText})` : ""}.`).join("\n");
-          if (presentationImageManifest) {
-            const manifestSection = `\n\n===== SLIDE IMAGE REFERENCES =====\n${presentationImageManifest}`;
-            if (presentation.text.length + manifestSection.length > 100_000) throw Object.assign(new Error("Presentation text and image references exceed the 100,000 character limit."), { code: "CHAT_PRESENTATION_TEXT_TOO_LARGE", statusCode: 413 });
-            presentation.text += manifestSection;
-          }
-          if (totalImageBytes + totalDocumentBytes + totalHtmlDocumentBytes + (ebook?.sizeBytes || 0) + (mhtml?.sizeBytes || 0) + (email?.sizeBytes || 0) + (outlookMsg?.sizeBytes || 0) + (pst?.sizeBytes || 0) + (mbox?.sizeBytes || 0) + totalSpreadsheetBytes + totalStructuredDataBytes + presentation.sizeBytes + totalDeveloperProjectBytes + totalDeveloperFileBytes + (audio?.sizeBytes || 0) + (video?.sizeBytes || 0) > 40 * 1024 * 1024) throw Object.assign(new Error("PPTX images and all other attachments together exceed the 40 MB limit."), { code: "CHAT_ATTACHMENTS_TOTAL_TOO_LARGE", statusCode: 413 });
-          presentation.metrics = { ...extracted, extractedImageCount: images.filter((item) => item.source === "presentation").length };
-          await recordPresentationEvent("ai.chat.presentation.extracted", "SUCCESS", { fileName: presentation.fileName, slideCount: extracted.slideCount, notesCount: extracted.notesCount, mediaCount: extracted.mediaCount, extractedImageCount: images.filter((item) => item.source === "presentation").length, skippedImageCount: extracted.skippedImageCount, extractedImageBytes: extracted.extractedImageBytes, expandedBytes: extracted.expandedBytes, extractedCharacters: extracted.extractedCharacters });
+          const processedPresentation = await extractChatPresentation({
+            presentation,
+            images,
+            totalImageBytes,
+            totalExtractedChars,
+            totalOtherAttachmentBytes:
+              totalDocumentBytes + totalHtmlDocumentBytes + (ebook?.sizeBytes || 0) +
+              (mhtml?.sizeBytes || 0) + (email?.sizeBytes || 0) + (outlookMsg?.sizeBytes || 0) +
+              (pst?.sizeBytes || 0) + (mbox?.sizeBytes || 0) + totalSpreadsheetBytes +
+              totalStructuredDataBytes + totalDeveloperProjectBytes + totalDeveloperFileBytes +
+              (audio?.sizeBytes || 0) + (video?.sizeBytes || 0),
+            maxImages: MAX_IMAGES,
+            maxImageBytes: MAX_IMAGE_BYTES,
+            maxTotalImageBytes: MAX_TOTAL_IMAGE_BYTES,
+            maxTotalAttachmentBytes: 40 * 1024 * 1024,
+            recordEvent: recordPresentationEvent,
+          });
+          presentation = processedPresentation.presentation;
+          images.splice(0, images.length, ...processedPresentation.images);
+          totalImageBytes = processedPresentation.totalImageBytes;
+          totalExtractedChars = processedPresentation.totalExtractedChars;
         } catch (error) {
-          await recordPresentationEvent("ai.chat.presentation.extraction_failed", "FAILURE", { fileName: presentation.fileName, code: error?.code || "CHAT_PRESENTATION_EXTRACTION_FAILED" });
-          return res.status(Number(error?.statusCode) === 413 ? 413 : 400).json({ success: false, code: error?.code || "CHAT_PRESENTATION_EXTRACTION_FAILED", message: error?.message || "Unable to read this presentation." });
+          return res.status(Number(error?.statusCode) === 413 ? 413 : 400).json({
+            success: false,
+            code: error?.code || "CHAT_PRESENTATION_EXTRACTION_FAILED",
+            message: error?.message || "Unable to read this presentation.",
+          });
         }
       }
       let aiResponseGenerated = false;
