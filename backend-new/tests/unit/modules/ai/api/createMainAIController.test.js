@@ -74,7 +74,7 @@ test("returns Main AI status without secret fields", async () => {
   const controller = createMainAIController({ mainAIService: { getStatus: () => ({ provider: "Anthropic Claude", model: "claude-haiku-5-5", configured: true }), generate: async () => ({}) } });
   const res = responseRecorder();
   await controller.status({}, res);
-  assert.equal(res.statusCode, 200);
+  assert.equal(res.statusCode, 200, JSON.stringify(res.body));
   assert.equal(res.body.data.configured, true);
 });
 
@@ -82,7 +82,7 @@ test("returns generated chat response", async () => {
   const controller = createMainAIController({ mainAIService: { getStatus: () => ({}), generate: async (input) => ({ provider: "Anthropic Claude", reply: `Echo: ${input.message}` }) } });
   const res = responseRecorder();
   await controller.chat({ body: { message: "Hello", responseLanguage: "en" }, requestId: "req-1" }, res);
-  assert.equal(res.statusCode, 200);
+  assert.equal(res.statusCode, 200, JSON.stringify(res.body));
   assert.equal(res.body.data.reply, "Echo: Hello");
 });
 
@@ -111,7 +111,7 @@ test("resolves provider-backed Chat attachment references before AI processing",
       storageAttachments: [{ id: fileId, fileName: "pixel.png", inputField: "images", inputIndex: 0 }],
     },
   }, res);
-  assert.equal(res.statusCode, 200);
+  assert.equal(res.statusCode, 200, JSON.stringify(res.body));
   assert.equal(res.body.data.reply, "Image received");
   assert.equal(generatedInput.images.length, 1);
   assert.equal(generatedInput.images[0].mimeType, "image/png");
@@ -144,7 +144,7 @@ test("forwards Main AI routing mode, output token budget, and thinking level", a
     maxOutputTokens: 900,
     thinkingLevel: "high",
   } }, res);
-  assert.equal(res.statusCode, 200);
+  assert.equal(res.statusCode, 200, JSON.stringify(res.body));
   assert.equal(received.mode, "auto");
   assert.equal(received.maxOutputTokens, 900);
   assert.equal(received.thinkingLevel, "high");
@@ -178,7 +178,7 @@ test("routes authenticated chat requests through Chat AI utility service when co
     },
   }, res);
 
-  assert.equal(res.statusCode, 200);
+  assert.equal(res.statusCode, 200, JSON.stringify(res.body));
   assert.equal(res.body.data.reply, "Dynamic Chat AI response");
   assert.equal(received.utilityKey, "intent-understanding");
   assert.equal(received.actor.userId, 42);
@@ -214,7 +214,7 @@ test("applies the authenticated AI Profile and persists the completed chat turn"
     auth: { userId: 7, roleId: 2 },
     body: { message: "Hello", profileId: 4, conversationId: 9, conversationMessages: [] },
   }, res);
-  assert.equal(res.statusCode, 200);
+  assert.equal(res.statusCode, 200, JSON.stringify(res.body));
   assert.equal(utilityInput.profileInstructions, "Be concise.");
   assert.equal(utilityInput.preferredProviderId, "anthropic");
   assert.equal(utilityInput.preferredModelKey, "claude-haiku");
@@ -308,7 +308,7 @@ test("extracts OpenDocument text and spreadsheet content", async () => {
     requestId: "req-opendocument",
   }, res);
 
-  assert.equal(res.statusCode, 200);
+  assert.equal(res.statusCode, 200, JSON.stringify(res.body));
   assert.match(received.documents.find((item) => item.fileName === "notes.odt").text, /Document heading/);
   assert.match(received.documents.find((item) => item.fileName === "people.ods").text, /Mahesh\s+Developer/);
 });
@@ -333,7 +333,7 @@ test("preserves relative paths for source files uploaded from a project folder",
     },
     requestId: "req-developer-folder",
   }, res);
-  assert.equal(res.statusCode, 200);
+  assert.equal(res.statusCode, 200, JSON.stringify(res.body));
   const file = received.documents.find((item) => item.inputType === "developer_file");
   assert.equal(file.fileName, "src/utils/math.js");
   assert.match(file.text, /total = \(a, b\)/);
@@ -360,7 +360,7 @@ test("extracts safe ZIP developer project archives and excludes secrets", async 
     },
     requestId: "req-project-zip",
   }, res);
-  assert.equal(res.statusCode, 200);
+  assert.equal(res.statusCode, 200, JSON.stringify(res.body));
   const archive = received.documents.find((item) => item.fileName === "project.zip");
   assert.match(archive.text, /project\/src\/index\.js/);
   assert.match(archive.text, /export const answer = 42/);
@@ -453,7 +453,7 @@ test("excludes TAR symbolic links from extracted developer project files", async
     },
     requestId: "req-project-tar-symlink",
   }, res);
-  assert.equal(res.statusCode, 200);
+  assert.equal(res.statusCode, 200, JSON.stringify(res.body));
   assert.match(JSON.stringify(generatedInput), /export const safe = true/);
   assert.doesNotMatch(JSON.stringify(generatedInput), /secret-(?:link|hardlink)\.js|\.env/);
 });
@@ -521,7 +521,7 @@ test("extracts safe TAR and TAR.GZ developer project archives", async () => {
     requestId: "req-project-tar",
   }, res);
 
-  assert.equal(res.statusCode, 200);
+  assert.equal(res.statusCode, 200, JSON.stringify(res.body));
   const archive = received.documents.find((item) => item.fileName === "project.tar.gz");
   assert.match(archive.text, /project\/src\/index\.js/);
   assert.match(archive.text, /export const answer = 42/);
@@ -552,7 +552,7 @@ test("extracts HTML documents and records parser-provided title metadata", async
     requestId: "req-html-parser-metadata",
   }, res);
 
-  assert.equal(res.statusCode, 200);
+  assert.equal(res.statusCode, 200, JSON.stringify(res.body));
   assert.equal(res.body.data.reply, "HTML analyzed");
   const document = generatedInput.documents.find((item) => item.fileName === "project-overview.html");
   assert.match(document.text, /Title: Project Overview/);
