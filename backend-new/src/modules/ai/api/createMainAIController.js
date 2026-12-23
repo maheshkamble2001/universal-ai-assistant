@@ -558,8 +558,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           await recordStructuredDataEvent("ai.chat.structured_data.validation_failed", "FAILURE", { fileName, code: "CHAT_STRUCTURED_DATA_TYPE_INVALID" });
           return res.status(400).json({ success: false, code: "CHAT_STRUCTURED_DATA_TYPE_INVALID", message: "Upload JSON or XML files only." });
         }
-        const mimeType = match[1], encoded = match[2], bytes = Buffer.from(encoded, "base64");
-        if (!bytes.length || bytes.toString("base64") !== encoded) {
+        if (!isBase64Valid) {
           await recordStructuredDataEvent("ai.chat.structured_data.validation_failed", "FAILURE", { fileName, mimeType, code: "CHAT_STRUCTURED_DATA_INVALID" });
           return res.status(400).json({ success: false, code: "CHAT_STRUCTURED_DATA_INVALID", message: "Structured data file is malformed." });
         }
