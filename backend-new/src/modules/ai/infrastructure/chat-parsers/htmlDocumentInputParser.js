@@ -4,7 +4,7 @@ export function parseHtmlDocumentDataUrl(input, index = 0) {
   const match = typeof input?.dataUrl === "string"
     ? input.dataUrl.match(HTML_DOCUMENT_DATA_URL_PATTERN)
     : null;
-  const fileName = String(input?.fileName || \`web-document-\${index + 1}.html\`)
+  const fileName = String(input?.fileName || `web-document-${index + 1}.html`)
     .replace(/[^a-zA-Z0-9._-]/g, "_")
     .slice(0, 120);
   const mimeType = match?.[1] || "";
