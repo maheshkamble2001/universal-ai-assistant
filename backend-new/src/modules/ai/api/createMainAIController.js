@@ -2,8 +2,6 @@ import { parseStructuredDataContent } from "../infrastructure/chat-parsers/struc
 import { parseStructuredDataInput } from "../infrastructure/chat-parsers/structuredDataInputParser.js";
 import { extractEmailAttachmentContent } from "../infrastructure/chat-parsers/emailAttachmentParser.js";
 import { extractSpreadsheetContent, inspectSpreadsheetSignature } from "../infrastructure/chat-parsers/spreadsheetParser.js";
-import { extractHtmlDocument } from "../infrastructure/chat-parsers/htmlDocumentParser.js";
-import { parseHtmlDocumentDataUrl } from "../infrastructure/chat-parsers/htmlDocumentInputParser.js";
 import { extractPresentationPptx } from "../infrastructure/chat-parsers/presentationParser.js";
 import { AI_UTILITY_SCOPES } from "../../ai-utilities/domain/utilityCatalog.js";
 import { extractEpubArchive } from "../infrastructure/chat-parsers/epubParser.js";
@@ -13,6 +11,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { resolveChatStorageAttachments } from "../application/resolveChatStorageAttachments.js";
 import { processChatDocuments } from "../application/processChatDocuments.js";
+import { processChatHtmlDocuments } from "../application/processChatHtmlDocuments.js";
 import { persistGeneratedChatFiles } from "../application/persistGeneratedChatFiles.js";
 import { DEVELOPER_TEXT_EXTENSIONS, extractDeveloperProjectTar, extractDeveloperProjectZip } from "../infrastructure/chat-parsers/developerArchiveParser.js";
 import { extractDeveloperSourceFile, normalizeDeveloperRelativePath } from "../infrastructure/chat-parsers/developerFileParser.js";
@@ -189,43 +188,22 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         try { await activityService?.record?.({ actorUserId, actorType: ["ai.chat.html_document.received", "ai.chat.html_document.validated"].includes(action) ? "USER" : "AI", module: "AI", action, entityType: "chat_request", outcome, requestId, details }); }
         catch { /* HTML document audit must never interrupt Chat AI */ }
       };
-      const rawHtmlDocuments = Array.isArray(req.body?.htmlDocuments) ? req.body.htmlDocuments : [];
-      const htmlDocuments = [];
-      const MAX_HTML_DOCUMENTS = 5, MAX_HTML_DOCUMENT_BYTES = 5 * 1024 * 1024, MAX_TOTAL_HTML_DOCUMENT_BYTES = 15 * 1024 * 1024;
-      if (req.body?.htmlDocuments !== undefined && (!Array.isArray(rawHtmlDocuments) || rawHtmlDocuments.length < 1 || rawHtmlDocuments.length > MAX_HTML_DOCUMENTS)) {
-        await recordHtmlDocumentEvent("ai.chat.html_document.validation_failed", "FAILURE", { code: "CHAT_HTML_DOCUMENT_COUNT_INVALID" });
-        return res.status(400).json({ success: false, code: "CHAT_HTML_DOCUMENT_COUNT_INVALID", message: "Attach between 1 and 5 HTML documents." });
-      }
-      let totalHtmlDocumentBytes = 0, totalHtmlExtractedCharacters = 0;
-      for (let index = 0; index < rawHtmlDocuments.length; index += 1) {
-        const item = rawHtmlDocuments[index];
-        const parsedHtmlInput = parseHtmlDocumentDataUrl(item, index);
-        const { fileName, mimeType, bytes } = parsedHtmlInput;
-        if (!parsedHtmlInput.typeValid) {
-          await recordHtmlDocumentEvent("ai.chat.html_document.validation_failed", "FAILURE", { fileName, code: "CHAT_HTML_DOCUMENT_TYPE_INVALID" });
-          return res.status(400).json({ success: false, code: "CHAT_HTML_DOCUMENT_TYPE_INVALID", message: "Upload HTML, HTM or XHTML documents only." });
-        }
-        if (!parsedHtmlInput.dataValid) {
-          await recordHtmlDocumentEvent("ai.chat.html_document.validation_failed", "FAILURE", { fileName, mimeType, code: "CHAT_HTML_DOCUMENT_INVALID" });
-          return res.status(400).json({ success: false, code: "CHAT_HTML_DOCUMENT_INVALID", message: "HTML document data is malformed." });
-        }
-        if (bytes.length > MAX_HTML_DOCUMENT_BYTES || (totalHtmlDocumentBytes += bytes.length) > MAX_TOTAL_HTML_DOCUMENT_BYTES) {
-          await recordHtmlDocumentEvent("ai.chat.html_document.validation_failed", "FAILURE", { fileName, mimeType, sizeBytes: bytes.length, code: "CHAT_HTML_DOCUMENT_TOO_LARGE" });
-          return res.status(413).json({ success: false, code: "CHAT_HTML_DOCUMENT_TOO_LARGE", message: "Each HTML document must be 5 MB or smaller and all HTML documents together must be 15 MB or smaller." });
-        }
-        await recordHtmlDocumentEvent("ai.chat.html_document.received", "SUCCESS", { fileName, mimeType, sizeBytes: bytes.length });
-        await recordHtmlDocumentEvent("ai.chat.html_document.validated", "SUCCESS", { fileName, mimeType, sizeBytes: bytes.length });
-        await recordHtmlDocumentEvent("ai.chat.html_document.extraction_started", "STARTED", { fileName, mimeType });
-        try {
-          const parsedHtml = extractHtmlDocument(bytes, 100_000 - totalHtmlExtractedCharacters);
-          const extractedText = parsedHtml.text;
-          totalHtmlExtractedCharacters += extractedText.length;
-          htmlDocuments.push({ fileName, mimeType, text: extractedText, sizeBytes: bytes.length, inputType: "html_document" });
-          await recordHtmlDocumentEvent("ai.chat.html_document.extracted", "SUCCESS", { fileName, mimeType, extractedCharacters: extractedText.length, titlePresent: Boolean(parsedHtml.title), descriptionPresent: Boolean(parsedHtml.description) });
-        } catch (error) {
-          await recordHtmlDocumentEvent("ai.chat.html_document.extraction_failed", "FAILURE", { fileName, mimeType, code: error?.code || "CHAT_HTML_DOCUMENT_EXTRACTION_FAILED" });
-          return res.status(Number(error?.statusCode) === 413 ? 413 : 400).json({ success: false, code: error?.code || "CHAT_HTML_DOCUMENT_EXTRACTION_FAILED", message: error?.message || "Unable to extract text from this HTML document." });
-        }
+      let htmlDocuments = [];
+      let totalHtmlDocumentBytes = 0;
+      try {
+        const processedHtml = await processChatHtmlDocuments({
+          rawHtmlDocuments: req.body?.htmlDocuments,
+          documentsProvided: req.body?.htmlDocuments !== undefined,
+          recordEvent: recordHtmlDocumentEvent,
+        });
+        htmlDocuments = processedHtml.htmlDocuments;
+        totalHtmlDocumentBytes = processedHtml.totalHtmlDocumentBytes;
+      } catch (error) {
+        return res.status(Number(error?.statusCode) === 413 ? 413 : 400).json({
+          success: false,
+          code: error?.code || "CHAT_HTML_DOCUMENT_EXTRACTION_FAILED",
+          message: error?.message || "Unable to extract text from this HTML document.",
+        });
       }
       const recordEbookEvent = async (action, outcome, details = {}) => {
         try { await activityService?.record?.({ actorUserId, actorType: ["ai.chat.ebook.received", "ai.chat.ebook.validated"].includes(action) ? "USER" : "AI", module: "AI", action, entityType: "chat_request", outcome, requestId, details }); }
