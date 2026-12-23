@@ -1,4 +1,5 @@
 import { parseStructuredDataContent } from "../infrastructure/chat-parsers/structuredDataParser.js";
+import { parseStructuredDataInput } from "../infrastructure/chat-parsers/structuredDataInputParser.js";
 import { extractEmailAttachmentContent } from "../infrastructure/chat-parsers/emailAttachmentParser.js";
 import { extractSpreadsheetContent, inspectSpreadsheetSignature } from "../infrastructure/chat-parsers/spreadsheetParser.js";
 import { extractHtmlDocument } from "../infrastructure/chat-parsers/htmlDocumentParser.js";
@@ -215,8 +216,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           await recordDocumentEvent("ai.chat.document.validation_failed", "FAILURE", { fileName, code: "CHAT_DOCUMENT_TYPE_INVALID" });
           return res.status(400).json({ success: false, code: "CHAT_DOCUMENT_TYPE_INVALID", message: "Upload PDF, DOCX, ODT, TXT, RTF, Markdown, LOG, YAML, SQL or LaTeX documents only." });
         }
-        const mimeType = match[1], encoded = match[2], bytes = Buffer.from(encoded, "base64");
-        if (!bytes.length || bytes.toString("base64") !== encoded) {
+        if (!isBase64Valid) {
           await recordDocumentEvent("ai.chat.document.validation_failed", "FAILURE", { fileName, mimeType, code: "CHAT_DOCUMENT_INVALID" });
           return res.status(400).json({ success: false, code: "CHAT_DOCUMENT_INVALID", message: "Document data is malformed." });
         }
@@ -553,10 +553,9 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
       }
       let totalStructuredDataBytes = 0;
       for (const [index, item] of rawStructuredData.entries()) {
-        const match = typeof item?.dataUrl === "string" ? item.dataUrl.match(/^data:(application\/json|text\/xml|application\/xml);base64,([A-Za-z0-9+/]+={0,2})$/) : null;
-        const fileName = String(item?.fileName || `structured-data-${index + 1}`).replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 120);
-        const extension = fileName.toLowerCase().slice(fileName.lastIndexOf("."));
-        if (!match || ![".json", ".xml"].includes(extension)) {
+        const parsedInput = parseStructuredDataInput(item, index);
+        const { fileName, extension, mimeType, bytes, hasSupportedDataUrl, isBase64Valid, isJson, isXml } = parsedInput;
+        if (!hasSupportedDataUrl || ![".json", ".xml"].includes(extension)) {
           await recordStructuredDataEvent("ai.chat.structured_data.validation_failed", "FAILURE", { fileName, code: "CHAT_STRUCTURED_DATA_TYPE_INVALID" });
           return res.status(400).json({ success: false, code: "CHAT_STRUCTURED_DATA_TYPE_INVALID", message: "Upload JSON or XML files only." });
         }
@@ -570,8 +569,6 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           await recordStructuredDataEvent("ai.chat.structured_data.validation_failed", "FAILURE", { fileName, mimeType, sizeBytes: bytes.length, code: "CHAT_STRUCTURED_DATA_TOO_LARGE" });
           return res.status(413).json({ success: false, code: "CHAT_STRUCTURED_DATA_TOO_LARGE", message: "Each JSON/XML file must be 5 MB or smaller and all structured data files together must be 10 MB or smaller." });
         }
-        const isJson = extension === ".json" && mimeType === "application/json";
-        const isXml = extension === ".xml" && ["text/xml", "application/xml"].includes(mimeType);
         if (!isJson && !isXml) {
           await recordStructuredDataEvent("ai.chat.structured_data.validation_failed", "FAILURE", { fileName, mimeType, code: "CHAT_STRUCTURED_DATA_MIME_MISMATCH" });
           return res.status(400).json({ success: false, code: "CHAT_STRUCTURED_DATA_MIME_MISMATCH", message: "The file extension and content type do not match." });
