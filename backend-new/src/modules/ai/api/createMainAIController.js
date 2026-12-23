@@ -4,7 +4,6 @@ import { extractEmailAttachmentContent } from "../infrastructure/chat-parsers/em
 import { extractSpreadsheetContent, inspectSpreadsheetSignature } from "../infrastructure/chat-parsers/spreadsheetParser.js";
 import { extractPresentationPptx } from "../infrastructure/chat-parsers/presentationParser.js";
 import { AI_UTILITY_SCOPES } from "../../ai-utilities/domain/utilityCatalog.js";
-import { extractEpubArchive } from "../infrastructure/chat-parsers/epubParser.js";
 import { extractMhtmlArchive } from "../infrastructure/chat-parsers/mhtmlParser.js";
 import { extractEmlMessage, extractMboxArchive, extractOutlookMsg, extractOutlookPst } from "../infrastructure/chat-parsers/emailParser.js";
 import fs from "node:fs/promises";
@@ -12,6 +11,7 @@ import path from "node:path";
 import { resolveChatStorageAttachments } from "../application/resolveChatStorageAttachments.js";
 import { processChatDocuments } from "../application/processChatDocuments.js";
 import { processChatHtmlDocuments } from "../application/processChatHtmlDocuments.js";
+import { processChatEbook } from "../application/processChatEbook.js";
 import { persistGeneratedChatFiles } from "../application/persistGeneratedChatFiles.js";
 import { DEVELOPER_TEXT_EXTENSIONS, extractDeveloperProjectTar, extractDeveloperProjectZip } from "../infrastructure/chat-parsers/developerArchiveParser.js";
 import { extractDeveloperSourceFile, normalizeDeveloperRelativePath } from "../infrastructure/chat-parsers/developerFileParser.js";
@@ -19,7 +19,6 @@ import { parseAudioInput, parseVideoInput } from "../infrastructure/chat-parsers
 import { parsePublicWebsiteUrl } from "../infrastructure/chat-parsers/websiteParser.js";
 import { parsePresentationDataUrl } from "../infrastructure/chat-parsers/presentationInputParser.js";
 import { parseDeveloperProjectDataUrl } from "../infrastructure/chat-parsers/developerProjectInputParser.js";
-import { parseEpubDataUrl } from "../infrastructure/chat-parsers/epubInputParser.js";
 import { parseImageInput } from "../infrastructure/chat-parsers/imageInputParser.js";
 import { parseDeveloperFileDataUrl } from "../infrastructure/chat-parsers/developerFileInputParser.js";
 import { parseSpreadsheetDataUrl } from "../infrastructure/chat-parsers/spreadsheetInputParser.js";
