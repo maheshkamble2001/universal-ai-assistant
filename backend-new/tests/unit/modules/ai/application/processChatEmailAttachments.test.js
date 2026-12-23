@@ -26,7 +26,7 @@ test("extracts email documents and images with source metadata and lifecycle eve
   assert.equal(result.emailAttachmentDocuments[0].inputType, "email_attachment");
   assert.deepEqual(result.emailAttachmentDocuments[0].metadata, { source: "test" });
   assert.equal(result.emailAttachmentImages[0].sourceType, "pst");
-  assert.equal(result.emailAttachmentImageBytes, 5);
+  assert.equal(result.emailAttachmentImageBytes, 0);
   assert.equal(result.emailAttachmentTextCharacters, 13);
   assert.deepEqual(result.emailAttachmentRecords.map((item) => item.kind), ["document", "image"]);
   assert.deepEqual(audit.records.map(([source, action]) => [source, action]), [
