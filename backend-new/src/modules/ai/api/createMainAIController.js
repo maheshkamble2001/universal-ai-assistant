@@ -13,7 +13,7 @@ import path from "node:path";
 import { mimeFor } from "../../storage/infrastructure/createServerStorageService.js";
 import { parseStorageFileReference } from "../../storage/application/storageFileReference.js";
 import { persistGeneratedChatFiles } from "../application/persistGeneratedChatFiles.js";
-import { extractDeveloperProjectTar, extractDeveloperProjectZip } from "../infrastructure/chat-parsers/developerArchiveParser.js";
+import { DEVELOPER_TEXT_EXTENSIONS, extractDeveloperProjectTar, extractDeveloperProjectZip } from "../infrastructure/chat-parsers/developerArchiveParser.js";
 
 function extractOpenDocumentArchive(zipBuffer, expectedMimeType, format) {
   const maxEntries = 500, maxEntryBytes = 10 * 1024 * 1024, maxExpandedBytes = 30 * 1024 * 1024;
