@@ -54,9 +54,24 @@ export function createGracefulShutdown({
         }, safeTimeoutMs);
 
         try {
-          server.close((error) => finish({ error: error || null, timedOut: false }));
+          if (server.listening === false) {
+            finish({ error: null, timedOut: false, alreadyClosed: true });
+            return;
+          }
+
+          server.close((error) => {
+            if (error?.code === "ERR_SERVER_NOT_RUNNING") {
+              finish({ error: null, timedOut: false, alreadyClosed: true });
+              return;
+            }
+            finish({ error: error || null, timedOut: false });
+          });
           server.closeIdleConnections?.();
         } catch (error) {
+          if (error?.code === "ERR_SERVER_NOT_RUNNING") {
+            finish({ error: null, timedOut: false, alreadyClosed: true });
+            return;
+          }
           finish({ error, timedOut: false });
         }
       });
@@ -64,7 +79,9 @@ export function createGracefulShutdown({
       if (serverCloseResult.error) {
         log(logger, "error", "server.shutdown.failed", { message: serverCloseResult.error.message });
       } else if (!timedOut) {
-        log(logger, "info", "server.shutdown.http_server_closed", { signal });
+        log(logger, "info", serverCloseResult.alreadyClosed
+          ? "server.shutdown.http_server_already_closed"
+          : "server.shutdown.http_server_closed", { signal });
       }
 
       const outcomes = await Promise.allSettled(resources.map(async (resource) => {
