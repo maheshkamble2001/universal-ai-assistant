@@ -15,6 +15,7 @@ import { parseStorageFileReference } from "../../storage/application/storageFile
 import { persistGeneratedChatFiles } from "../application/persistGeneratedChatFiles.js";
 import { DEVELOPER_TEXT_EXTENSIONS, extractDeveloperProjectTar, extractDeveloperProjectZip } from "../infrastructure/chat-parsers/developerArchiveParser.js";
 import { extractDeveloperSourceFile, normalizeDeveloperRelativePath } from "../infrastructure/chat-parsers/developerFileParser.js";
+import { hasValidAudioSignature, hasValidVideoSignature } from "../infrastructure/chat-parsers/mediaSignatureParser.js";
 
 
 export function createMainAIController({ mainAIService, chatAIUtilityService = null, progressService = null, chatDataService = null, activityService = null, serverStorageRoot = null, providerManager = null } = {}) {
@@ -723,13 +724,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           return res.status(400).json({ success: false, code: "CHAT_AUDIO_TYPE_INVALID", message: "Upload a supported audio file: WEBM, MP4, MP3, WAV, OGG, AAC or FLAC." });
         }
         const mimeType = match[1], encoded = match[2], bytes = Buffer.from(encoded, "base64");
-        const validSignature = mimeType === "audio/webm" ? bytes.subarray(0, 4).equals(Buffer.from([0x1a, 0x45, 0xdf, 0xa3]))
-          : mimeType === "audio/mp4" ? bytes.subarray(4, 8).toString("ascii") === "ftyp"
-          : mimeType === "audio/wav" ? bytes.subarray(0, 4).toString("ascii") === "RIFF" && bytes.subarray(8, 12).toString("ascii") === "WAVE"
-          : mimeType === "audio/ogg" ? bytes.subarray(0, 4).toString("ascii") === "OggS"
-          : mimeType === "audio/flac" ? bytes.subarray(0, 4).toString("ascii") === "fLaC"
-          : mimeType === "audio/mpeg" ? bytes.subarray(0, 3).toString("ascii") === "ID3" || (bytes[0] === 0xff && (bytes[1] & 0xe0) === 0xe0)
-          : mimeType === "audio/aac" ? bytes[0] === 0xff && (bytes[1] & 0xf6) === 0xf0 : false;
+        const validSignature = hasValidAudioSignature(mimeType, bytes);
         if (!bytes.length || bytes.toString("base64") !== encoded || !validSignature) {
           await recordAudioEvent("ai.chat.audio.validation_failed", "FAILURE", { fileName, mimeType, sizeBytes: bytes.length, code: "CHAT_AUDIO_SIGNATURE_INVALID" });
           return res.status(400).json({ success: false, code: "CHAT_AUDIO_SIGNATURE_INVALID", message: "The audio file is invalid or its file content does not match its format." });
@@ -777,19 +772,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           return res.status(400).json({ success: false, code: "CHAT_VIDEO_TYPE_INVALID", message: "Upload a supported MP4, WEBM, MOV, AVI or MKV video." });
         }
         const mimeType = match[1], encoded = match[2], bytes = Buffer.from(encoded, "base64");
-        const signature = (() => {
-          if (mimeType === "video/mp4" || mimeType === "video/quicktime") {
-            return bytes.subarray(4, 8).toString("ascii") === "ftyp";
-          }
-          if (mimeType === "video/webm" || mimeType === "video/x-matroska") {
-            return bytes.subarray(0, 4).equals(Buffer.from([0x1a, 0x45, 0xdf, 0xa3]));
-          }
-          if (mimeType === "video/x-msvideo") {
-            return bytes.subarray(0, 4).toString("ascii") === "RIFF"
-              && bytes.subarray(8, 12).toString("ascii") === "AVI ";
-          }
-          return false;
-        })();
+        const signature = hasValidVideoSignature(mimeType, bytes);
         if (!bytes.length || bytes.toString("base64") !== encoded || !signature) {
           await recordVideoEvent("ai.chat.video.validation_failed", "FAILURE", { fileName, mimeType, sizeBytes: bytes.length, code: "CHAT_VIDEO_SIGNATURE_INVALID" });
           return res.status(400).json({ success: false, code: "CHAT_VIDEO_SIGNATURE_INVALID", message: "Video content does not match its declared file type." });
