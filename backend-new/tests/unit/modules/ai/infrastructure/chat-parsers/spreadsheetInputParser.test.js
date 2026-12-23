@@ -39,7 +39,7 @@ test("rejects empty and non-canonical Base64 payloads", () => {
   assert.equal(empty.isBase64Valid, false);
 
   const invalid = parseSpreadsheetDataUrl({ fileName: "bad.csv", dataUrl: "data:text/csv;base64,QQ" });
-  assert.equal(invalid.typeValid, false);
+  assert.equal(invalid.typeValid, true);
   assert.equal(invalid.isBase64Valid, false);
 });
 
