@@ -2,7 +2,7 @@ const DATA_URL_PATTERN = /^data:(application\/zip|application\/x-tar|application
 
 export function parseDeveloperProjectDataUrl(input, index = 0) {
   const match = typeof input?.dataUrl === "string" ? input.dataUrl.match(DATA_URL_PATTERN) : null;
-  const fileName = String(input?.fileName || \`developer-project-\${index + 1}.zip\`)
+  const fileName = String(input?.fileName || `developer-project-${index + 1}.zip`)
     .replace(/[^a-zA-Z0-9._-]/g, "_")
     .slice(0, 120);
   const lowerName = fileName.toLowerCase();
