@@ -509,8 +509,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           await recordSpreadsheetEvent("ai.chat.spreadsheet.validation_failed", "FAILURE", { fileName, code: "CHAT_SPREADSHEET_TYPE_INVALID" });
           return res.status(400).json({ success: false, code: "CHAT_SPREADSHEET_TYPE_INVALID", message: "Upload CSV or XLSX spreadsheets only." });
         }
-        const mimeType = match[1], encoded = match[2], bytes = Buffer.from(encoded, "base64");
-        if (!bytes.length || bytes.toString("base64") !== encoded) {
+        if (!isBase64Valid) {
           await recordSpreadsheetEvent("ai.chat.spreadsheet.validation_failed", "FAILURE", { fileName, mimeType, code: "CHAT_SPREADSHEET_INVALID" });
           return res.status(400).json({ success: false, code: "CHAT_SPREADSHEET_INVALID", message: "Spreadsheet data is malformed." });
         }
