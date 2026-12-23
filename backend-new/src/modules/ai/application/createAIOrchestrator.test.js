@@ -108,3 +108,24 @@ test("all providers are rejected when health checks mark every candidate unhealt
   );
   assert.equal(calls.length, 0);
 });
+
+
+test("all mode never allocates more output tokens than an individual model supports", async () => {
+  const { registry, calls } = createRegistry();
+  const originalListModels = registry.listModels;
+  registry.listModels = () => originalListModels().map((model) => ({
+    ...model,
+    maxOutputTokens: model.providerId === "anthropic" ? 128 : model.providerId === "groq" ? 64 : 256,
+  }));
+  const orchestrator = createAIOrchestrator({ registry });
+
+  const result = await orchestrator.execute({ mode: "all", messages, maxOutputTokens: 800 });
+
+  const providerBudgets = result.routing.providerBudgets;
+  assert.deepEqual(providerBudgets.map((item) => item.maxOutputTokens), [128, 224, 64]);
+  assert.equal(result.routing.synthesisOutputTokenBudget, 128);
+  assert.ok(result.routing.allocatedOutputTokens <= 800);
+  assert.ok(calls.every((item) => item.maxOutputTokens <= (
+    item.providerId === "anthropic" ? 128 : item.providerId === "groq" ? 64 : 256
+  )));
+});
