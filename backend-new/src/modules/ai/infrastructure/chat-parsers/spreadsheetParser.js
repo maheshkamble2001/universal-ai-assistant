@@ -3,6 +3,21 @@ import csvParser from "csv-parser";
 import { Readable } from "node:stream";
 import { extractOpenDocumentArchive } from "./openDocumentParser.js";
 
+
+export function inspectSpreadsheetSignature({ mimeType, bytes } = {}) {
+  if (typeof mimeType !== "string" || !Buffer.isBuffer(bytes)) {
+    return { isXlsx: false, isOds: false, isCsv: false };
+  }
+
+  const isXlsx = mimeType === "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    && bytes.subarray(0, 2).toString("ascii") === "PK";
+  const isOds = mimeType === "application/vnd.oasis.opendocument.spreadsheet"
+    && bytes.subarray(0, 2).toString("ascii") === "PK";
+  const isCsv = (mimeType === "text/csv" || mimeType === "application/csv") && !bytes.includes(0);
+
+  return { isXlsx, isOds, isCsv };
+}
+
 const MAX_SPREADSHEET_ROWS = 5000;
 const MAX_SPREADSHEET_COLUMNS = 100;
 const MAX_EXTRACTED_CHARS = 100_000;
