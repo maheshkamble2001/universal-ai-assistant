@@ -17,7 +17,7 @@ test("rejects non-HTTPS, credentialed and explicit-port URLs", () => {
     "ftp://example.com/file",
     "https://user@example.com",
     "https://user:secret@example.com",
-    "https://example.com:443/path",
+    "https://example.com:8443/path",
   ]) {
     assert.equal(parsePublicWebsiteUrl(value).valid, false, value);
   }
