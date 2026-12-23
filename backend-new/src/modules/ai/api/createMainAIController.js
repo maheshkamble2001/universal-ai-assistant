@@ -14,15 +14,14 @@ import { processChatOutlookPst } from "../application/processChatOutlookPst.js";
 import { processChatEmailAttachments } from "../application/processChatEmailAttachments.js";
 import { processChatSpreadsheets } from "../application/processChatSpreadsheets.js";
 import { processChatStructuredData } from "../application/processChatStructuredData.js";
+import { processChatDeveloperFiles } from "../application/processChatDeveloperFiles.js";
 import { persistGeneratedChatFiles } from "../application/persistGeneratedChatFiles.js";
 import { DEVELOPER_TEXT_EXTENSIONS, extractDeveloperProjectTar, extractDeveloperProjectZip } from "../infrastructure/chat-parsers/developerArchiveParser.js";
-import { extractDeveloperSourceFile, normalizeDeveloperRelativePath } from "../infrastructure/chat-parsers/developerFileParser.js";
 import { parseAudioInput, parseVideoInput } from "../infrastructure/chat-parsers/mediaInputParser.js";
 import { parsePublicWebsiteUrl } from "../infrastructure/chat-parsers/websiteParser.js";
 import { parsePresentationDataUrl } from "../infrastructure/chat-parsers/presentationInputParser.js";
 import { parseDeveloperProjectDataUrl } from "../infrastructure/chat-parsers/developerProjectInputParser.js";
 import { parseImageInput } from "../infrastructure/chat-parsers/imageInputParser.js";
-import { parseDeveloperFileDataUrl } from "../infrastructure/chat-parsers/developerFileInputParser.js";
 
 
 const MAX_EXTRACTED_CHARS = 100_000;
@@ -379,43 +378,32 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           await activityService?.record?.({ actorUserId, actorType: ["ai.chat.developer_project.received", "ai.chat.developer_project.validated"].includes(action) ? "USER" : "AI", module: "AI", action, entityType: "chat_request", outcome, requestId, details });
         } catch { /* developer-project logs must not block Chat AI */ }
       };
-      const recordDeveloperFileEvent = async (action, outcome, details = {}) => {
-        try { await activityService?.record?.({ actorUserId, actorType: ["ai.chat.developer_file.received", "ai.chat.developer_file.validated"].includes(action) ? "USER" : "AI", module: "AI", action, entityType: "chat_request", outcome, requestId, details }); }
-        catch { /* developer-file logs must not block Chat AI */ }
-      };
-      const rawDeveloperFiles = Array.isArray(req.body?.developerFiles) ? req.body.developerFiles : [];
-      const developerFiles = [];
-
-      if (req.body?.developerFiles !== undefined && (!Array.isArray(rawDeveloperFiles) || rawDeveloperFiles.length < 1 || rawDeveloperFiles.length > 50)) {
-        await recordDeveloperFileEvent("ai.chat.developer_file.validation_failed", "FAILURE", { code: "CHAT_DEVELOPER_FILE_COUNT_INVALID" });
-        return res.status(400).json({ success: false, code: "CHAT_DEVELOPER_FILE_COUNT_INVALID", message: "Attach between 1 and 50 developer files." });
-      }
+      let developerFiles = [];
       let totalDeveloperFileBytes = 0;
-      for (const [index, item] of rawDeveloperFiles.entries()) {
-        const parsedDeveloperFile = parseDeveloperFileDataUrl(item, index);
-        const { typeValid, fileName, safeRelativePath, bytes, isBase64Valid } = parsedDeveloperFile;
-        if (!typeValid) {
-          await recordDeveloperFileEvent("ai.chat.developer_file.validation_failed", "FAILURE", { fileName, code: "CHAT_DEVELOPER_FILE_TYPE_INVALID" });
-          return res.status(400).json({ success: false, code: "CHAT_DEVELOPER_FILE_TYPE_INVALID", message: "This developer file type is not supported or may contain secrets." });
-        }
-        totalDeveloperFileBytes += bytes.length;
-        if (!isBase64Valid || bytes.length > 2 * 1024 * 1024 || totalDeveloperFileBytes > 20 * 1024 * 1024) {
-          await recordDeveloperFileEvent("ai.chat.developer_file.validation_failed", "FAILURE", { fileName, sizeBytes: bytes.length, code: "CHAT_DEVELOPER_FILE_TOO_LARGE" });
-          return res.status(413).json({ success: false, code: "CHAT_DEVELOPER_FILE_TOO_LARGE", message: "Each developer file must be 2 MB or smaller and all developer files together must be 20 MB or smaller." });
-        }
-        await recordDeveloperFileEvent("ai.chat.developer_file.received", "SUCCESS", { inputType: "developer_file", fileName, sizeBytes: bytes.length });
-        await recordDeveloperFileEvent("ai.chat.developer_file.validated", "SUCCESS", { inputType: "developer_file", fileName, sizeBytes: bytes.length });
-        await recordDeveloperFileEvent("ai.chat.developer_file.extraction_started", "STARTED", { fileName });
-        try {
-          const text = extractDeveloperSourceFile(bytes);
-          if (totalExtractedChars + text.length > MAX_EXTRACTED_CHARS) throw Object.assign(new Error("Combined extracted source text exceeds the 100,000 character limit."), { code: "CHAT_DEVELOPER_FILE_TEXT_TOO_LARGE", statusCode: 413 });
-          totalExtractedChars += text.length;
-          developerFiles.push({ fileName: safeRelativePath, mimeType: "application/octet-stream", text, sizeBytes: bytes.length, inputType: "developer_file" });
-          await recordDeveloperFileEvent("ai.chat.developer_file.extracted", "SUCCESS", { fileName, extractedCharacters: text.length });
-        } catch (error) {
-          await recordDeveloperFileEvent("ai.chat.developer_file.extraction_failed", "FAILURE", { fileName, code: error?.code || "CHAT_DEVELOPER_FILE_EXTRACTION_FAILED" });
-          return res.status(Number(error?.statusCode) === 413 ? 413 : 400).json({ success: false, code: error?.code || "CHAT_DEVELOPER_FILE_EXTRACTION_FAILED", message: error?.message || "Unable to read this developer file as UTF-8 text." });
-        }
+      try {
+        const processedDeveloperFiles = await processChatDeveloperFiles({
+          rawDeveloperFiles: req.body?.developerFiles,
+          developerFilesProvided: req.body?.developerFiles !== undefined,
+          totalExtractedChars,
+          recordEvent: async (action, outcome, details = {}) => {
+            try {
+              await activityService?.record?.({
+                actorUserId,
+                actorType: ["ai.chat.developer_file.received", "ai.chat.developer_file.validated"].includes(action) ? "USER" : "AI",
+                module: "AI", action, entityType: "chat_request", outcome, requestId, details,
+              });
+            } catch { /* developer-file logs must not block Chat AI */ }
+          },
+        });
+        developerFiles = processedDeveloperFiles.developerFiles;
+        totalDeveloperFileBytes = processedDeveloperFiles.totalDeveloperFileBytes;
+        totalExtractedChars = processedDeveloperFiles.totalExtractedChars;
+      } catch (error) {
+        return res.status(Number(error?.statusCode) === 413 ? 413 : 400).json({
+          success: false,
+          code: error?.code || "CHAT_DEVELOPER_FILE_EXTRACTION_FAILED",
+          message: error?.message || "Unable to read this developer file as UTF-8 text.",
+        });
       }
       const rawDeveloperProjects = Array.isArray(req.body?.developerProjects) ? req.body.developerProjects : [];
       const developerProjects = [];
