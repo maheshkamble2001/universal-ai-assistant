@@ -13,6 +13,7 @@ import { processChatHtmlDocuments } from "../application/processChatHtmlDocument
 import { processChatEbook } from "../application/processChatEbook.js";
 import { processChatMhtml } from "../application/processChatMhtml.js";
 import { processChatEmail } from "../application/processChatEmail.js";
+import { processChatMbox } from "../application/processChatMbox.js";
 import { persistGeneratedChatFiles } from "../application/persistGeneratedChatFiles.js";
 import { DEVELOPER_TEXT_EXTENSIONS, extractDeveloperProjectTar, extractDeveloperProjectZip } from "../infrastructure/chat-parsers/developerArchiveParser.js";
 import { extractDeveloperSourceFile, normalizeDeveloperRelativePath } from "../infrastructure/chat-parsers/developerFileParser.js";
@@ -265,32 +266,21 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         try { await activityService?.record?.({ actorUserId, actorType: action.endsWith(".received") || action.endsWith(".validated") ? "USER" : "AI", module: "AI", action, entityType: "chat_request", outcome, requestId, details }); }
         catch { /* MBOX audit must never interrupt Chat AI */ }
       };
-      const rawMbox = req.body?.mbox;
       let mbox = null;
-      if (rawMbox !== undefined && rawMbox !== null) {
-        const parsedMbox = parseMboxDataUrl(rawMbox);
-        const { typeValid, fileName, bytes, isBase64Valid } = parsedMbox;
-        if (!typeValid || !isBase64Valid) {
-          await recordMboxEvent("ai.chat.mbox.validation_failed", "FAILURE", { fileName, code: "CHAT_MBOX_TYPE_INVALID" });
-          return res.status(400).json({ success: false, code: "CHAT_MBOX_TYPE_INVALID", message: "Upload a valid .mbox or .mbx mailbox archive." });
-        }
-        if (bytes.length > 15 * 1024 * 1024) {
-          await recordMboxEvent("ai.chat.mbox.validation_failed", "FAILURE", { fileName, sizeBytes: bytes.length, code: "CHAT_MBOX_TOO_LARGE" });
-          return res.status(413).json({ success: false, code: "CHAT_MBOX_TOO_LARGE", message: "An MBOX archive must be 15 MB or smaller." });
-        }
-        await recordMboxEvent("ai.chat.mbox.received", "SUCCESS", { fileName, sizeBytes: bytes.length });
-        await recordMboxEvent("ai.chat.mbox.validated", "SUCCESS", { fileName, sizeBytes: bytes.length });
-        await recordMboxEvent("ai.chat.mbox.extraction_started", "STARTED", { fileName });
-        try {
-          const extracted = extractMboxArchive(bytes);
-          if (totalExtractedChars + extracted.text.length > 100_000) throw Object.assign(new Error("Combined extracted email and document text exceeds the 100,000 character limit."), { code: "CHAT_MBOX_TEXT_TOO_LARGE", statusCode: 413 });
-          totalExtractedChars += extracted.text.length;
-          mbox = { fileName, mimeType: "application/mbox", text: extracted.text, sizeBytes: bytes.length, metrics: extracted, inputType: "mbox" };
-          await recordMboxEvent("ai.chat.mbox.extracted", "SUCCESS", { fileName, messageCount: extracted.messages, availableMessageCount: extracted.availableMessageCount, attachmentCount: extracted.attachmentCount, extractedAttachmentBytes: extracted.extractedAttachmentBytes, extractedCharacters: extracted.extractedCharacters, skippedMessages: extracted.skippedMessages, truncated: extracted.truncated });
-        } catch (error) {
-          await recordMboxEvent("ai.chat.mbox.extraction_failed", "FAILURE", { fileName, code: error?.code || "CHAT_MBOX_EXTRACTION_FAILED" });
-          return res.status(Number(error?.statusCode) === 413 ? 413 : 400).json({ success: false, code: error?.code || "CHAT_MBOX_EXTRACTION_FAILED", message: error?.message || "Unable to extract this MBOX mailbox." });
-        }
+      try {
+        const processedMbox = await processChatMbox({
+          rawMbox: req.body?.mbox,
+          totalExtractedChars,
+          recordEvent: recordMboxEvent,
+        });
+        mbox = processedMbox.mbox;
+        totalExtractedChars = processedMbox.totalExtractedChars;
+      } catch (error) {
+        return res.status(Number(error?.statusCode) === 413 ? 413 : 400).json({
+          success: false,
+          code: error?.code || "CHAT_MBOX_EXTRACTION_FAILED",
+          message: error?.message || "Unable to extract this MBOX mailbox.",
+        });
       }
       const recordOutlookMsgEvent = async (action, outcome, details = {}) => {
         try { await activityService?.record?.({ actorUserId, actorType: action.endsWith(".received") || action.endsWith(".validated") ? "USER" : "AI", module: "AI", action, entityType: "chat_request", outcome, requestId, details }); }
