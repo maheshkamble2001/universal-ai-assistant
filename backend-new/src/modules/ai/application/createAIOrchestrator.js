@@ -49,6 +49,7 @@ function candidateModels(registry, providerIds, taskType, includeRegisteredProvi
       .filter((item) => (!eligibleKeys || eligibleKeys.has(`${providerId}:${String(item.key)}`))
         && item.providerId === providerId
         && TEXT_CAPABILITIES.has(String(item.capability ?? "").trim().toLowerCase())
+        && (!Number.isInteger(item.maxOutputTokens) || item.maxOutputTokens >= 64)
         && !UNAVAILABLE_MODEL_STATUSES.has(item.status))
       .sort((left, right) => capabilityScore(left, taskType) - capabilityScore(right, taskType))[0];
     return model ? {
@@ -56,6 +57,7 @@ function candidateModels(registry, providerIds, taskType, includeRegisteredProvi
       modelKey: model.key,
       modelId: model.modelId,
       capability: model.capability,
+      maxOutputTokens: model.maxOutputTokens,
     } : null;
   }).filter(Boolean);
 }
@@ -149,17 +151,26 @@ export function createAIOrchestrator({
         const selectedCandidates = candidates.slice(0, providerCount);
         const budgetSkippedProviders = candidates.slice(providerCount).map((item) => item.providerId);
         const remainingAfterMinimumProviderBudgets = maxOutputTokens - (providerCount * 64);
-        const synthesisBudget = remainingAfterMinimumProviderBudgets >= 64
-          ? Math.min(remainingAfterMinimumProviderBudgets, Math.max(64, Math.floor(maxOutputTokens * 0.25)))
+        const mainCandidate = selectedCandidates.find((candidate) => candidate.providerId === mainProviderId);
+        const synthesisModelLimit = Number.isInteger(mainCandidate?.maxOutputTokens)
+          ? mainCandidate.maxOutputTokens
+          : Number.MAX_SAFE_INTEGER;
+        const synthesisBudget = mainCandidate && synthesisModelLimit >= 64 && remainingAfterMinimumProviderBudgets >= 64
+          ? Math.min(remainingAfterMinimumProviderBudgets, Math.max(64, Math.floor(maxOutputTokens * 0.25)), synthesisModelLimit)
           : 0;
         const providerBudgetPool = maxOutputTokens - synthesisBudget;
         const baseProviderBudget = Math.floor(providerBudgetPool / providerCount);
         const providerBudgetRemainder = providerBudgetPool % providerCount;
-        const providerBudgets = selectedCandidates.map((candidate, index) => ({
-          providerId: candidate.providerId,
-          modelKey: candidate.modelKey,
-          maxOutputTokens: baseProviderBudget + (index < providerBudgetRemainder ? 1 : 0),
-        }));
+        const providerBudgets = selectedCandidates.map((candidate, index) => {
+          const sharedAllocation = baseProviderBudget + (index < providerBudgetRemainder ? 1 : 0);
+          return {
+            providerId: candidate.providerId,
+            modelKey: candidate.modelKey,
+            maxOutputTokens: Number.isInteger(candidate.maxOutputTokens)
+              ? Math.min(sharedAllocation, candidate.maxOutputTokens)
+              : sharedAllocation,
+          };
+        });
         const settled = await Promise.allSettled(selectedCandidates.map((candidate, index) => invoke(candidate, {
           ...input,
           maxOutputTokens: providerBudgets[index].maxOutputTokens,
@@ -178,7 +189,6 @@ export function createAIOrchestrator({
         let finalReply;
         let aggregation = "deterministic";
         let synthesisFailure = null;
-        const mainCandidate = selectedCandidates.find((candidate) => candidate.providerId === mainProviderId);
         if (synthesisBudget >= 64 && mainCandidate && successful.some((item) => item.providerId === mainProviderId)) {
           try {
             const synthesisMessages = [
