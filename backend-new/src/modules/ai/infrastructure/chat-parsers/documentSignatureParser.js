@@ -16,8 +16,8 @@ export function inspectDocumentSignature({ fileName, mimeType, bytes } = {}) {
   const isOdt = mimeType === "application/vnd.oasis.opendocument.text"
     && bytes.subarray(0, 2).toString("ascii") === "PK";
   const isRtf = ["application/rtf", "text/rtf"].includes(mimeType)
-    && /^\\{\\rtf[0-9]?/i.test(bytes.subarray(0, 32).toString("latin1"));
-  const extension = fileName.toLowerCase().match(/\\.[^.]+$/)?.[0] || "";
+    && /^\{\\rtf[0-9]?/i.test(bytes.subarray(0, 32).toString("latin1"));
+  const extension = fileName.toLowerCase().match(/\.[^.]+$/)?.[0] || "";
   const isText = TEXT_DOCUMENT_MIME_TYPES.has(mimeType)
     && TEXT_DOCUMENT_EXTENSIONS.has(extension)
     && !bytes.includes(0);
