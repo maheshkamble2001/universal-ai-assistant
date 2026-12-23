@@ -14,7 +14,7 @@ import { mimeFor } from "../../storage/infrastructure/createServerStorageService
 import { parseStorageFileReference } from "../../storage/application/storageFileReference.js";
 import { persistGeneratedChatFiles } from "../application/persistGeneratedChatFiles.js";
 import { DEVELOPER_TEXT_EXTENSIONS, extractDeveloperProjectTar, extractDeveloperProjectZip } from "../infrastructure/chat-parsers/developerArchiveParser.js";
-import { extractDeveloperSourceFile } from "../infrastructure/chat-parsers/developerFileParser.js";
+import { extractDeveloperSourceFile, normalizeDeveloperRelativePath } from "../infrastructure/chat-parsers/developerFileParser.js";
 
 
 export function createMainAIController({ mainAIService, chatAIUtilityService = null, progressService = null, chatDataService = null, activityService = null, serverStorageRoot = null, providerManager = null } = {}) {
@@ -615,8 +615,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
       for (const [index, item] of rawDeveloperFiles.entries()) {
         const match = typeof item?.dataUrl === "string" ? item.dataUrl.match(/^data:application\/octet-stream;base64,([A-Za-z0-9+/]+={0,2})$/) : null;
         const fileName = String(item?.fileName || `source-${index + 1}`).replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 120);
-        const rawRelativePath = typeof item?.relativePath === "string" ? item.relativePath.replace(/\\/g, "/") : fileName;
-        const safeRelativePath = rawRelativePath.split("/").filter(Boolean).every((part) => part !== "." && part !== ".." && /^[a-zA-Z0-9._@+ -]{1,100}$/.test(part)) && !rawRelativePath.startsWith("/") && !/^[a-zA-Z]:/.test(rawRelativePath) ? rawRelativePath.slice(0, 240) : fileName;
+        const safeRelativePath = normalizeDeveloperRelativePath(fileName, item?.relativePath);
         const lowerName = fileName.toLowerCase();
         const extension = lowerName.startsWith(".") && !lowerName.slice(1).includes(".") ? lowerName : lowerName.includes(".") ? lowerName.slice(lowerName.lastIndexOf(".")) : "";
         const isSecret = /^\.env(?!\.example$|\.sample$|\.template$)/i.test(fileName) || /(^|[-_.])(secret|credential|password|private[-_.]?key)([-_.]|$)/i.test(fileName) || /\.(pem|key|p12|pfx|keystore|jks)$/i.test(fileName);
