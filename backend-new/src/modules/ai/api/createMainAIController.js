@@ -1,5 +1,3 @@
-import { parseStructuredDataContent } from "../infrastructure/chat-parsers/structuredDataParser.js";
-import { parseStructuredDataInput } from "../infrastructure/chat-parsers/structuredDataInputParser.js";
 import { extractPresentationPptx } from "../infrastructure/chat-parsers/presentationParser.js";
 import { AI_UTILITY_SCOPES } from "../../ai-utilities/domain/utilityCatalog.js";
 import fs from "node:fs/promises";
@@ -15,6 +13,7 @@ import { processChatOutlookMsg } from "../application/processChatOutlookMsg.js";
 import { processChatOutlookPst } from "../application/processChatOutlookPst.js";
 import { processChatEmailAttachments } from "../application/processChatEmailAttachments.js";
 import { processChatSpreadsheets } from "../application/processChatSpreadsheets.js";
+import { processChatStructuredData } from "../application/processChatStructuredData.js";
 import { persistGeneratedChatFiles } from "../application/persistGeneratedChatFiles.js";
 import { DEVELOPER_TEXT_EXTENSIONS, extractDeveloperProjectTar, extractDeveloperProjectZip } from "../infrastructure/chat-parsers/developerArchiveParser.js";
 import { extractDeveloperSourceFile, normalizeDeveloperRelativePath } from "../infrastructure/chat-parsers/developerFileParser.js";
@@ -348,52 +347,22 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           message: error?.message || "Unable to read this spreadsheet.",
         });
       }
-      const recordStructuredDataEvent = async (action, outcome, details = {}) => {
-        try { await activityService?.record?.({ actorUserId, actorType: ["ai.chat.structured_data.received", "ai.chat.structured_data.validated"].includes(action) ? "USER" : "AI", module: "AI", action, entityType: "chat_request", outcome, requestId, details }); }
-        catch { /* structured-data logs must never interrupt Chat AI */ }
-      };
-      const rawStructuredData = Array.isArray(req.body?.structuredData) ? req.body.structuredData : [];
-      const structuredData = [];
-      const MAX_STRUCTURED_FILES = 5, MAX_STRUCTURED_FILE_BYTES = 5 * 1024 * 1024, MAX_TOTAL_STRUCTURED_BYTES = 10 * 1024 * 1024;
-      if (req.body?.structuredData !== undefined && (!Array.isArray(rawStructuredData) || rawStructuredData.length < 1 || rawStructuredData.length > MAX_STRUCTURED_FILES)) {
-        await recordStructuredDataEvent("ai.chat.structured_data.validation_failed", "FAILURE", { code: "CHAT_STRUCTURED_DATA_COUNT_INVALID" });
-        return res.status(400).json({ success: false, code: "CHAT_STRUCTURED_DATA_COUNT_INVALID", message: "Attach between 1 and 5 JSON or XML files." });
-      }
-      let totalStructuredDataBytes = 0;
-      for (const [index, item] of rawStructuredData.entries()) {
-        const parsedInput = parseStructuredDataInput(item, index);
-        const { fileName, extension, mimeType, bytes, hasSupportedDataUrl, isBase64Valid, isJson, isXml } = parsedInput;
-        if (!hasSupportedDataUrl || ![".json", ".xml"].includes(extension)) {
-          await recordStructuredDataEvent("ai.chat.structured_data.validation_failed", "FAILURE", { fileName, code: "CHAT_STRUCTURED_DATA_TYPE_INVALID" });
-          return res.status(400).json({ success: false, code: "CHAT_STRUCTURED_DATA_TYPE_INVALID", message: "Upload JSON or XML files only." });
-        }
-        if (!isBase64Valid) {
-          await recordStructuredDataEvent("ai.chat.structured_data.validation_failed", "FAILURE", { fileName, mimeType, code: "CHAT_STRUCTURED_DATA_INVALID" });
-          return res.status(400).json({ success: false, code: "CHAT_STRUCTURED_DATA_INVALID", message: "Structured data file is malformed." });
-        }
-        totalStructuredDataBytes += bytes.length;
-        if (bytes.length > MAX_STRUCTURED_FILE_BYTES || totalStructuredDataBytes > MAX_TOTAL_STRUCTURED_BYTES) {
-          await recordStructuredDataEvent("ai.chat.structured_data.validation_failed", "FAILURE", { fileName, mimeType, sizeBytes: bytes.length, code: "CHAT_STRUCTURED_DATA_TOO_LARGE" });
-          return res.status(413).json({ success: false, code: "CHAT_STRUCTURED_DATA_TOO_LARGE", message: "Each JSON/XML file must be 5 MB or smaller and all structured data files together must be 10 MB or smaller." });
-        }
-        if (!isJson && !isXml) {
-          await recordStructuredDataEvent("ai.chat.structured_data.validation_failed", "FAILURE", { fileName, mimeType, code: "CHAT_STRUCTURED_DATA_MIME_MISMATCH" });
-          return res.status(400).json({ success: false, code: "CHAT_STRUCTURED_DATA_MIME_MISMATCH", message: "The file extension and content type do not match." });
-        }
-        await recordStructuredDataEvent("ai.chat.structured_data.received", "SUCCESS", { inputType: "structured_data", fileName, extension, mimeType, sizeBytes: bytes.length });
-        await recordStructuredDataEvent("ai.chat.structured_data.validated", "SUCCESS", { inputType: "structured_data", fileName, extension, sizeBytes: bytes.length });
-        await recordStructuredDataEvent("ai.chat.structured_data.parsing_started", "STARTED", { fileName, format: extension.slice(1) });
-        try {
-          const { canonicalText, metrics } = parseStructuredDataContent(bytes, isJson);
-          if (!canonicalText || canonicalText.length > 100_000 || totalExtractedChars + canonicalText.length > MAX_EXTRACTED_CHARS) throw Object.assign(new Error("Structured data text exceeds the 100,000 character combined extraction limit."), { code: "CHAT_STRUCTURED_DATA_TEXT_TOO_LARGE", statusCode: 413 });
-          totalExtractedChars += canonicalText.length;
-          structuredData.push({ fileName, mimeType, text: canonicalText, sizeBytes: bytes.length, inputType: "structured_data", format: extension.slice(1), metrics });
-          await recordStructuredDataEvent("ai.chat.structured_data.parsed", "SUCCESS", { fileName, format: extension.slice(1), ...metrics, extractedCharacters: canonicalText.length });
-        } catch (error) {
-          await recordStructuredDataEvent("ai.chat.structured_data.parsing_failed", "FAILURE", { fileName, format: extension.slice(1), code: error?.code || "CHAT_STRUCTURED_DATA_PARSE_FAILED" });
-          return res.status(Number(error?.statusCode) === 413 ? 413 : 400).json({ success: false, code: error?.code || "CHAT_STRUCTURED_DATA_PARSE_FAILED", message: error?.message || "Unable to parse this JSON/XML file." });
-        }
-      }
+      const processedStructuredData = await processChatStructuredData({
+        rawStructuredData: req.body?.structuredData,
+        structuredDataProvided: req.body?.structuredData !== undefined,
+        totalExtractedChars,
+        recordEvent: async (action, outcome, details = {}) => {
+          try {
+            await activityService?.record?.({
+              actorUserId,
+              actorType: ["ai.chat.structured_data.received", "ai.chat.structured_data.validated"].includes(action) ? "USER" : "AI",
+              module: "AI", action, entityType: "chat_request", outcome, requestId, details,
+            });
+          } catch { /* structured-data logs must never interrupt Chat AI */ }
+        },
+      });
+      const { structuredData, totalStructuredDataBytes } = processedStructuredData;
+      totalExtractedChars = processedStructuredData.totalExtractedChars;
       const recordDeveloperEvent = async (action, outcome, details = {}) => {
         try {
           await activityService?.record?.({ actorUserId, actorType: ["ai.chat.developer_project.received", "ai.chat.developer_project.validated"].includes(action) ? "USER" : "AI", module: "AI", action, entityType: "chat_request", outcome, requestId, details });
