@@ -26,6 +26,7 @@ import { parseEpubDataUrl } from "../infrastructure/chat-parsers/epubInputParser
 import { parseImageDataUrl } from "../infrastructure/chat-parsers/imageParser.js";
 import { inspectDocumentSignature } from "../infrastructure/chat-parsers/documentSignatureParser.js";
 import { parseDocumentDataUrl } from "../infrastructure/chat-parsers/documentInputParser.js";
+import { parseDeveloperFileDataUrl } from "../infrastructure/chat-parsers/developerFileInputParser.js";
 import { parseSpreadsheetDataUrl } from "../infrastructure/chat-parsers/spreadsheetInputParser.js";
 
 
@@ -603,26 +604,21 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
       };
       const rawDeveloperFiles = Array.isArray(req.body?.developerFiles) ? req.body.developerFiles : [];
       const developerFiles = [];
-      const DEVELOPER_FILE_EXTENSIONS = new Set([".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".py", ".java", ".c", ".h", ".cpp", ".hpp", ".cs", ".go", ".rs", ".php", ".rb", ".html", ".css", ".scss", ".vue", ".svelte", ".json", ".xml", ".yaml", ".yml", ".toml", ".ini", ".sql", ".prisma", ".graphql", ".sh", ".bash", ".ps1", ".bat", ".md", ".mdx", ".txt", ".gitignore", ".dockerignore", ".editorconfig", ".npmrc", ".nvmrc", ".properties", ".gradle", ".kt", ".swift", ".dart", ".ipynb"]);
+
       if (req.body?.developerFiles !== undefined && (!Array.isArray(rawDeveloperFiles) || rawDeveloperFiles.length < 1 || rawDeveloperFiles.length > 50)) {
         await recordDeveloperFileEvent("ai.chat.developer_file.validation_failed", "FAILURE", { code: "CHAT_DEVELOPER_FILE_COUNT_INVALID" });
         return res.status(400).json({ success: false, code: "CHAT_DEVELOPER_FILE_COUNT_INVALID", message: "Attach between 1 and 50 developer files." });
       }
       let totalDeveloperFileBytes = 0;
       for (const [index, item] of rawDeveloperFiles.entries()) {
-        const match = typeof item?.dataUrl === "string" ? item.dataUrl.match(/^data:application\/octet-stream;base64,([A-Za-z0-9+/]+={0,2})$/) : null;
-        const fileName = String(item?.fileName || `source-${index + 1}`).replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 120);
-        const safeRelativePath = normalizeDeveloperRelativePath(fileName, item?.relativePath);
-        const lowerName = fileName.toLowerCase();
-        const extension = lowerName.startsWith(".") && !lowerName.slice(1).includes(".") ? lowerName : lowerName.includes(".") ? lowerName.slice(lowerName.lastIndexOf(".")) : "";
-        const isSecret = /^\.env(?!\.example$|\.sample$|\.template$)/i.test(fileName) || /(^|[-_.])(secret|credential|password|private[-_.]?key)([-_.]|$)/i.test(fileName) || /\.(pem|key|p12|pfx|keystore|jks)$/i.test(fileName);
-        if (!match || (!DEVELOPER_FILE_EXTENSIONS.has(extension) && !["dockerfile", "makefile", "procfile", "gemfile", "rakefile", "license"].includes(lowerName)) || isSecret) {
+        const parsedDeveloperFile = parseDeveloperFileDataUrl(item, index);
+        const { typeValid, fileName, safeRelativePath, bytes, isBase64Valid } = parsedDeveloperFile;
+        if (!typeValid) {
           await recordDeveloperFileEvent("ai.chat.developer_file.validation_failed", "FAILURE", { fileName, code: "CHAT_DEVELOPER_FILE_TYPE_INVALID" });
           return res.status(400).json({ success: false, code: "CHAT_DEVELOPER_FILE_TYPE_INVALID", message: "This developer file type is not supported or may contain secrets." });
         }
-        const encoded = match[1], bytes = Buffer.from(encoded, "base64");
         totalDeveloperFileBytes += bytes.length;
-        if (!bytes.length || bytes.toString("base64") !== encoded || bytes.length > 2 * 1024 * 1024 || totalDeveloperFileBytes > 20 * 1024 * 1024) {
+        if (!isBase64Valid || bytes.length > 2 * 1024 * 1024 || totalDeveloperFileBytes > 20 * 1024 * 1024) {
           await recordDeveloperFileEvent("ai.chat.developer_file.validation_failed", "FAILURE", { fileName, sizeBytes: bytes.length, code: "CHAT_DEVELOPER_FILE_TOO_LARGE" });
           return res.status(413).json({ success: false, code: "CHAT_DEVELOPER_FILE_TOO_LARGE", message: "Each developer file must be 2 MB or smaller and all developer files together must be 20 MB or smaller." });
         }
