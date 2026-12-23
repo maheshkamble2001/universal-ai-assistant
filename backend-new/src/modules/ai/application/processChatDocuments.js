@@ -12,7 +12,7 @@ function createDocumentError(code, message, statusCode = 400) {
 }
 
 export async function processChatDocuments({ rawDocuments, documentsProvided = false, recordEvent = async () => {} } = {}) {
-  const safeRecordEvent = async (...args) => { try { await safeRecordEvent(...args); } catch { /* document audit must never interrupt Chat AI */ } };
+  const safeRecordEvent = async (...args) => { try { await recordEvent(...args); } catch { /* document audit must never interrupt Chat AI */ } };
   const items = Array.isArray(rawDocuments) ? rawDocuments : [];
   if (documentsProvided && (!Array.isArray(rawDocuments) || items.length < 1 || items.length > MAX_DOCUMENTS)) {
     const error = createDocumentError("CHAT_DOCUMENT_COUNT_INVALID", "Attach between 1 and 5 documents.");
