@@ -181,7 +181,8 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
     providerHealthMonitor=createProviderHealthMonitor({
      registry:aiProviderRegistry,
      models:managedModels,
-     logger
+     logger,
+     cooldownMs:config.providerHealthCheckIntervalMs
     });
    } catch(error) {
     logger?.warn?.("provider.health.monitor.disabled",{
