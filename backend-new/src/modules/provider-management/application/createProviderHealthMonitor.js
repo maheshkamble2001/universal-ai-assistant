@@ -29,6 +29,8 @@ export function createProviderHealthMonitor({
   logger = console,
   concurrency = 3,
   failureThreshold = 3,
+  cooldownMs = 900_000,
+  now = () => Date.now(),
 } = {}) {
   if (typeof registry?.testModel !== "function") {
     throw new TypeError("An AI provider registry with testModel() is required.");
@@ -38,6 +40,7 @@ export function createProviderHealthMonitor({
   }
   const safeConcurrency = Math.max(1, Math.min(10, Number(concurrency) || 3));
   const safeFailureThreshold = Math.max(2, Math.min(10, Math.floor(Number(failureThreshold) || 3)));
+  const safeCooldownMs = Math.max(60_000, Math.min(86_400_000, Number(cooldownMs) || 900_000));
   let running = false;
 
   return Object.freeze({
@@ -94,13 +97,26 @@ export function createProviderHealthMonitor({
             consecutiveFailures += 1;
           }
           if (consecutiveFailures >= safeFailureThreshold) {
-            unhealthy.push(candidate.providerId);
-            logger.warn?.("provider.health.circuit_open", {
-              providerId: candidate.providerId,
-              modelKey: candidate.modelKey,
-              consecutiveFailures,
-              threshold: safeFailureThreshold,
-            });
+            const latestTestAt = Date.parse(history[0]?.tested_at);
+            const healthAgeMs = Number(now()) - latestTestAt;
+            if (Number.isFinite(latestTestAt) && healthAgeMs >= 0 && healthAgeMs < safeCooldownMs) {
+              unhealthy.push(candidate.providerId);
+              logger.warn?.("provider.health.circuit_open", {
+                providerId: candidate.providerId,
+                modelKey: candidate.modelKey,
+                consecutiveFailures,
+                threshold: safeFailureThreshold,
+                cooldownMs: safeCooldownMs,
+                healthAgeMs,
+              });
+            } else {
+              logger.info?.("provider.health.circuit_half_open", {
+                providerId: candidate.providerId,
+                modelKey: candidate.modelKey,
+                consecutiveFailures,
+                cooldownMs: safeCooldownMs,
+              });
+            }
           }
         }));
         return Object.freeze([...new Set(unhealthy)]);
