@@ -12,10 +12,11 @@ function createDocumentError(code, message, statusCode = 400) {
 }
 
 export async function processChatDocuments({ rawDocuments, documentsProvided = false, recordEvent = async () => {} } = {}) {
+  const safeRecordEvent = async (...args) => { try { await safeRecordEvent(...args); } catch { /* document audit must never interrupt Chat AI */ } };
   const items = Array.isArray(rawDocuments) ? rawDocuments : [];
   if (documentsProvided && (!Array.isArray(rawDocuments) || items.length < 1 || items.length > MAX_DOCUMENTS)) {
     const error = createDocumentError("CHAT_DOCUMENT_COUNT_INVALID", "Attach between 1 and 5 documents.");
-    await recordEvent("ai.chat.document.validation_failed", "FAILURE", { code: error.code });
+    await safeRecordEvent("ai.chat.document.validation_failed", "FAILURE", { code: error.code });
     throw error;
   }
 
@@ -29,7 +30,7 @@ export async function processChatDocuments({ rawDocuments, documentsProvided = f
     const { fileName, mimeType, bytes } = parsed;
 
     const reject = async (code, message, details = {}, statusCode = 400) => {
-      await recordEvent("ai.chat.document.validation_failed", "FAILURE", { fileName, ...details, code });
+      await safeRecordEvent("ai.chat.document.validation_failed", "FAILURE", { fileName, ...details, code });
       throw createDocumentError(code, message, statusCode);
     };
 
@@ -48,9 +49,9 @@ export async function processChatDocuments({ rawDocuments, documentsProvided = f
       await reject("CHAT_DOCUMENT_SIGNATURE_INVALID", "The document content does not match its declared file type.", { mimeType });
     }
 
-    await recordEvent("ai.chat.document.received", "SUCCESS", { inputType: "document", fileName, mimeType, sizeBytes: bytes.length });
-    await recordEvent("ai.chat.document.validated", "SUCCESS", { inputType: "document", fileName, mimeType, sizeBytes: bytes.length });
-    await recordEvent("ai.chat.document.text_extraction_started", "STARTED", { fileName, mimeType });
+    await safeRecordEvent("ai.chat.document.received", "SUCCESS", { inputType: "document", fileName, mimeType, sizeBytes: bytes.length });
+    await safeRecordEvent("ai.chat.document.validated", "SUCCESS", { inputType: "document", fileName, mimeType, sizeBytes: bytes.length });
+    await safeRecordEvent("ai.chat.document.text_extraction_started", "STARTED", { fileName, mimeType });
 
     try {
       const extracted = await extractDocumentText({
@@ -68,12 +69,12 @@ export async function processChatDocuments({ rawDocuments, documentsProvided = f
       }
       totalExtractedChars += extractedText.length;
       documents.push({ fileName, mimeType, text: extractedText, sizeBytes: bytes.length, pageCount: extracted.pageCount });
-      await recordEvent("ai.chat.document.text_extracted", "SUCCESS", {
+      await safeRecordEvent("ai.chat.document.text_extracted", "SUCCESS", {
         fileName, mimeType, extractedCharacters: extractedText.length,
         pageCount: extracted.pageCount, browserTextProvided: extracted.browserTextProvided,
       });
     } catch (error) {
-      await recordEvent("ai.chat.document.text_extraction_failed", "FAILURE", {
+      await safeRecordEvent("ai.chat.document.text_extraction_failed", "FAILURE", {
         fileName, mimeType, code: error?.code || "CHAT_DOCUMENT_EXTRACTION_FAILED",
       });
       throw createDocumentError(
