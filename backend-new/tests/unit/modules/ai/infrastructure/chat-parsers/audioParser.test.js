@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseAudioDataUrl } from "../../../../src/modules/ai/infrastructure/chat-parsers/audioParser.js";
+import { parseAudioDataUrl } from "../../../../../../src/modules/ai/infrastructure/chat-parsers/audioParser.js";
 
 test("parses supported audio data URLs and validates signatures", () => {
   const bytes = Buffer.from("RIFF\x04\x00\x00\x00WAVEfmt ", "binary");
