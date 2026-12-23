@@ -59,3 +59,15 @@ npm run test:token-budget
 ```
 
 The test suite covers task budgets, provider limits, context preflight, response continuation, usage aggregation, cost estimation and the Admin summary endpoint.
+
+
+## Multi-provider orchestration
+
+The `all` orchestration mode treats the existing task output-token allocation as one shared ceiling for the complete operation:
+- The budget is divided across the selected provider responses.
+- If the budget cannot provide at least 64 output tokens to every eligible provider, fan-out is reduced in provider-priority order.
+- When at least 64 tokens remain after minimum provider allocations, a portion is reserved for the Main AI synthesis call.
+- Provider generations plus synthesis never receive allocations whose sum exceeds the task's `allocatedTokens` value.
+- Routing metadata reports each provider allocation, synthesis allocation, providers skipped by the budget and the total allocated output tokens.
+
+This is an output-token ceiling, not a monetary spending cap. Each selected provider still receives the prompt and incurs its own input-token usage. A strict USD ceiling would require a separate cost-budget policy and configured pricing for every provider/model.
