@@ -151,7 +151,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
             if (totalStorageBytes > 40 * 1024 * 1024) throw Object.assign(new Error("Combined Chat storage attachments exceed 40 MB."), { code: "CHAT_STORAGE_ATTACHMENTS_TOO_LARGE", statusCode: 413 });
             const mimeType = storedFile?.contentType || mimeFor(fileName);
             const attachment = { fileName, dataUrl: "data:" + mimeType + ";base64," + bytes.toString("base64") };
-            if (arrayFields.has(field)) {
+            if (index !== null) {
               const values = Array.isArray(req.body[field]) ? [...req.body[field]] : [];
               values[index] = attachment;
               req.body[field] = values;
