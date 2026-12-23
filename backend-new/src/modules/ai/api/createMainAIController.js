@@ -4,7 +4,6 @@ import { extractEmailAttachmentContent } from "../infrastructure/chat-parsers/em
 import { extractSpreadsheetContent, inspectSpreadsheetSignature } from "../infrastructure/chat-parsers/spreadsheetParser.js";
 import { extractPresentationPptx } from "../infrastructure/chat-parsers/presentationParser.js";
 import { AI_UTILITY_SCOPES } from "../../ai-utilities/domain/utilityCatalog.js";
-import { extractOutlookPst } from "../infrastructure/chat-parsers/emailParser.js";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { resolveChatStorageAttachments } from "../application/resolveChatStorageAttachments.js";
@@ -15,6 +14,7 @@ import { processChatMhtml } from "../application/processChatMhtml.js";
 import { processChatEmail } from "../application/processChatEmail.js";
 import { processChatMbox } from "../application/processChatMbox.js";
 import { processChatOutlookMsg } from "../application/processChatOutlookMsg.js";
+import { processChatOutlookPst } from "../application/processChatOutlookPst.js";
 import { persistGeneratedChatFiles } from "../application/persistGeneratedChatFiles.js";
 import { DEVELOPER_TEXT_EXTENSIONS, extractDeveloperProjectTar, extractDeveloperProjectZip } from "../infrastructure/chat-parsers/developerArchiveParser.js";
 import { extractDeveloperSourceFile, normalizeDeveloperRelativePath } from "../infrastructure/chat-parsers/developerFileParser.js";
@@ -25,7 +25,6 @@ import { parseDeveloperProjectDataUrl } from "../infrastructure/chat-parsers/dev
 import { parseImageInput } from "../infrastructure/chat-parsers/imageInputParser.js";
 import { parseDeveloperFileDataUrl } from "../infrastructure/chat-parsers/developerFileInputParser.js";
 import { parseSpreadsheetDataUrl } from "../infrastructure/chat-parsers/spreadsheetInputParser.js";
-import { parseOutlookPstDataUrl } from "../infrastructure/chat-parsers/emailArchiveInputParser.js";
 
 
 const MAX_EXTRACTED_CHARS = 100_000;
@@ -307,35 +306,21 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         try { await activityService?.record?.({ actorUserId, actorType: action.endsWith(".received") || action.endsWith(".validated") ? "USER" : "AI", module: "AI", action, entityType: "chat_request", outcome, requestId, details }); }
         catch { /* PST archive audit must never interrupt Chat AI */ }
       };
-      const rawPst = req.body?.pst;
       let pst = null;
-      if (rawPst !== undefined && rawPst !== null) {
-        const parsedPst = parseOutlookPstDataUrl(rawPst);
-        const { typeValid, fileName, bytes, isBase64Valid } = parsedPst;
-        if (!typeValid || !isBase64Valid) {
-          await recordPstEvent("ai.chat.pst.validation_failed", "FAILURE", { fileName, code: "CHAT_PST_TYPE_INVALID" });
-          return res.status(400).json({ success: false, code: "CHAT_PST_TYPE_INVALID", message: "Upload a valid Outlook .pst mailbox archive." });
-        }
-        if (bytes.length > 20 * 1024 * 1024) {
-          await recordPstEvent("ai.chat.pst.validation_failed", "FAILURE", { fileName, sizeBytes: bytes.length, code: "CHAT_PST_TOO_LARGE" });
-          return res.status(413).json({ success: false, code: "CHAT_PST_TOO_LARGE", message: "An Outlook PST archive must be 20 MB or smaller." });
-        }
-        await recordPstEvent("ai.chat.pst.received", "SUCCESS", { fileName, sizeBytes: bytes.length });
-        await recordPstEvent("ai.chat.pst.validated", "SUCCESS", { fileName, sizeBytes: bytes.length });
-        await recordPstEvent("ai.chat.pst.extraction_started", "STARTED", { fileName });
-        try {
-          const extracted = extractOutlookPst(bytes);
-          const truncationNote = extracted.truncated ? "\n\n[Mailbox extraction was bounded: up to 50 readable emails, 200 folders and 500 scanned mailbox items. The full PST archive may contain additional content.]": "";
-          const extractedText = extracted.truncated ? extracted.text.slice(0, Math.max(0, 100_000 - truncationNote.length)) + truncationNote : extracted.text;
-          if (totalExtractedChars + extractedText.length > 100_000) throw Object.assign(new Error("Combined extracted email and document text exceeds the 100,000 character limit."), { code: "CHAT_PST_TEXT_TOO_LARGE", statusCode: 413 });
-          totalExtractedChars += extractedText.length;
-          pst = { fileName, mimeType: "application/vnd.ms-outlook-pst", text: extractedText, sizeBytes: bytes.length, metrics: extracted, inputType: "pst" };
-          await recordPstEvent("ai.chat.pst.extracted", "SUCCESS", { fileName, messageCount: extracted.messageCount, scannedMessages: extracted.scannedMessages, skippedItems: extracted.skippedItems, extractedAttachmentCount: extracted.attachments.length, extractedAttachmentBytes: extracted.extractedAttachmentBytes, extractedCharacters: extracted.extractedTextCharacters, truncated: extracted.truncated });
-          for (const [messageIndex, item] of extracted.messages.entries()) await recordPstEvent("ai.chat.pst.message.extracted", "SUCCESS", { fileName, messageIndex: messageIndex + 1, folderDepth: item.folderPath ? item.folderPath.split("/").length : 0, subjectPresent: Boolean(item.subject), attachmentCount: item.attachmentCount, extractedCharacters: item.text.length });
-        } catch (error) {
-          await recordPstEvent("ai.chat.pst.extraction_failed", "FAILURE", { fileName, code: error?.code || "CHAT_PST_EXTRACTION_FAILED" });
-          return res.status(Number(error?.statusCode) === 413 ? 413 : 400).json({ success: false, code: error?.code || "CHAT_PST_EXTRACTION_FAILED", message: error?.message || "Unable to extract this Outlook PST mailbox." });
-        }
+      try {
+        const processedPst = await processChatOutlookPst({
+          rawPst: req.body?.pst,
+          totalExtractedChars,
+          recordEvent: recordPstEvent,
+        });
+        pst = processedPst.pst;
+        totalExtractedChars = processedPst.totalExtractedChars;
+      } catch (error) {
+        return res.status(Number(error?.statusCode) === 413 ? 413 : Number(error?.statusCode) === 503 ? 503 : 400).json({
+          success: false,
+          code: error?.code || "CHAT_PST_EXTRACTION_FAILED",
+          message: error?.message || "Unable to extract this Outlook PST mailbox.",
+        });
       }
       const recordSpreadsheetEvent = async (action, outcome, details = {}) => {
         try {
