@@ -173,38 +173,43 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
    : null;
   const usageTrackedAIProviderRegistry=createProviderUsageTrackedRegistry({registry:aiProviderRegistry,telemetry:providerUsageTelemetry,activityService,logger});
   const getHealthExecutionStatus=typeof queueManager?.getProviderHealthExecutionStatus==="function" ? ()=>queueManager.getProviderHealthExecutionStatus() : null;
-  // Recurring provider checks are isolated on their own BullMQ queue. If Redis is
-  // unavailable, the rest of the API remains operational and scheduled checks stay disabled.
-  if(managedModels && queueManager && workerManager) {
+  let providerHealthMonitor=null;
+  if(managedModels) {
    try {
-    const providerHealthMonitor=createProviderHealthMonitor({
+    // Keep health history available to routing even when Redis is unavailable
+    // and recurring health-check jobs cannot be scheduled.
+    providerHealthMonitor=createProviderHealthMonitor({
      registry:aiProviderRegistry,
      models:managedModels,
      logger
     });
-    workerManager.registerProcessor("providerHealth",async(job)=>{
-     if(job.name!=="provider-health-check")throw new Error(`Unsupported provider health job: ${job.name}`);
-     const summary=await providerHealthMonitor.runOnce();
-     logger?.info?.("provider.health.check.completed",{
-      tested:summary.tested,succeeded:summary.succeeded,failed:summary.failed,skipped:summary.skipped||0
-     });
-     return summary;
-    });
-    void queueManager.scheduleProviderHealthChecks({
-     intervalMs:config.providerHealthCheckIntervalMs
-    }).then(()=>logger?.info?.("provider.health.scheduler.ready",{
-     intervalMs:config.providerHealthCheckIntervalMs
-    })).catch((error)=>logger?.warn?.("provider.health.scheduler.disabled",{
-     code:error?.code||"PROVIDER_HEALTH_SCHEDULER_FAILED",message:error?.message
-    }));
    } catch(error) {
     logger?.warn?.("provider.health.monitor.disabled",{
      code:error?.code||"PROVIDER_HEALTH_MONITOR_INIT_FAILED",message:error?.message
     });
    }
+  }
+  // Recurring provider checks are isolated on their own BullMQ queue. If Redis
+  // is unavailable, the API can still consult the latest persisted health history.
+  if(managedModels && providerHealthMonitor && queueManager && workerManager) {
+   workerManager.registerProcessor("providerHealth",async(job)=>{
+    if(job.name!=="provider-health-check")throw new Error(`Unsupported provider health job: ${job.name}`);
+    const summary=await providerHealthMonitor.runOnce();
+    logger?.info?.("provider.health.check.completed",{
+     tested:summary.tested,succeeded:summary.succeeded,failed:summary.failed,skipped:summary.skipped||0
+    });
+    return summary;
+   });
+   void queueManager.scheduleProviderHealthChecks({
+    intervalMs:config.providerHealthCheckIntervalMs
+   }).then(()=>logger?.info?.("provider.health.scheduler.ready",{
+    intervalMs:config.providerHealthCheckIntervalMs
+   })).catch((error)=>logger?.warn?.("provider.health.scheduler.disabled",{
+    code:error?.code||"PROVIDER_HEALTH_SCHEDULER_FAILED",message:error?.message
+   }));
   } else {
    logger?.info?.("provider.health.scheduler.unavailable",{
-    reason:!managedModels?"MANAGED_MODELS_UNAVAILABLE":!queueManager?"REDIS_QUEUE_UNAVAILABLE":"QUEUE_WORKER_UNAVAILABLE"
+    reason:!managedModels?"MANAGED_MODELS_UNAVAILABLE":!queueManager?"REDIS_QUEUE_UNAVAILABLE":!workerManager?"QUEUE_WORKER_UNAVAILABLE":"HEALTH_MONITOR_UNAVAILABLE"
    });
   }
   const runtimeModelMapping=managedModels
@@ -213,7 +218,15 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
   const resolveEligibleAIModels=()=>runtimeModelMapping
    ? runtimeModelMapping.resolveEligibleModels()
    : Promise.resolve([]);
-  const aiOrchestrator=createAIOrchestrator({registry:usageTrackedAIProviderRegistry,resolveEligibleModels:resolveEligibleAIModels});
+  const resolveUnhealthyAIProviders=providerHealthMonitor
+   ? (candidates)=>providerHealthMonitor.getUnhealthyProviders(candidates)
+   : null;
+  const aiOrchestrator=createAIOrchestrator({
+   registry:usageTrackedAIProviderRegistry,
+   resolveEligibleModels:resolveEligibleAIModels,
+   resolveUnhealthyProviders:resolveUnhealthyAIProviders,
+   logger
+  });
   api.use("/admin/ai-providers",createAIProviderRegistryRouter({authenticate:identityRuntime.authenticate,registry:aiProviderRegistry,managedModels,credentialResolver}));
   if(managedModels) {
    api.use("/admin/provider-management/models",createManagedAIModelsRouter({authenticate:identityRuntime.authenticate,models:managedModels,encryptionKeyring:config.providerCredentialKeyring,auditLogger:providerActivationAudit?.record||null,auditModel:providerActivationAudit?.AuditLog||null,approvalService,getHealthExecutionStatus,usageTelemetry:providerUsageTelemetry,runtimeMapping:runtimeModelMapping,quotaService:providerQuotaService,runtimeRegistry:aiProviderRegistry,logger}));
