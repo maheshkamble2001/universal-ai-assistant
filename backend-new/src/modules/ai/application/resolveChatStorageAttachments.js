@@ -1,4 +1,4 @@
-import { mimeFor } from "../../../storage/infrastructure/createServerStorageService.js";
+import { mimeFor } from "../../storage/infrastructure/createServerStorageService.js";
 import { parseChatStorageAttachmentReference } from "../infrastructure/chat-parsers/chatStorageAttachmentReferenceParser.js";
 
 export async function resolveChatStorageAttachments({
