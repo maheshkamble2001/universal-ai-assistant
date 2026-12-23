@@ -9,7 +9,7 @@ import {
 } from "../../../../../../src/modules/ai/infrastructure/chat-parsers/emailArchiveInputParser.js";
 
 const validDataUrl = (mime, text = "hello") =>
-  \`data:\${mime};base64,\${Buffer.from(text).toString("base64")}\`;
+  "data:" + mime + ";base64," + Buffer.from(text).toString("base64");
 
 test("parses MHTML and MHT archives", () => {
   for (const fileName of ["page.mhtml", "page.mht"]) {
