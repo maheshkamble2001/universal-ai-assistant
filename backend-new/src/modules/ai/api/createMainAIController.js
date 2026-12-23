@@ -18,6 +18,7 @@ import { DEVELOPER_TEXT_EXTENSIONS, extractDeveloperProjectTar, extractDeveloper
 import { extractDeveloperSourceFile, normalizeDeveloperRelativePath } from "../infrastructure/chat-parsers/developerFileParser.js";
 import { parseAudioDataUrl } from "../infrastructure/chat-parsers/audioParser.js";
 import { parseVideoDataUrl } from "../infrastructure/chat-parsers/videoParser.js";
+import { parsePublicWebsiteUrl } from "../infrastructure/chat-parsers/websiteParser.js";
 import { parseImageDataUrl } from "../infrastructure/chat-parsers/imageParser.js";
 import { inspectDocumentSignature } from "../infrastructure/chat-parsers/documentSignatureParser.js";
 
@@ -741,17 +742,14 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         catch { /* website logs must not interrupt Chat AI */ }
       };
       if (rawWebsiteUrl !== undefined && rawWebsiteUrl !== null && String(rawWebsiteUrl).trim()) {
-        let parsedUrl;
-        try { parsedUrl = new URL(String(rawWebsiteUrl).trim()); } catch { parsedUrl = null; }
-        const host = parsedUrl?.hostname?.toLowerCase() || "";
-        const blockedHost = !host || !host.includes(".") || host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") || host.endsWith(".internal") || host.endsWith(".test") || host.endsWith(".invalid") || host.endsWith(".lan") || host.endsWith(".home.arpa") || host.endsWith(".onion") || host.endsWith(".corp") || /^\d+(?:\.\d+){3}$/.test(host) || host.includes(":");
-        if (!parsedUrl || parsedUrl.protocol !== "https:" || parsedUrl.username || parsedUrl.password || parsedUrl.port || blockedHost || parsedUrl.toString().length > 2048) {
-          await recordWebsiteEvent("ai.chat.website.validation_failed", "FAILURE", { code: "CHAT_WEBSITE_URL_INVALID", host: host || null });
+        const parsedWebsite = parsePublicWebsiteUrl(rawWebsiteUrl);
+        if (!parsedWebsite?.valid) {
+          await recordWebsiteEvent("ai.chat.website.validation_failed", "FAILURE", { code: "CHAT_WEBSITE_URL_INVALID", host: parsedWebsite?.host || null });
           return res.status(400).json({ success: false, code: "CHAT_WEBSITE_URL_INVALID", message: "Enter a valid public HTTPS website URL (maximum 2048 characters). Private or local addresses are not supported." });
         }
-        website = { url: parsedUrl.toString(), displayUrl: parsedUrl.origin + parsedUrl.pathname, host };
-        await recordWebsiteEvent("ai.chat.website.received", "SUCCESS", { inputType: "website_url", host });
-        await recordWebsiteEvent("ai.chat.website.validated", "SUCCESS", { inputType: "website_url", host });
+        website = { url: parsedWebsite.url, displayUrl: parsedWebsite.displayUrl, host: parsedWebsite.host };
+        await recordWebsiteEvent("ai.chat.website.received", "SUCCESS", { inputType: "website_url", host: parsedWebsite.host });
+        await recordWebsiteEvent("ai.chat.website.validated", "SUCCESS", { inputType: "website_url", host: parsedWebsite.host });
       }
       const rawVideo = req.body?.video;
       let video = null;
