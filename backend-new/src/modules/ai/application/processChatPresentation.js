@@ -76,10 +76,11 @@ export async function extractChatPresentation({
     presentation.text = extracted.text;
     presentation.metrics = extracted;
 
-    const availableImageSlots = Math.max(0, maxImages - images.length);
-    const acceptedPresentationImages = extracted.images.slice(0, availableImageSlots);
-    const omittedPresentationImages = extracted.images.length - acceptedPresentationImages.length;
-    for (const [imageIndex, embeddedImage] of acceptedPresentationImages.entries()) {
+    for (const [imageIndex, embeddedImage] of extracted.images.entries()) {
+      if (images.length >= maxImages) {
+        extracted.skippedImageCount += 1;
+        continue;
+      }
       if (embeddedImage.sizeBytes > maxImageBytes || totalImageBytes + embeddedImage.sizeBytes > maxTotalImageBytes) {
         extracted.skippedImageCount += 1;
         continue;
@@ -96,7 +97,6 @@ export async function extractChatPresentation({
         sizeBytes: embeddedImage.sizeBytes,
       });
     }
-    extracted.skippedImageCount += omittedPresentationImages;
 
     const presentationImageManifest = images
       .filter((item) => item.source === "presentation")
