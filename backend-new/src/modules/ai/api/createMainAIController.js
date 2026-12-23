@@ -5,8 +5,7 @@ import { extractHtmlDocument } from "../infrastructure/chat-parsers/htmlDocument
 import { extractPresentationPptx } from "../infrastructure/chat-parsers/presentationParser.js";
 import { AI_UTILITY_SCOPES } from "../../ai-utilities/domain/utilityCatalog.js";
 import { extractEpubArchive } from "../infrastructure/chat-parsers/epubParser.js";
-import { extractOpenDocumentArchive } from "../infrastructure/chat-parsers/openDocumentParser.js";
-import { extractRtfText, parseDocxDocument, parsePdfDocument } from "../infrastructure/chat-parsers/documentParser.js";
+import { extractDocumentText } from "../infrastructure/chat-parsers/documentParser.js";
 import { extractMhtmlArchive } from "../infrastructure/chat-parsers/mhtmlParser.js";
 import { extractEmlMessage, extractMboxArchive, extractOutlookMsg, extractOutlookPst } from "../infrastructure/chat-parsers/emailParser.js";
 import fs from "node:fs/promises";
@@ -237,25 +236,17 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         await recordDocumentEvent("ai.chat.document.text_extraction_started", "STARTED", { fileName, mimeType });
         let extractedText = "", pageCount = null, browserTextProvided = false;
         try {
-          if (isPdf) {
-            const parsed = await parsePdfDocument(bytes);
-            const clientExtractedText = typeof item?.extractedText === "string" ? item.extractedText.trim() : "";
-            browserTextProvided = Boolean(clientExtractedText);
-            if (clientExtractedText.length > 50_000) throw Object.assign(new Error("Client-extracted PDF text exceeds the 50,000 character limit."), { code: "CHAT_PDF_OCR_TEXT_TOO_LARGE", statusCode: 413 });
-            extractedText = clientExtractedText || parsed.text || "";
-            pageCount = parsed.numpages ?? null;
-          } else if (isDocx) {
-            const parsed = await parseDocxDocument(bytes);
-            extractedText = parsed.value || "";
-          } else if (isOdt) {
-            const parsed = extractOpenDocumentArchive(bytes, "application/vnd.oasis.opendocument.text", "odt");
-            extractedText = parsed.text;
-          } else if (isRtf) {
-            extractedText = extractRtfText(bytes);
-          } else {
-            extractedText = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-          }
-          extractedText = extractedText.replace(/\u0000/g, "").trim();
+          const extracted = await extractDocumentText({
+            bytes,
+            isPdf,
+            isDocx,
+            isOdt,
+            isRtf,
+            clientExtractedText: typeof item?.extractedText === "string" ? item.extractedText.trim() : "",
+          });
+          extractedText = extracted.text;
+          pageCount = extracted.pageCount;
+          browserTextProvided = extracted.browserTextProvided;
           if (!extractedText) throw Object.assign(new Error("No readable text was found in this document."), { code: "CHAT_DOCUMENT_EMPTY" });
           if (extractedText.length > MAX_EXTRACTED_CHARS || totalExtractedChars + extractedText.length > MAX_EXTRACTED_CHARS) {
             throw Object.assign(new Error("Extracted document text exceeds the 100,000 character limit."), { code: "CHAT_DOCUMENT_TEXT_TOO_LARGE", statusCode: 413 });
