@@ -5,7 +5,7 @@ import { extractEpubArchive } from "../infrastructure/chat-parsers/epubParser.js
 import { extractOpenDocumentArchive } from "../infrastructure/chat-parsers/openDocumentParser.js";
 import { extractRtfText, parseDocxDocument, parsePdfDocument } from "../infrastructure/chat-parsers/documentParser.js";
 import { extractMhtmlArchive } from "../infrastructure/chat-parsers/mhtmlParser.js";
-import { extractEmlMessage, extractMboxArchive, extractOutlookMsg, extractOutlookPst } from "../infrastructure/chat-parsers/emailParser.js";
+import { validateEmailOfficeZipArchive, extractEmlMessage, extractMboxArchive, extractOutlookMsg, extractOutlookPst } from "../infrastructure/chat-parsers/emailParser.js";
 import ExcelJS from "exceljs";
 import csvParser from "csv-parser";
 import { Readable } from "node:stream";
@@ -15,34 +15,6 @@ import { mimeFor } from "../../storage/infrastructure/createServerStorageService
 import { parseStorageFileReference } from "../../storage/application/storageFileReference.js";
 import { persistGeneratedChatFiles } from "../application/persistGeneratedChatFiles.js";
 import { DEVELOPER_TEXT_EXTENSIONS, extractDeveloperProjectTar, extractDeveloperProjectZip } from "../infrastructure/chat-parsers/developerArchiveParser.js";
-
-function validateEmailOfficeZipArchive(zipBuffer) {
-  const minEocd = Math.max(0, zipBuffer.length - 65_557);
-  let eocd = -1;
-  for (let offset = zipBuffer.length - 22; offset >= minEocd; offset -= 1) {
-    if (zipBuffer.readUInt32LE(offset) === 0x06054b50) { eocd = offset; break; }
-  }
-  if (eocd < 0 || eocd + 22 > zipBuffer.length) throw Object.assign(new Error("Email XLSX attachment is not a valid ZIP package."), { code: "CHAT_EMAIL_OFFICE_ARCHIVE_INVALID" });
-  const disk = zipBuffer.readUInt16LE(eocd + 4), centralDisk = zipBuffer.readUInt16LE(eocd + 6), diskEntries = zipBuffer.readUInt16LE(eocd + 8), entryCount = zipBuffer.readUInt16LE(eocd + 10);
-  const centralSize = zipBuffer.readUInt32LE(eocd + 12), centralOffset = zipBuffer.readUInt32LE(eocd + 16);
-  if (disk || centralDisk || diskEntries !== entryCount || entryCount > 500 || centralOffset + centralSize > eocd || entryCount === 0) throw Object.assign(new Error("Email XLSX attachment has an unsupported or oversized ZIP directory."), { code: "CHAT_EMAIL_OFFICE_ARCHIVE_LIMIT", statusCode: 413 });
-  let offset = centralOffset, expandedBytes = 0;
-  for (let index = 0; index < entryCount; index += 1) {
-    if (offset + 46 > zipBuffer.length || zipBuffer.readUInt32LE(offset) !== 0x02014b50) throw Object.assign(new Error("Email XLSX attachment contains a malformed ZIP entry."), { code: "CHAT_EMAIL_OFFICE_ARCHIVE_INVALID" });
-    const flags = zipBuffer.readUInt16LE(offset + 8), method = zipBuffer.readUInt16LE(offset + 10), compressedSize = zipBuffer.readUInt32LE(offset + 20), uncompressedSize = zipBuffer.readUInt32LE(offset + 24);
-    const nameLength = zipBuffer.readUInt16LE(offset + 28), extraLength = zipBuffer.readUInt16LE(offset + 30), commentLength = zipBuffer.readUInt16LE(offset + 32), localOffset = zipBuffer.readUInt32LE(offset + 42);
-    const name = zipBuffer.subarray(offset + 46, offset + 46 + nameLength).toString("utf8");
-    if (!nameLength || offset + 46 + nameLength + extraLength + commentLength > zipBuffer.length || !name || name.startsWith("/") || name.includes("\\") || name.split("/").includes("..") || (flags & 1) || ![0, 8].includes(method) || compressedSize === 0xffffffff || uncompressedSize === 0xffffffff || localOffset === 0xffffffff) throw Object.assign(new Error("Email XLSX attachment contains an unsafe or unsupported ZIP entry."), { code: "CHAT_EMAIL_OFFICE_ARCHIVE_INVALID" });
-    if (uncompressedSize > 5 * 1024 * 1024 || (uncompressedSize > 0 && (compressedSize === 0 || uncompressedSize / compressedSize > 100))) throw Object.assign(new Error("Email XLSX attachment contains an oversized compressed entry."), { code: "CHAT_EMAIL_OFFICE_ARCHIVE_LIMIT", statusCode: 413 });
-    expandedBytes += uncompressedSize;
-    if (expandedBytes > 20 * 1024 * 1024) throw Object.assign(new Error("Email XLSX attachment expands beyond the 20 MB limit."), { code: "CHAT_EMAIL_OFFICE_ARCHIVE_LIMIT", statusCode: 413 });
-    if (localOffset + 30 > zipBuffer.length || zipBuffer.readUInt32LE(localOffset) !== 0x04034b50) throw Object.assign(new Error("Email XLSX attachment contains a malformed local ZIP header."), { code: "CHAT_EMAIL_OFFICE_ARCHIVE_INVALID" });
-    const localNameLength = zipBuffer.readUInt16LE(localOffset + 26), localExtraLength = zipBuffer.readUInt16LE(localOffset + 28);
-    if (localOffset + 30 + localNameLength + localExtraLength + compressedSize > zipBuffer.length) throw Object.assign(new Error("Email XLSX attachment contains an out-of-range ZIP entry."), { code: "CHAT_EMAIL_OFFICE_ARCHIVE_INVALID" });
-    offset += 46 + nameLength + extraLength + commentLength;
-  }
-  return { entryCount, expandedBytes };
-}
 
 async function extractEmailAttachmentContent(attachment) {
   const fileName = String(attachment?.fileName || "email-attachment").replace(/[\\/\r\n]/g, "_").slice(0, 120);
