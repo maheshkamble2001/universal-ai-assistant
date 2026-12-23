@@ -216,6 +216,10 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           await recordDocumentEvent("ai.chat.document.validation_failed", "FAILURE", { fileName, code: "CHAT_DOCUMENT_TYPE_INVALID" });
           return res.status(400).json({ success: false, code: "CHAT_DOCUMENT_TYPE_INVALID", message: "Upload PDF, DOCX, ODT, TXT, RTF, Markdown, LOG, YAML, SQL or LaTeX documents only." });
         }
+        const mimeType = match[1];
+        const encoded = match[2];
+        const bytes = Buffer.from(encoded, "base64");
+        const isBase64Valid = bytes.length > 0 && bytes.toString("base64") === encoded;
         if (!isBase64Valid) {
           await recordDocumentEvent("ai.chat.document.validation_failed", "FAILURE", { fileName, mimeType, code: "CHAT_DOCUMENT_INVALID" });
           return res.status(400).json({ success: false, code: "CHAT_DOCUMENT_INVALID", message: "Document data is malformed." });
