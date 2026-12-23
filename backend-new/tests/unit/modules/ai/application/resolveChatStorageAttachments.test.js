@@ -53,7 +53,7 @@ test("preserves storage validation errors for missing providers, empty files and
     { code: "CHAT_STORAGE_FILE_NOT_FOUND", statusCode: 404 },
   );
   await assert.rejects(
-    resolveChatStorageAttachments({ storageReferences: [reference()], actorUserId: 7, providerManager: { getFile: async () => ({ body: Buffer.from("x") }) }, requestBody: { images: [{ fileName: "inline.png" }] } }),
+    resolveChatStorageAttachments({ storageReferences: [reference("audio", null, "voice.mp3")], actorUserId: 7, providerManager: { getFile: async () => ({ body: Buffer.from("x") }) }, requestBody: { audio: { fileName: "inline.mp3" } } }),
     { code: "CHAT_STORAGE_REFERENCE_CONFLICT", statusCode: 400 },
   );
 });
