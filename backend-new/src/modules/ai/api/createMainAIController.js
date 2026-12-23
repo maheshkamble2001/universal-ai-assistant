@@ -16,7 +16,7 @@ import { processChatStructuredData } from "../application/processChatStructuredD
 import { processChatDeveloperFiles } from "../application/processChatDeveloperFiles.js";
 import { processChatDeveloperProjects } from "../application/processChatDeveloperProjects.js";
 import { persistGeneratedChatFiles } from "../application/persistGeneratedChatFiles.js";
-import { parseVideoInput } from "../infrastructure/chat-parsers/mediaInputParser.js";
+import { processChatVideo } from "../application/processChatVideo.js";
 import { processChatAudio } from "../application/processChatAudio.js";
 import { parsePublicWebsiteUrl } from "../infrastructure/chat-parsers/websiteParser.js";
 import { parseChatPresentation, extractChatPresentation } from "../application/processChatPresentation.js";
@@ -484,25 +484,18 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         try { await activityService?.record?.({ actorUserId, actorType: ["ai.chat.video.received", "ai.chat.video.validated"].includes(action) ? "USER" : "AI", module: "AI", action, entityType: "chat_request", outcome, requestId, details }); }
         catch { /* video logs must not interrupt Chat AI */ }
       };
-      if (rawVideo !== undefined) {
-        const parsedVideoInput = parseVideoInput(rawVideo);
-        const { fileName, parsed: parsedVideo } = parsedVideoInput;
-        if (!parsedVideo || typeof mainAIService.analyzeVideo !== "function") {
-          await recordVideoEvent("ai.chat.video.validation_failed", "FAILURE", { fileName, code: "CHAT_VIDEO_TYPE_INVALID" });
-          return res.status(400).json({ success: false, code: "CHAT_VIDEO_TYPE_INVALID", message: "Upload a supported MP4, WEBM, MOV, AVI or MKV video." });
-        }
-        const { mimeType, encoded, bytes, isBase64Valid, signatureValid } = parsedVideo;
-        if (!bytes.length || !isBase64Valid || !signatureValid) {
-          await recordVideoEvent("ai.chat.video.validation_failed", "FAILURE", { fileName, mimeType, sizeBytes: bytes.length, code: "CHAT_VIDEO_SIGNATURE_INVALID" });
-          return res.status(400).json({ success: false, code: "CHAT_VIDEO_SIGNATURE_INVALID", message: "Video content does not match its declared file type." });
-        }
-        if (bytes.length > 10 * 1024 * 1024) {
-          await recordVideoEvent("ai.chat.video.validation_failed", "FAILURE", { fileName, mimeType, sizeBytes: bytes.length, code: "CHAT_VIDEO_TOO_LARGE" });
-          return res.status(413).json({ success: false, code: "CHAT_VIDEO_TOO_LARGE", message: "A video must be 10 MB or smaller." });
-        }
-        video = { fileName, mimeType, data: encoded, sizeBytes: bytes.length };
-        await recordVideoEvent("ai.chat.video.received", "SUCCESS", { inputType: "video", fileName, mimeType, sizeBytes: bytes.length });
-        await recordVideoEvent("ai.chat.video.validated", "SUCCESS", { inputType: "video", fileName, mimeType, sizeBytes: bytes.length });
+      try {
+        video = await processChatVideo({
+          rawVideo,
+          canAnalyze: typeof mainAIService.analyzeVideo === "function",
+          recordEvent: recordVideoEvent,
+        });
+      } catch (error) {
+        return res.status(Number(error?.statusCode) === 413 ? 413 : 400).json({
+          success: false,
+          code: error?.code || "CHAT_VIDEO_TYPE_INVALID",
+          message: error?.message || "Upload a supported MP4, WEBM, MOV, AVI or MKV video.",
+        });
       }
       if (pst) documents.push({ fileName: pst.fileName, mimeType: pst.mimeType, text: pst.text, inputType: "pst" });
       if (mbox) documents.push({ fileName: mbox.fileName, mimeType: mbox.mimeType, text: mbox.text, inputType: "mbox" });
