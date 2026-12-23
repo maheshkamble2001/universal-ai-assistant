@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseVideoDataUrl } from "../../../../src/modules/ai/infrastructure/chat-parsers/videoParser.js";
+import { parseVideoDataUrl } from "../../../../../../src/modules/ai/infrastructure/chat-parsers/videoParser.js";
 
 test("parses supported video data URLs and validates signatures", () => {
   const bytes = Buffer.from([0, 0, 0, 24, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d]);
