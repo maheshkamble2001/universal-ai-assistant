@@ -41,7 +41,6 @@ export async function processChatEmailAttachments({
       }
       emailAttachmentImages.push({ ...extracted, sourceType });
       emailAttachmentRecords.push({ sourceType, fileName, kind: "image", sizeBytes: extracted.sizeBytes });
-      emailAttachmentImageBytes += extracted.sizeBytes;
       await record(sourceType, "extracted", "SUCCESS", { ...details, extractedType: "image", extractedBytes: extracted.sizeBytes });
     } else if (extracted.status === "document") {
       if (totalExtractedChars + emailAttachmentTextCharacters + extracted.text.length > 100_000 || emailAttachmentDocuments.length >= maxDocuments) {
