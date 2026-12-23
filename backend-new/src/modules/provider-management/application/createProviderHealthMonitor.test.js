@@ -109,7 +109,11 @@ test("circuit state opens after three consecutive failed health checks and close
     { id: 4, model_id: 12, success: 0, tested_at: "2026-12-23T10:03:00.000Z" },
     { id: 5, model_id: 12, success: 0, tested_at: "2026-12-23T10:02:00.000Z" },
   );
-  const monitor = createProviderHealthMonitor({ models, registry: { testModel: async () => null } });
+  const monitor = createProviderHealthMonitor({
+    models,
+    registry: { testModel: async () => null },
+    now: () => Date.parse("2026-12-23T10:03:30.000Z"),
+  });
   assert.deepEqual(await monitor.getUnhealthyProviders([
     { providerId: "groq", modelKey: "llama-3.3-70b" },
     { providerId: "openai", modelKey: "gpt-4.1-mini" },
@@ -134,4 +138,24 @@ test("circuit state fails open when health history cannot be read", async () => 
     { providerId: "groq", modelKey: "llama-3.3-70b" },
   ]), []);
   assert.equal(warnings[0][0], "provider.health.circuit_read_failed");
+});
+
+
+test("circuit allows a half-open routing attempt after the health-check cooldown", async () => {
+  const { models, logs } = fixture();
+  logs.push(
+    { id: 1, model_id: 11, success: 0, tested_at: "2026-12-23T10:01:00.000Z" },
+    { id: 2, model_id: 11, success: 0, tested_at: "2026-12-23T10:02:00.000Z" },
+    { id: 3, model_id: 11, success: 0, tested_at: "2026-12-23T10:03:00.000Z" },
+  );
+  const monitor = createProviderHealthMonitor({
+    models,
+    registry: { testModel: async () => null },
+    cooldownMs: 900_000,
+    now: () => Date.parse("2026-12-23T10:20:00.000Z"),
+  });
+
+  assert.deepEqual(await monitor.getUnhealthyProviders([
+    { providerId: "groq", modelKey: "llama-3.3-70b" },
+  ]), []);
 });
