@@ -15,12 +15,11 @@ import { processChatEmailAttachments } from "../application/processChatEmailAtta
 import { processChatSpreadsheets } from "../application/processChatSpreadsheets.js";
 import { processChatStructuredData } from "../application/processChatStructuredData.js";
 import { processChatDeveloperFiles } from "../application/processChatDeveloperFiles.js";
+import { processChatDeveloperProjects } from "../application/processChatDeveloperProjects.js";
 import { persistGeneratedChatFiles } from "../application/persistGeneratedChatFiles.js";
-import { DEVELOPER_TEXT_EXTENSIONS, extractDeveloperProjectTar, extractDeveloperProjectZip } from "../infrastructure/chat-parsers/developerArchiveParser.js";
 import { parseAudioInput, parseVideoInput } from "../infrastructure/chat-parsers/mediaInputParser.js";
 import { parsePublicWebsiteUrl } from "../infrastructure/chat-parsers/websiteParser.js";
 import { parsePresentationDataUrl } from "../infrastructure/chat-parsers/presentationInputParser.js";
-import { parseDeveloperProjectDataUrl } from "../infrastructure/chat-parsers/developerProjectInputParser.js";
 import { parseImageInput } from "../infrastructure/chat-parsers/imageInputParser.js";
 
 
@@ -405,42 +404,24 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           message: error?.message || "Unable to read this developer file as UTF-8 text.",
         });
       }
-      const rawDeveloperProjects = Array.isArray(req.body?.developerProjects) ? req.body.developerProjects : [];
-      const developerProjects = [];
-      if (req.body?.developerProjects !== undefined && (!Array.isArray(rawDeveloperProjects) || rawDeveloperProjects.length !== 1)) {
-        await recordDeveloperEvent("ai.chat.developer_project.validation_failed", "FAILURE", { code: "CHAT_DEVELOPER_PROJECT_COUNT_INVALID" });
-        return res.status(400).json({ success: false, code: "CHAT_DEVELOPER_PROJECT_COUNT_INVALID", message: "Attach one project ZIP at a time." });
-      }
+      let developerProjects = [];
       let totalDeveloperProjectBytes = 0;
-      for (const [index, item] of rawDeveloperProjects.entries()) {
-        const parsedProject = parseDeveloperProjectDataUrl(item, index);
-        const { fileName, archiveType, mimeType, bytes: archiveBytes } = parsedProject;
-        if (!parsedProject.typeValid) {
-          await recordDeveloperEvent("ai.chat.developer_project.validation_failed", "FAILURE", { fileName, code: "CHAT_DEVELOPER_PROJECT_TYPE_INVALID" });
-          return res.status(400).json({ success: false, code: "CHAT_DEVELOPER_PROJECT_TYPE_INVALID", message: "Upload a ZIP, TAR or TAR.GZ project archive. 7Z is not supported yet." });
-        }
-        totalDeveloperProjectBytes += archiveBytes.length;
-        if (!archiveBytes.length || !parsedProject.isBase64Valid || archiveBytes.length > 15 * 1024 * 1024 || totalDeveloperProjectBytes > 15 * 1024 * 1024) {
-          await recordDeveloperEvent("ai.chat.developer_project.validation_failed", "FAILURE", { fileName, sizeBytes: archiveBytes.length, code: "CHAT_DEVELOPER_PROJECT_TOO_LARGE" });
-          return res.status(413).json({ success: false, code: "CHAT_DEVELOPER_PROJECT_TOO_LARGE", message: "Project archives must be 15 MB or smaller." });
-        }
-        if (!parsedProject.signatureValid) {
-          await recordDeveloperEvent("ai.chat.developer_project.validation_failed", "FAILURE", { fileName, mimeType, code: "CHAT_DEVELOPER_PROJECT_SIGNATURE_INVALID" });
-          return res.status(400).json({ success: false, code: "CHAT_DEVELOPER_PROJECT_SIGNATURE_INVALID", message: "The uploaded file signature does not match ZIP, TAR or TAR.GZ." });
-        }
-        await recordDeveloperEvent("ai.chat.developer_project.received", "SUCCESS", { inputType: "developer_project_archive", fileName, sizeBytes: archiveBytes.length });
-        await recordDeveloperEvent("ai.chat.developer_project.validated", "SUCCESS", { inputType: "developer_project_archive", fileName, sizeBytes: archiveBytes.length });
-        await recordDeveloperEvent("ai.chat.developer_project.extraction_started", "STARTED", { fileName });
-        try {
-          const extracted = archiveType === "zip" ? extractDeveloperProjectZip(archiveBytes) : extractDeveloperProjectTar(archiveBytes, archiveType === "tar.gz");
-          if (totalExtractedChars + extracted.text.length > MAX_EXTRACTED_CHARS) throw Object.assign(new Error("Combined extracted files exceed the 100,000 character limit."), { code: "CHAT_DEVELOPER_PROJECT_TEXT_TOO_LARGE", statusCode: 413 });
-          totalExtractedChars += extracted.text.length;
-          developerProjects.push({ fileName, mimeType, text: extracted.text, sizeBytes: archiveBytes.length, includedFiles: extracted.includedFiles, skippedEntries: extracted.skippedEntries, expandedBytes: extracted.expandedBytes, inputType: "developer_project", archiveType });
-          await recordDeveloperEvent("ai.chat.developer_project.extracted", "SUCCESS", { fileName, includedFiles: extracted.includedFiles, skippedEntries: extracted.skippedEntries, expandedBytes: extracted.expandedBytes, extractedCharacters: extracted.text.length });
-        } catch (error) {
-          await recordDeveloperEvent("ai.chat.developer_project.extraction_failed", "FAILURE", { fileName, code: error?.code || "CHAT_DEVELOPER_PROJECT_EXTRACTION_FAILED" });
-          return res.status(Number(error?.statusCode) === 413 ? 413 : 400).json({ success: false, code: error?.code || "CHAT_DEVELOPER_PROJECT_EXTRACTION_FAILED", message: error?.message || "Unable to analyze this project ZIP." });
-        }
+      try {
+        const processedDeveloperProjects = await processChatDeveloperProjects({
+          rawDeveloperProjects: req.body?.developerProjects,
+          developerProjectsProvided: req.body?.developerProjects !== undefined,
+          totalExtractedChars,
+          recordEvent: recordDeveloperEvent,
+        });
+        developerProjects = processedDeveloperProjects.developerProjects;
+        totalDeveloperProjectBytes = processedDeveloperProjects.totalDeveloperProjectBytes;
+        totalExtractedChars = processedDeveloperProjects.totalExtractedChars;
+      } catch (error) {
+        return res.status(Number(error?.statusCode) === 413 ? 413 : 400).json({
+          success: false,
+          code: error?.code || "CHAT_DEVELOPER_PROJECT_EXTRACTION_FAILED",
+          message: error?.message || "Unable to analyze this project ZIP.",
+        });
       }
       const rawPresentation = req.body?.presentation;
       let presentation = null;
