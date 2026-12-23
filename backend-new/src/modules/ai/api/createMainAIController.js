@@ -1,6 +1,5 @@
 import { parseStructuredDataContent } from "../infrastructure/chat-parsers/structuredDataParser.js";
 import { parseStructuredDataInput } from "../infrastructure/chat-parsers/structuredDataInputParser.js";
-import { extractEmailAttachmentContent } from "../infrastructure/chat-parsers/emailAttachmentParser.js";
 import { extractSpreadsheetContent, inspectSpreadsheetSignature } from "../infrastructure/chat-parsers/spreadsheetParser.js";
 import { extractPresentationPptx } from "../infrastructure/chat-parsers/presentationParser.js";
 import { AI_UTILITY_SCOPES } from "../../ai-utilities/domain/utilityCatalog.js";
@@ -15,6 +14,7 @@ import { processChatEmail } from "../application/processChatEmail.js";
 import { processChatMbox } from "../application/processChatMbox.js";
 import { processChatOutlookMsg } from "../application/processChatOutlookMsg.js";
 import { processChatOutlookPst } from "../application/processChatOutlookPst.js";
+import { processChatEmailAttachments } from "../application/processChatEmailAttachments.js";
 import { persistGeneratedChatFiles } from "../application/persistGeneratedChatFiles.js";
 import { DEVELOPER_TEXT_EXTENSIONS, extractDeveloperProjectTar, extractDeveloperProjectZip } from "../infrastructure/chat-parsers/developerArchiveParser.js";
 import { extractDeveloperSourceFile, normalizeDeveloperRelativePath } from "../infrastructure/chat-parsers/developerFileParser.js";
@@ -597,8 +597,6 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
       }
       if (pst) documents.push({ fileName: pst.fileName, mimeType: pst.mimeType, text: pst.text, inputType: "pst" });
       if (mbox) documents.push({ fileName: mbox.fileName, mimeType: mbox.mimeType, text: mbox.text, inputType: "mbox" });
-      const emailAttachmentDocuments = [], emailAttachmentImages = [], emailAttachmentRecords = [];
-      let emailAttachmentImageBytes = 0, emailAttachmentTextCharacters = 0;
       const maxEmailAttachmentDocuments = Math.max(0, 22 - documents.length - htmlDocuments.length - Number(Boolean(ebook)) - Number(Boolean(mhtml)) - Number(Boolean(email)) - Number(Boolean(outlookMsg)) - spreadsheets.length - structuredData.length - Number(Boolean(presentation)) - developerProjects.length - developerFiles.length - Number(Boolean(audio)) - Number(Boolean(video)) - Number(Boolean(website)));
       const emailAttachmentInputs = [
         ...(email?.metrics?.attachments || []).map((item) => ({ ...item, sourceType: "email" })),
@@ -606,41 +604,23 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         ...(pst?.metrics?.attachments || []).map((item) => ({ ...item, sourceType: "pst" })),
         ...(mbox?.metrics?.attachments || []).map((item) => ({ ...item, sourceType: "mbox" })),
       ].slice(0, 10);
-      const recordEmailAttachmentEvent = async (sourceType, action, outcome, details = {}) => {
-        const prefix = sourceType === "outlook_msg" ? "ai.chat.outlook_msg.attachment." : sourceType === "pst" ? "ai.chat.pst.attachment." : sourceType === "mbox" ? "ai.chat.mbox.attachment." : "ai.chat.email.attachment.";
-        const writer = sourceType === "outlook_msg" ? recordOutlookMsgEvent : sourceType === "pst" ? recordPstEvent : sourceType === "mbox" ? recordMboxEvent : recordEmailEvent;
-        await writer(prefix + action, outcome, details);
-      };
-      for (const [index, attachment] of emailAttachmentInputs.entries()) {
-        const sourceType = attachment.sourceType, fileName = String(attachment.fileName || "email-attachment").slice(0, 120);
-        const details = { attachmentIndex: index + 1, fileName, mimeType: attachment.mimeType || "application/octet-stream", sizeBytes: attachment.bytes?.length || 0 };
-        await recordEmailAttachmentEvent(sourceType, "received", "SUCCESS", details);
-        await recordEmailAttachmentEvent(sourceType, "validated", "SUCCESS", details);
-        await recordEmailAttachmentEvent(sourceType, "extraction_started", "STARTED", details);
-        const extracted = await extractEmailAttachmentContent(attachment);
-        if (extracted.status === "image") {
-          if (emailAttachmentImages.length >= 10 || emailAttachmentImageBytes + extracted.sizeBytes > 15 * 1024 * 1024) {
-            await recordEmailAttachmentEvent(sourceType, "extraction_skipped", "FAILURE", { ...details, code: "EMAIL_ATTACHMENT_IMAGE_LIMIT" });
-            continue;
-          }
-          emailAttachmentImages.push({ ...extracted, sourceType });
-          emailAttachmentRecords.push({ sourceType, fileName, kind: "image", sizeBytes: extracted.sizeBytes });
-          await recordEmailAttachmentEvent(sourceType, "extracted", "SUCCESS", { ...details, extractedType: "image", extractedBytes: extracted.sizeBytes });
-        } else if (extracted.status === "document") {
-          if (totalExtractedChars + emailAttachmentTextCharacters + extracted.text.length > 100_000 || emailAttachmentDocuments.length >= maxEmailAttachmentDocuments) {
-            await recordEmailAttachmentEvent(sourceType, "extraction_skipped", "FAILURE", { ...details, code: "EMAIL_ATTACHMENT_TEXT_LIMIT" });
-            continue;
-          }
-          emailAttachmentTextCharacters += extracted.text.length;
-          emailAttachmentDocuments.push({ fileName: extracted.fileName, mimeType: extracted.mimeType, text: extracted.text, sizeBytes: extracted.sizeBytes, inputType: "email_attachment", sourceType, metadata: extracted.metadata });
-          emailAttachmentRecords.push({ sourceType, fileName, kind: "document", extractedCharacters: extracted.text.length });
-          await recordEmailAttachmentEvent(sourceType, "extracted", "SUCCESS", { ...details, extractedType: "document", extractedCharacters: extracted.text.length });
-        } else if (extracted.status === "failed") {
-          await recordEmailAttachmentEvent(sourceType, "extraction_failed", "FAILURE", { ...details, code: extracted.reason || "EMAIL_ATTACHMENT_EXTRACTION_FAILED" });
-        } else {
-          await recordEmailAttachmentEvent(sourceType, "extraction_skipped", "FAILURE", { ...details, code: extracted.reason || "EMAIL_ATTACHMENT_UNSUPPORTED" });
-        }
-      }
+      const processedEmailAttachments = await processChatEmailAttachments({
+        attachments: emailAttachmentInputs,
+        maxDocuments: maxEmailAttachmentDocuments,
+        totalExtractedChars,
+        recordEvent: async (sourceType, action, outcome, details = {}) => {
+          const prefix = sourceType === "outlook_msg" ? "ai.chat.outlook_msg.attachment." : sourceType === "pst" ? "ai.chat.pst.attachment." : sourceType === "mbox" ? "ai.chat.mbox.attachment." : "ai.chat.email.attachment.";
+          const writer = sourceType === "outlook_msg" ? recordOutlookMsgEvent : sourceType === "pst" ? recordPstEvent : sourceType === "mbox" ? recordMboxEvent : recordEmailEvent;
+          await writer(prefix + action, outcome, details);
+        },
+      });
+      const {
+        emailAttachmentDocuments,
+        emailAttachmentImages,
+        emailAttachmentRecords,
+        emailAttachmentImageBytes,
+        emailAttachmentTextCharacters,
+      } = processedEmailAttachments;
       const rawImages = Array.isArray(req.body?.images) ? req.body.images : req.body?.image ? [req.body.image] : [];
       const hasImageInput = req.body?.images !== undefined || req.body?.image !== undefined;
       const images = [];
