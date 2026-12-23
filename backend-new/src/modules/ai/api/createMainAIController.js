@@ -27,6 +27,8 @@ import { parseSpreadsheetDataUrl } from "../infrastructure/chat-parsers/spreadsh
 import { parseMhtmlDataUrl, parseEmlDataUrl, parseMboxDataUrl, parseOutlookMsgDataUrl, parseOutlookPstDataUrl } from "../infrastructure/chat-parsers/emailArchiveInputParser.js";
 
 
+const MAX_EXTRACTED_CHARS = 100_000;
+
 export function createMainAIController({ mainAIService, chatAIUtilityService = null, progressService = null, chatDataService = null, activityService = null, serverStorageRoot = null, providerManager = null } = {}) {
   if (!mainAIService || typeof mainAIService.generate !== "function") {
     throw new TypeError("Main AI service is required.");
