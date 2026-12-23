@@ -316,7 +316,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         pst = processedPst.pst;
         totalExtractedChars = processedPst.totalExtractedChars;
       } catch (error) {
-        return res.status(Number(error?.statusCode) === 413 ? 413 : Number(error?.statusCode) === 503 ? 503 : 400).json({
+        return res.status(Number(error?.statusCode) === 413 ? 413 : 400).json({
           success: false,
           code: error?.code || "CHAT_PST_EXTRACTION_FAILED",
           message: error?.message || "Unable to extract this Outlook PST mailbox.",
