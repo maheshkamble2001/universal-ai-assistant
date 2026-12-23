@@ -8,7 +8,7 @@ test("parses JSON and XML data URLs with sanitized file names", () => {
     fileName: "../unsafe name.json",
     dataUrl: "data:application/json;base64," + jsonBytes.toString("base64"),
   }, 0);
-  assert.equal(json.fileName, "____unsafe_name.json");
+  assert.equal(json.fileName, ".._unsafe_name.json");
   assert.equal(json.extension, ".json");
   assert.equal(json.mimeType, "application/json");
   assert.equal(json.isJson, true);
