@@ -546,7 +546,7 @@ test("extracts HTML documents and records parser-provided title metadata", async
       message: "Summarize this page",
       htmlDocuments: [{
         fileName: "project-overview.html",
-        dataUrl: \`data:text/html;base64,\${Buffer.from(html).toString("base64")}\`,
+        dataUrl: "data:text/html;base64," + Buffer.from(html).toString("base64"),
       }],
     },
     requestId: "req-html-parser-metadata",
