@@ -53,7 +53,7 @@ test("skips document text that exceeds the combined character limit or available
   ]);
 });
 
-test("skips images beyond the aggregate image byte limit", async () => {
+test("returns image byte accounting for the controller to aggregate with direct images", async () => {
   const audit = makeAudit();
   const result = await processChatEmailAttachments({
     attachments: [
@@ -65,10 +65,9 @@ test("skips images beyond the aggregate image byte limit", async () => {
       status: "image", fileName: attachment.fileName, mimeType: "image/jpeg", data: "x", sizeBytes: 10 * 1024 * 1024,
     }),
   });
-  assert.equal(result.emailAttachmentImages.length, 1);
-  assert.equal(result.emailAttachmentImageBytes, 10 * 1024 * 1024);
-  assert.equal(audit.records.at(-1)[1], "extraction_skipped");
-  assert.equal(audit.records.at(-1)[3].code, "EMAIL_ATTACHMENT_IMAGE_LIMIT");
+  assert.equal(result.emailAttachmentImages.length, 2);
+  assert.equal(result.emailAttachmentImageBytes, 0);
+  assert.equal(audit.records.filter(([, action]) => action === "extracted").length, 2);
 });
 
 test("records failed and unsupported attachment extraction without failing the batch", async () => {
