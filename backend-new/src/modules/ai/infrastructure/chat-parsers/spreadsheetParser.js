@@ -1,6 +1,7 @@
 import ExcelJS from "exceljs";
 import csvParser from "csv-parser";
 import { Readable } from "node:stream";
+import { extractOpenDocumentArchive } from "./openDocumentParser.js";
 
 const MAX_SPREADSHEET_ROWS = 5000;
 const MAX_SPREADSHEET_COLUMNS = 100;
