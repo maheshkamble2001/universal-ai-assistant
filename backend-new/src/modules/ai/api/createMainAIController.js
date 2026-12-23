@@ -16,6 +16,7 @@ import { persistGeneratedChatFiles } from "../application/persistGeneratedChatFi
 import { DEVELOPER_TEXT_EXTENSIONS, extractDeveloperProjectTar, extractDeveloperProjectZip } from "../infrastructure/chat-parsers/developerArchiveParser.js";
 import { extractDeveloperSourceFile, normalizeDeveloperRelativePath } from "../infrastructure/chat-parsers/developerFileParser.js";
 import { hasValidAudioSignature, hasValidVideoSignature } from "../infrastructure/chat-parsers/mediaSignatureParser.js";
+import { inspectDocumentSignature } from "../infrastructure/chat-parsers/documentSignatureParser.js";
 
 
 export function createMainAIController({ mainAIService, chatAIUtilityService = null, progressService = null, chatDataService = null, activityService = null, serverStorageRoot = null, providerManager = null } = {}) {
@@ -221,14 +222,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           await recordDocumentEvent("ai.chat.document.validation_failed", "FAILURE", { fileName, mimeType, sizeBytes: bytes.length, code: "CHAT_DOCUMENT_TOO_LARGE" });
           return res.status(413).json({ success: false, code: "CHAT_DOCUMENT_TOO_LARGE", message: "Each document must be 10 MB or smaller and all documents together must be 20 MB or smaller." });
         }
-        const isPdf = mimeType === "application/pdf" && bytes.subarray(0, 5).toString("ascii") === "%PDF-";
-        const isDocx = mimeType === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" && bytes.subarray(0, 2).toString("ascii") === "PK";
-        const isOdt = mimeType === "application/vnd.oasis.opendocument.text" && bytes.subarray(0, 2).toString("ascii") === "PK";
-        const isRtf = ["application/rtf", "text/rtf"].includes(mimeType) && /^\{\\rtf[0-9]?/i.test(bytes.subarray(0, 32).toString("latin1"));
-        const textDocumentExtensions = new Set([".txt", ".md", ".log", ".yaml", ".yml", ".sql", ".tex"]);
-        const textDocumentMimeTypes = new Set(["text/plain", "text/markdown", "text/x-markdown", "text/x-yaml", "text/yaml", "application/x-yaml", "application/yaml", "application/sql", "application/x-sql", "text/x-sql", "text/x-log", "application/x-tex", "text/x-tex", "application/octet-stream"]);
-        const extension = fileName.toLowerCase().match(/\.[^.]+$/)?.[0] || "";
-        const isText = textDocumentMimeTypes.has(mimeType) && textDocumentExtensions.has(extension) && !bytes.includes(0);
+        const { isPdf, isDocx, isOdt, isRtf, isText } = inspectDocumentSignature({ fileName, mimeType, bytes });
         if (!(isPdf || isDocx || isOdt || isRtf || isText)) {
           await recordDocumentEvent("ai.chat.document.validation_failed", "FAILURE", { fileName, mimeType, code: "CHAT_DOCUMENT_SIGNATURE_INVALID" });
           return res.status(400).json({ success: false, code: "CHAT_DOCUMENT_SIGNATURE_INVALID", message: "The document content does not match its declared file type." });
