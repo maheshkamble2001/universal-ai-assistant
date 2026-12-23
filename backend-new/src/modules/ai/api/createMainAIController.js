@@ -4,7 +4,7 @@ import { extractEmailAttachmentContent } from "../infrastructure/chat-parsers/em
 import { extractSpreadsheetContent, inspectSpreadsheetSignature } from "../infrastructure/chat-parsers/spreadsheetParser.js";
 import { extractPresentationPptx } from "../infrastructure/chat-parsers/presentationParser.js";
 import { AI_UTILITY_SCOPES } from "../../ai-utilities/domain/utilityCatalog.js";
-import { extractEmlMessage, extractMboxArchive, extractOutlookMsg, extractOutlookPst } from "../infrastructure/chat-parsers/emailParser.js";
+import { extractMboxArchive, extractOutlookMsg, extractOutlookPst } from "../infrastructure/chat-parsers/emailParser.js";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { resolveChatStorageAttachments } from "../application/resolveChatStorageAttachments.js";
@@ -12,6 +12,7 @@ import { processChatDocuments } from "../application/processChatDocuments.js";
 import { processChatHtmlDocuments } from "../application/processChatHtmlDocuments.js";
 import { processChatEbook } from "../application/processChatEbook.js";
 import { processChatMhtml } from "../application/processChatMhtml.js";
+import { processChatEmail } from "../application/processChatEmail.js";
 import { persistGeneratedChatFiles } from "../application/persistGeneratedChatFiles.js";
 import { DEVELOPER_TEXT_EXTENSIONS, extractDeveloperProjectTar, extractDeveloperProjectZip } from "../infrastructure/chat-parsers/developerArchiveParser.js";
 import { extractDeveloperSourceFile, normalizeDeveloperRelativePath } from "../infrastructure/chat-parsers/developerFileParser.js";
@@ -22,7 +23,7 @@ import { parseDeveloperProjectDataUrl } from "../infrastructure/chat-parsers/dev
 import { parseImageInput } from "../infrastructure/chat-parsers/imageInputParser.js";
 import { parseDeveloperFileDataUrl } from "../infrastructure/chat-parsers/developerFileInputParser.js";
 import { parseSpreadsheetDataUrl } from "../infrastructure/chat-parsers/spreadsheetInputParser.js";
-import { parseEmlDataUrl, parseMboxDataUrl, parseOutlookMsgDataUrl, parseOutlookPstDataUrl } from "../infrastructure/chat-parsers/emailArchiveInputParser.js";
+import { parseMboxDataUrl, parseOutlookMsgDataUrl, parseOutlookPstDataUrl } from "../infrastructure/chat-parsers/emailArchiveInputParser.js";
 
 
 const MAX_EXTRACTED_CHARS = 100_000;
@@ -244,32 +245,21 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         try { await activityService?.record?.({ actorUserId, actorType: action.endsWith(".received") || action.endsWith(".validated") ? "USER" : "AI", module: "AI", action, entityType: "chat_request", outcome, requestId, details }); }
         catch { /* email audit must never interrupt Chat AI */ }
       };
-      const rawEmail = req.body?.email;
       let email = null;
-      if (rawEmail !== undefined && rawEmail !== null) {
-        const parsedEmail = parseEmlDataUrl(rawEmail);
-        const { typeValid, fileName, bytes, isBase64Valid } = parsedEmail;
-        if (!typeValid || !isBase64Valid) {
-          await recordEmailEvent("ai.chat.email.validation_failed", "FAILURE", { fileName, code: "CHAT_EML_TYPE_INVALID" });
-          return res.status(400).json({ success: false, code: "CHAT_EML_TYPE_INVALID", message: "Upload a valid .eml email message." });
-        }
-        if (bytes.length > 15 * 1024 * 1024) {
-          await recordEmailEvent("ai.chat.email.validation_failed", "FAILURE", { fileName, sizeBytes: bytes.length, code: "CHAT_EML_TOO_LARGE" });
-          return res.status(413).json({ success: false, code: "CHAT_EML_TOO_LARGE", message: "An EML email file must be 15 MB or smaller." });
-        }
-        await recordEmailEvent("ai.chat.email.received", "SUCCESS", { fileName, sizeBytes: bytes.length });
-        await recordEmailEvent("ai.chat.email.validated", "SUCCESS", { fileName, sizeBytes: bytes.length });
-        await recordEmailEvent("ai.chat.email.extraction_started", "STARTED", { fileName });
-        try {
-          const extracted = extractEmlMessage(bytes);
-          if (totalExtractedChars + extracted.text.length > 100_000) throw Object.assign(new Error("Combined extracted email and document text exceeds the 100,000 character limit."), { code: "CHAT_EML_TEXT_TOO_LARGE", statusCode: 413 });
-          totalExtractedChars += extracted.text.length;
-          email = { fileName, mimeType: "message/rfc822", text: extracted.text, sizeBytes: bytes.length, metrics: extracted, inputType: "email" };
-          await recordEmailEvent("ai.chat.email.extracted", "SUCCESS", { fileName, subjectPresent: Boolean(extracted.subject), attachmentCount: extracted.attachmentCount, extractableAttachmentCount: extracted.attachments.length, mimePartCount: extracted.partCount, expandedBytes: extracted.expandedBytes, extractedCharacters: extracted.extractedCharacters });
-        } catch (error) {
-          await recordEmailEvent("ai.chat.email.extraction_failed", "FAILURE", { fileName, code: error?.code || "CHAT_EML_EXTRACTION_FAILED" });
-          return res.status(Number(error?.statusCode) === 413 ? 413 : 400).json({ success: false, code: error?.code || "CHAT_EML_EXTRACTION_FAILED", message: error?.message || "Unable to extract this email message." });
-        }
+      try {
+        const processedEmail = await processChatEmail({
+          rawEmail: req.body?.email,
+          totalExtractedChars,
+          recordEvent: recordEmailEvent,
+        });
+        email = processedEmail.email;
+        totalExtractedChars = processedEmail.totalExtractedChars;
+      } catch (error) {
+        return res.status(Number(error?.statusCode) === 413 ? 413 : 400).json({
+          success: false,
+          code: error?.code || "CHAT_EML_EXTRACTION_FAILED",
+          message: error?.message || "Unable to extract this email message.",
+        });
       }
       const recordMboxEvent = async (action, outcome, details = {}) => {
         try { await activityService?.record?.({ actorUserId, actorType: action.endsWith(".received") || action.endsWith(".validated") ? "USER" : "AI", module: "AI", action, entityType: "chat_request", outcome, requestId, details }); }
