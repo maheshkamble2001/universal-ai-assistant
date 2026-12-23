@@ -1,6 +1,5 @@
 import { parseStructuredDataContent } from "../infrastructure/chat-parsers/structuredDataParser.js";
 import { parseStructuredDataInput } from "../infrastructure/chat-parsers/structuredDataInputParser.js";
-import { extractSpreadsheetContent, inspectSpreadsheetSignature } from "../infrastructure/chat-parsers/spreadsheetParser.js";
 import { extractPresentationPptx } from "../infrastructure/chat-parsers/presentationParser.js";
 import { AI_UTILITY_SCOPES } from "../../ai-utilities/domain/utilityCatalog.js";
 import fs from "node:fs/promises";
@@ -25,7 +24,6 @@ import { parsePresentationDataUrl } from "../infrastructure/chat-parsers/present
 import { parseDeveloperProjectDataUrl } from "../infrastructure/chat-parsers/developerProjectInputParser.js";
 import { parseImageInput } from "../infrastructure/chat-parsers/imageInputParser.js";
 import { parseDeveloperFileDataUrl } from "../infrastructure/chat-parsers/developerFileInputParser.js";
-import { parseSpreadsheetDataUrl } from "../infrastructure/chat-parsers/spreadsheetInputParser.js";
 
 
 const MAX_EXTRACTED_CHARS = 100_000;
