@@ -5,7 +5,7 @@ import { processChatOutlookMsg } from "../../../../../src/modules/ai/application
 function msgDataUrl(bytes = Buffer.from("msg-content"), fileName = "mail.msg") {
   return {
     fileName,
-    dataUrl: \`data:application/vnd.ms-outlook;base64,\${bytes.toString("base64")}\`,
+    dataUrl: "data:application/vnd.ms-outlook;base64," + bytes.toString("base64"),
   };
 }
 
