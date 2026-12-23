@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { processChatDocuments } from "../../../../../../src/modules/ai/application/processChatDocuments.js";
+import { processChatDocuments } from "../../../../../src/modules/ai/application/processChatDocuments.js";
 
 const dataUrl = (mime, text) => "data:" + mime + ";base64," + Buffer.from(text).toString("base64");
 const events = () => {
