@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { resolveChatStorageAttachments } from "../../../../src/modules/ai/application/resolveChatStorageAttachments.js";
-import { createStorageFileReference } from "../../../../src/modules/storage/application/storageFileReference.js";
+import { resolveChatStorageAttachments } from "../../../../../src/modules/ai/application/resolveChatStorageAttachments.js";
+import { createStorageFileReference } from "../../../../../src/modules/storage/application/storageFileReference.js";
 
 const reference = (inputField = "images", inputIndex = 0, fileName = "photo.png") => ({
   id: createStorageFileReference("server-filesystem", "users/7/chat/photo.png"),
