@@ -8,7 +8,6 @@ import { extractEmlMessage, extractMboxArchive, extractOutlookMsg, extractOutloo
 import ExcelJS from "exceljs";
 import csvParser from "csv-parser";
 import { Readable } from "node:stream";
-import { inflateRawSync } from "node:zlib";
 import { SaxesParser } from "saxes";
 import fs from "node:fs/promises";
 import path from "node:path";
