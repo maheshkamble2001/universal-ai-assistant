@@ -1,4 +1,4 @@
-import { inspectStructuredJson, inspectStructuredXml } from "../infrastructure/chat-parsers/structuredDataParser.js";
+import { parseStructuredDataContent } from "../infrastructure/chat-parsers/structuredDataParser.js";
 import { extractEmailAttachmentContent } from "../infrastructure/chat-parsers/emailAttachmentParser.js";
 import { extractSpreadsheetContent } from "../infrastructure/chat-parsers/spreadsheetParser.js";
 import { extractHtmlDocument } from "../infrastructure/chat-parsers/htmlDocumentParser.js";
@@ -593,17 +593,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         await recordStructuredDataEvent("ai.chat.structured_data.validated", "SUCCESS", { inputType: "structured_data", fileName, extension, sizeBytes: bytes.length });
         await recordStructuredDataEvent("ai.chat.structured_data.parsing_started", "STARTED", { fileName, format: extension.slice(1) });
         try {
-          const sourceText = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-          if (sourceText.includes("\u0000")) throw Object.assign(new Error("Binary data is not supported."), { code: "CHAT_STRUCTURED_DATA_BINARY" });
-          let canonicalText, metrics;
-          if (isJson) {
-            let parsed;
-            try { parsed = JSON.parse(sourceText); } catch { throw Object.assign(new Error("JSON syntax is invalid. Check commas, quotes, brackets and values."), { code: "CHAT_STRUCTURED_JSON_INVALID" }); }
-            metrics = inspectStructuredJson(parsed); canonicalText = JSON.stringify(parsed, null, 2);
-          } else {
-            if (/<!\s*(?:DOCTYPE|ENTITY)\b/i.test(sourceText)) throw Object.assign(new Error("XML DOCTYPE and ENTITY declarations are not allowed for security."), { code: "CHAT_STRUCTURED_XML_DOCTYPE_FORBIDDEN" });
-            metrics = inspectStructuredXml(sourceText); canonicalText = sourceText.trim();
-          }
+          const { canonicalText, metrics } = parseStructuredDataContent(bytes, isJson);
           if (!canonicalText || canonicalText.length > 100_000 || totalExtractedChars + canonicalText.length > MAX_EXTRACTED_CHARS) throw Object.assign(new Error("Structured data text exceeds the 100,000 character combined extraction limit."), { code: "CHAT_STRUCTURED_DATA_TEXT_TOO_LARGE", statusCode: 413 });
           totalExtractedChars += canonicalText.length;
           structuredData.push({ fileName, mimeType, text: canonicalText, sizeBytes: bytes.length, inputType: "structured_data", format: extension.slice(1), metrics });
