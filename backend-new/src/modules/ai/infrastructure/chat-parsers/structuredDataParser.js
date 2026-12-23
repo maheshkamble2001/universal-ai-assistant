@@ -18,7 +18,7 @@ export function inspectStructuredJson(value) {
   }
   return { nodeCount, objectCount, arrayCount, propertyCount, maxDepth };
 }
-function inspectStructuredXml(xml) {
+export function inspectStructuredXml(xml) {
   let nodeCount = 0, attributeCount = 0, textCharacters = 0, depth = 0, maxDepth = 0, parseError = null;
   const parser = new SaxesParser({ xmlns: true });
   parser.on("doctype", () => { throw Object.assign(new Error("XML DOCTYPE declarations are not supported."), { code: "CHAT_STRUCTURED_XML_DOCTYPE_FORBIDDEN" }); });
@@ -35,4 +35,3 @@ function inspectStructuredXml(xml) {
   if (textCharacters > 100_000) throw Object.assign(new Error("XML text exceeds the 100,000 character limit."), { code: "CHAT_STRUCTURED_DATA_TEXT_TOO_LARGE", statusCode: 413 });
   return { nodeCount, attributeCount, textCharacters, maxDepth };
 }
-
