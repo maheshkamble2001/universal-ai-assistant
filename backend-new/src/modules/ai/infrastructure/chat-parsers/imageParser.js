@@ -2,7 +2,7 @@ import { hasValidImageSignature } from "./imageSignatureParser.js";
 
 export function parseImageDataUrl(dataUrl) {
   const match = typeof dataUrl === "string"
-    ? dataUrl.match(/^data:(image\\/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/]+={0,2})$/)
+    ? dataUrl.match(/^data:(image\/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/]+={0,2})$/)
     : null;
   if (!match) return null;
   const mimeType = match[1];
