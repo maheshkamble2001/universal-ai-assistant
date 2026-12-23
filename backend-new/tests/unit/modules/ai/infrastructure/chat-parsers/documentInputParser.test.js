@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseDocumentDataUrl } from "../../../../../src/modules/ai/infrastructure/chat-parsers/documentInputParser.js";
+import { parseDocumentDataUrl } from "../../../../../../src/modules/ai/infrastructure/chat-parsers/documentInputParser.js";
 
 test("parses supported PDF, Office, OpenDocument and text document data URLs", () => {
   const bytes = Buffer.from("document");
