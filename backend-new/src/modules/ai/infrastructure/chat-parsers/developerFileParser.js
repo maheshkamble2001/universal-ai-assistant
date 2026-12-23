@@ -10,7 +10,7 @@ export function extractDeveloperSourceFile(bytes) {
 
 export function normalizeDeveloperRelativePath(fileName, relativePath) {
   const rawRelativePath = typeof relativePath === "string"
-    ? relativePath.replace(/\\\\/g, "/")
+    ? relativePath.replace(/\\/g, "/")
     : fileName;
   const isSafe = typeof rawRelativePath === "string"
     && rawRelativePath.trim().length > 0
