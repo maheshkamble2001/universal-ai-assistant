@@ -228,6 +228,10 @@ export default function Login() {
                   <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground"><svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3a7 7 0 0 0-7 7v2a3 3 0 0 0 3 3h1v-5H8a4 4 0 0 1 8 0h-1v5h1a3 3 0 0 0 3-3v-2a7 7 0 0 0-7-7Z"/><path d="M16 18c-.8 1-2.1 1.5-4 1.5"/></svg></span>
                   <span className="min-w-0"><span className="block text-xs font-semibold text-foreground">Passkey</span><span className="mt-0.5 block text-[10px] text-muted-foreground">Setup required</span></span>
                 </div>
+                <div aria-disabled="true" className="flex min-h-[68px] items-center gap-2.5 rounded-xl border border-border bg-card/60 px-3 py-2.5 opacity-65">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground"><svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="7.5" cy="15.5" r="3.5"/><path d="m10 13 9-9 2 2-2 2 2 2-3 3-2-2-4 4"/></svg></span>
+                  <span className="min-w-0"><span className="block text-xs font-semibold text-foreground">Security key</span><span className="mt-0.5 block text-[10px] text-muted-foreground">Coming later</span></span>
+                </div>
               </div>
               <p className="mt-2.5 text-[11px] leading-5 text-muted-foreground">Only password sign-in is currently connected. Other methods will become available after their authentication services are configured.</p>
             </div>
