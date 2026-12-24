@@ -4924,3 +4924,24 @@ html[data-theme] :is(input, select, textarea) { color-scheme: inherit; }
   width: 2.1rem;
   height: 2.1rem;
 }
+
+/* Reliable sidebar toggle hit targets across stacked chat layers and touch devices. */
+.chat-shell > .chat-sidebar.aether-sidebar-3d.aether-sidebar-open {
+  z-index: 50;
+  pointer-events: auto;
+}
+.chat-shell > .chat-sidebar.aether-sidebar-3d.aether-sidebar-closed {
+  z-index: 20;
+  pointer-events: none !important;
+}
+.chat-shell .aether-sidebar-close-trigger,
+.chat-shell .aether-sidebar-open-trigger {
+  position: relative;
+  z-index: 60;
+  pointer-events: auto !important;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.chat-shell .aether-sidebar-open-trigger {
+  position: absolute;
+}
