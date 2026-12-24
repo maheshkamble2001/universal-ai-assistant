@@ -5463,3 +5463,63 @@ html[data-theme] :is(input, select, textarea) { color-scheme: inherit; }
   background-image: none !important;
   box-shadow: none !important;
 }
+
+
+/* Conversation messages — keep every sent message readable at the full available width. */
+.chat-shell .chat-messages,
+.chat-shell .chat-messages > div,
+.chat-shell .chat-message-row {
+  min-width: 0;
+  max-width: 100%;
+}
+.chat-shell .chat-message-row {
+  width: 100%;
+}
+.chat-shell .chat-message-bubble {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+.chat-shell .chat-message-bubble.chat-message-assistant {
+  width: 100%;
+  max-width: 100%;
+}
+.chat-shell .chat-message-bubble.chat-message-user {
+  width: fit-content;
+  max-width: min(88%, 100%);
+}
+.chat-shell .chat-message-user > p {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.75;
+}
+.chat-shell .chat-markdown {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.chat-shell .chat-markdown :is(p, ul, ol, blockquote, pre, table, h1, h2, h3, h4, h5, h6) {
+  max-width: 100%;
+}
+.chat-shell .chat-markdown :is(pre, code) {
+  overflow-wrap: anywhere;
+}
+.chat-shell .chat-markdown pre {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+.chat-shell .chat-markdown img,
+.chat-shell .chat-message-bubble img {
+  max-width: 100%;
+  height: auto;
+}
+@media (max-width: 639px) {
+  .chat-shell .chat-message-bubble.chat-message-user {
+    max-width: 94%;
+  }
+  .chat-shell .chat-message-bubble.chat-message-assistant {
+    padding-inline: .75rem;
+  }
+}
