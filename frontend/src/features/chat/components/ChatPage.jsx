@@ -217,6 +217,7 @@ export default function ChatPage() {
   const [colorPickerOpen, setColorPickerOpen] = useState(false);
   const [historyExpanded, setHistoryExpanded] = useState(true);
   const [workspaceExpanded, setWorkspaceExpanded] = useState(false);
+  const [profileModalOpen, setProfileModalOpen] = useState(false);
 
   const [profiles, setProfiles] = useState([]);
   const profilesRef = useRef(profiles);
@@ -1825,30 +1826,57 @@ export default function ChatPage() {
         </div>
 
         <div className="aether-sidebar-profile chat-divider mt-auto w-full min-w-0 shrink-0 border-t border-gray-800 bg-gray-950/95 p-3">
-          <Link
-            to={loggedIn ? "/settings" : "/login"}
-            aria-label={loggedIn ? "Open user profile and settings" : "Sign in"}
-            className="group flex w-full min-w-0 items-center gap-3 rounded-xl border border-transparent p-2 transition duration-300 hover:border-emerald-500/25 hover:bg-emerald-950/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
-          >
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-emerald-500/30 bg-gradient-to-br from-emerald-500/25 to-gray-900 text-sm font-bold text-emerald-200 shadow-inner">
-              {loggedIn
-                ? String(currentUser?.name || currentUser?.fullName || currentUser?.username || currentUser?.email || "U").trim().charAt(0).toUpperCase()
-                : "?"}
-            </span>
-            <span className="flex min-w-0 flex-1 flex-col">
-              <span className="truncate text-sm font-semibold text-gray-100 group-hover:text-emerald-200">
-                {loggedIn
-                  ? currentUser?.name || currentUser?.fullName || currentUser?.username || currentUser?.email?.split("@")[0] || "User"
-                  : "Sign in"}
+          {loggedIn ? (
+            <button
+              type="button"
+              onClick={() => setProfileModalOpen(true)}
+              aria-label="Open user profile"
+              aria-haspopup="dialog"
+              className="group flex w-full min-w-0 items-center gap-3 rounded-xl border border-transparent p-2 text-left transition duration-300 hover:border-emerald-500/25 hover:bg-emerald-950/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+            >
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-emerald-500/30 bg-gradient-to-br from-emerald-500/25 to-gray-900 text-sm font-bold text-emerald-200 shadow-inner">
+                {String(currentUser?.name || currentUser?.fullName || currentUser?.username || currentUser?.email || "U").trim().charAt(0).toUpperCase()}
               </span>
-              <span className="truncate text-xs text-gray-500">
-                {loggedIn ? currentUser?.email || "View profile & settings" : "Access your profile"}
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="truncate text-sm font-semibold text-gray-100 group-hover:text-emerald-200">
+                  {currentUser?.name || currentUser?.fullName || currentUser?.username || currentUser?.email?.split("@")[0] || "User"}
+                </span>
+                <span className="truncate text-xs text-gray-500">{currentUser?.email || "View profile"}</span>
               </span>
-            </span>
-            <span aria-hidden="true" className="shrink-0 text-gray-500 transition group-hover:translate-x-0.5 group-hover:text-emerald-300">›</span>
-          </Link>
+              <span aria-hidden="true" className="shrink-0 text-gray-500 transition group-hover:translate-x-0.5 group-hover:text-emerald-300">›</span>
+            </button>
+          ) : (
+            <Link to="/login" aria-label="Sign in" className="group flex w-full min-w-0 items-center gap-3 rounded-xl border border-transparent p-2 transition hover:border-emerald-500/25 hover:bg-emerald-950/30">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-emerald-500/30 bg-gray-900 text-sm text-emerald-200">?</span>
+              <span className="min-w-0 flex-1 text-sm font-semibold text-gray-100">Sign in</span>
+              <span aria-hidden="true" className="text-gray-500">›</span>
+            </Link>
+          )}
         </div>
       </aside>
+
+      {profileModalOpen && (
+        <ChatFeatureModal label="User profile" onClose={() => setProfileModalOpen(false)}>
+          <div className="border-b border-gray-800 p-5">
+            <div className="flex items-center gap-3">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-emerald-500/40 bg-gradient-to-br from-emerald-500/25 to-gray-900 text-lg font-bold text-emerald-200">
+                {String(currentUser?.name || currentUser?.fullName || currentUser?.username || currentUser?.email || "U").trim().charAt(0).toUpperCase()}
+              </span>
+              <div className="min-w-0">
+                <h2 className="truncate text-lg font-semibold text-gray-100">{currentUser?.name || currentUser?.fullName || currentUser?.username || "User"}</h2>
+                <p className="truncate text-sm text-gray-400">{currentUser?.email || "Account profile"}</p>
+              </div>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-3 p-5">
+            <p className="text-sm text-gray-400">Manage your account details and preferences in settings.</p>
+            <div className="flex gap-2">
+              <button type="button" onClick={() => setProfileModalOpen(false)} className="min-h-10 rounded-lg border border-gray-700 px-4 py-2 text-sm text-gray-300 transition hover:bg-gray-800">Close</button>
+              <Link to="/settings" onClick={() => setProfileModalOpen(false)} className="inline-flex min-h-10 items-center rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-600">Open settings</Link>
+            </div>
+          </div>
+        </ChatFeatureModal>
+      )}
 
       {/* Main Chat */}
       <main
