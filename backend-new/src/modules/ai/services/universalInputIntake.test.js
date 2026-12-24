@@ -149,3 +149,29 @@ test("rejects non-string text without throwing", () => {
   assert.equal(result.success, false);
   assert.ok(result.errors.some((error) => error.code === "INVALID_TEXT"));
 });
+
+
+test("classifies existing Chat API multimodal request fields without mutating payloads", async () => {
+  const { classifyUniversalChatRequest } = await import("./universalInputIntake.js");
+  const body = {
+    message: "  Explain this  ",
+    images: [{ fileName: "diagram.png" }],
+    documents: [{ fileName: "report.pdf" }, { fileName: "notes.docx" }],
+    audio: { fileName: "voice.webm" },
+    websiteUrl: "https://example.com",
+  };
+  const before = structuredClone(body);
+  const result = classifyUniversalChatRequest(body);
+  assert.equal(result.success, true);
+  assert.deepEqual(result.modalities, ["image", "document", "audio", "text", "external_reference"]);
+  assert.deepEqual(result.counts, { image: 1, document: 2, audio: 1, text: 1, external_reference: 1 });
+  assert.equal(result.itemCount, 6);
+  assert.equal(result.hasMixedModalities, true);
+  assert.deepEqual(body, before);
+});
+
+test("classifies an empty or invalid Chat API request safely", async () => {
+  const { classifyUniversalChatRequest } = await import("./universalInputIntake.js");
+  assert.deepEqual(classifyUniversalChatRequest({}).modalities, []);
+  assert.equal(classifyUniversalChatRequest(null).success, false);
+});
