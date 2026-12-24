@@ -1650,12 +1650,12 @@ export default function ChatPage() {
       .filter(Boolean).length;
 
   return (
-    <div data-experience="aether-ai" className="aether-ai-shell chat-shell chat-workspace flex h-screen overflow-hidden" data-design-template={settings.designTemplate} data-user-dashboard-design={settings.userDashboardDesign || "cards"} style={{ "--chat-primary": settings.primary, "--chat-accent": settings.accent, "--chat-background": settings.background, "--chat-card": settings.card || "var(--card)", "--chat-border": settings.border || "var(--border)" }}>
+    <div data-experience="aether-ai" className="aether-ai-shell chat-shell chat-workspace flex h-[100dvh] min-h-0 w-full min-w-0 overflow-hidden" data-design-template={settings.designTemplate} data-user-dashboard-design={settings.userDashboardDesign || "cards"} style={{ "--chat-primary": settings.primary, "--chat-accent": settings.accent, "--chat-background": settings.background, "--chat-card": settings.card || "var(--card)", "--chat-border": settings.border || "var(--border)" }}>
       {/* Sidebar */}
       <aside
         className={`${
           sidebarOpen ? "flex" : "hidden"
-        } chat-sidebar w-72 shrink-0 flex-col border-r border-gray-800 md:flex`}
+        } chat-sidebar absolute inset-y-0 left-0 z-40 w-[min(18rem,88vw)] shrink-0 flex-col border-r border-gray-800 shadow-2xl md:relative md:inset-auto md:z-auto md:w-72 md:shadow-none md:flex`}
       >
         <div className="chat-divider border-b p-4">
           <div className="mb-5 flex items-center gap-3">
@@ -1792,7 +1792,7 @@ export default function ChatPage() {
 
       {/* Main Chat */}
       <main
-        className="relative flex min-w-0 flex-1 flex-col"
+        className="relative flex min-h-0 min-w-0 flex-1 flex-col"
         onDragEnter={(event) => { if (Array.from(event.dataTransfer?.types || []).includes("Files")) { event.preventDefault(); setImageDragActive(true); } }}
         onDragOver={(event) => { if (Array.from(event.dataTransfer?.types || []).includes("Files")) { event.preventDefault(); event.dataTransfer.dropEffect = "copy"; setImageDragActive(true); } }}
         onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setImageDragActive(false); }}
