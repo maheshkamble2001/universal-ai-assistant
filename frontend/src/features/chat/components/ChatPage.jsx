@@ -1929,8 +1929,8 @@ export default function ChatPage() {
           )}
         </header>
 
-        {storageUploadProgress && !storageUploadProgress.error && <div className="mx-auto mb-2 max-w-3xl rounded-xl border border-emerald-700/40 bg-emerald-950/30 px-3 py-2 text-xs text-emerald-100"><div className="flex items-center justify-between gap-3"><span className="truncate">Saving attachment: {storageUploadProgress.fileName || "File"}</span><div className="flex items-center gap-3"><span>{storageUploadProgress.totalBytes ? Math.round((storageUploadProgress.completedBytes / storageUploadProgress.totalBytes) * 100) : 0}%</span><button type="button" onClick={() => storageUploadControllerRef.current?.abort()} className="rounded-md border border-emerald-600/50 px-2 py-1 hover:bg-emerald-900/60">Cancel</button></div></div><div className="mt-2 h-1.5 overflow-hidden rounded-full bg-gray-800"><div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${storageUploadProgress.totalBytes ? Math.min(100, (storageUploadProgress.completedBytes / storageUploadProgress.totalBytes) * 100) : 3}%` }} /></div></div>}
-        {storageUploadProgress?.error && <p role="status" className="mx-auto mb-2 max-w-3xl text-xs text-amber-300">Server Storage upload unavailable. Using the existing attachment transfer path. {storageUploadProgress.error}</p>}
+        {storageUploadProgress && !storageUploadProgress.error && <div className="mx-3 mb-2 w-auto min-w-0 rounded-xl border border-emerald-700/40 bg-emerald-950/30 px-3 py-3 text-xs text-emerald-100 sm:mx-auto sm:max-w-3xl sm:px-4"><div className="flex min-w-0 flex-wrap items-center justify-between gap-2 sm:gap-3"><span className="min-w-0 flex-1 truncate">Saving attachment: {storageUploadProgress.fileName || "File"}</span><div className="flex shrink-0 items-center gap-2 sm:gap-3"><span>{storageUploadProgress.totalBytes ? Math.round((storageUploadProgress.completedBytes / storageUploadProgress.totalBytes) * 100) : 0}%</span><button type="button" onClick={() => storageUploadControllerRef.current?.abort()} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-emerald-600/50 px-3 py-2 hover:bg-emerald-900/60">Cancel</button></div></div><div className="mt-2 h-1.5 overflow-hidden rounded-full bg-gray-800"><div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${storageUploadProgress.totalBytes ? Math.min(100, (storageUploadProgress.completedBytes / storageUploadProgress.totalBytes) * 100) : 3}%` }} /></div></div>}
+        {storageUploadProgress?.error && <p role="status" className="mx-3 mb-2 rounded-lg border border-amber-700/40 bg-amber-950/20 px-3 py-2 text-xs text-amber-200 sm:mx-auto sm:max-w-3xl">Server Storage upload unavailable. Using the existing attachment transfer path. {storageUploadProgress.error}</p>}
         {/* Messages */}
         <section className="chat-messages min-h-0 min-w-0 flex-1 overscroll-contain overflow-y-auto px-3 py-4 sm:px-4 sm:py-6 md:px-8">
           <div className="mx-auto w-full max-w-3xl space-y-5 sm:space-y-6">
@@ -2070,10 +2070,10 @@ export default function ChatPage() {
             </div>
           )}
           {selectedSpreadsheets.length > 0 && (
-            <div className="mx-auto mb-3 flex max-w-3xl flex-wrap items-center gap-2 rounded-xl border border-gray-700 p-2">
+            <div className="mx-3 mb-3 flex min-w-0 flex-wrap items-center gap-2 rounded-xl border border-gray-700 p-2 sm:mx-auto sm:max-w-3xl">
               {selectedSpreadsheets.map((spreadsheet, index) => (
-                <div key={`${spreadsheet.fileName}-${index}`} className="flex items-center gap-2 rounded-lg bg-gray-900 px-3 py-2">
-                  <span aria-hidden="true">📊</span><span className="max-w-40 truncate text-xs text-gray-300">{spreadsheet.fileName}</span>
+                <div key={`${spreadsheet.fileName}-${index}`} className="flex min-h-11 min-w-0 max-w-full items-center gap-2 rounded-lg bg-gray-900 px-3 py-2">
+                  <span aria-hidden="true">📊</span><span className="min-w-0 max-w-[min(10rem,42vw)] truncate text-xs text-gray-300">{spreadsheet.fileName}</span>
                   <InputAttachmentActions item={spreadsheet} onPreview={setSelectedAttachmentPreview} onRemove={() => setSelectedSpreadsheets((current) => current.filter((_, itemIndex) => itemIndex !== index))} disabled={loading} />
                 </div>
               ))}
@@ -2089,8 +2089,8 @@ export default function ChatPage() {
           {selectedStructuredData.length > 0 && (
             <div className="mx-auto mb-3 flex max-w-3xl flex-wrap items-center gap-2 rounded-xl border border-amber-700/60 bg-amber-950/10 p-2">
               {selectedStructuredData.map((item, index) => (
-                <div key={`${item.fileName}-${index}`} className="flex items-center gap-2 rounded-lg bg-gray-900 px-3 py-2">
-                  <span aria-hidden="true">🧩</span><span className="max-w-40 truncate text-xs text-gray-300">{item.fileName}</span>
+                <div key={`${item.fileName}-${index}`} className="flex min-h-11 min-w-0 max-w-full items-center gap-2 rounded-lg bg-gray-900 px-3 py-2">
+                  <span aria-hidden="true">🧩</span><span className="min-w-0 max-w-[min(10rem,42vw)] truncate text-xs text-gray-300">{item.fileName}</span>
                   <InputAttachmentActions item={item} onPreview={setSelectedAttachmentPreview} onRemove={() => setSelectedStructuredData((current) => current.filter((_, itemIndex) => itemIndex !== index))} disabled={loading} />
                 </div>
               ))}
@@ -2140,10 +2140,10 @@ export default function ChatPage() {
             </div>
           )}
           {selectedDocuments.length > 0 && (
-            <div className="mx-auto mb-3 flex max-w-3xl flex-wrap items-center gap-2 rounded-xl border border-gray-700 p-2">
+            <div className="mx-3 mb-3 flex min-w-0 flex-wrap items-center gap-2 rounded-xl border border-gray-700 p-2 sm:mx-auto sm:max-w-3xl">
               {selectedDocuments.map((document, index) => (
-                <div key={`${document.fileName}-${index}`} className="flex items-center gap-2 rounded-lg bg-gray-900 px-3 py-2">
-                  <span aria-hidden="true">📄</span><span className="max-w-40 truncate text-xs text-gray-300">{document.fileName}</span>
+                <div key={`${document.fileName}-${index}`} className="flex min-h-11 min-w-0 max-w-full items-center gap-2 rounded-lg bg-gray-900 px-3 py-2">
+                  <span aria-hidden="true">📄</span><span className="min-w-0 max-w-[min(10rem,42vw)] truncate text-xs text-gray-300">{document.fileName}</span>
                   <InputAttachmentActions item={document} onPreview={setSelectedAttachmentPreview} onRemove={() => setSelectedDocuments((current) => current.filter((_, itemIndex) => itemIndex !== index))} disabled={loading} />
                 </div>
               ))}
@@ -2151,11 +2151,11 @@ export default function ChatPage() {
             </div>
           )}
           {selectedImages.length > 0 && (
-            <div className="mx-auto mb-3 flex max-w-3xl flex-wrap items-center gap-2 rounded-xl border border-gray-700 p-2">
+            <div className="mx-3 mb-3 flex min-w-0 flex-wrap items-center gap-2 rounded-xl border border-gray-700 p-2 sm:mx-auto sm:max-w-3xl">
               {selectedImages.map((image, index) => (
-                <div key={`${image.fileName}-${index}`} className="flex items-center gap-2 rounded-lg bg-gray-900 p-1">
-                  <img src={image.dataUrl} alt={`Selected image ${index + 1}`} className="h-12 w-12 rounded object-cover" />
-                  <span className="max-w-24 truncate text-xs text-gray-300">{image.fileName}</span>
+                <div key={`${image.fileName}-${index}`} className="flex min-h-14 min-w-0 max-w-full items-center gap-2 rounded-lg bg-gray-900 p-1">
+                  <img src={image.dataUrl} alt={`Selected image ${index + 1}`} className="h-12 w-12 shrink-0 rounded-lg object-cover" />
+                  <span className="min-w-0 max-w-[min(6rem,30vw)] truncate text-xs text-gray-300">{image.fileName}</span>
                   <InputAttachmentActions item={image} onPreview={setSelectedAttachmentPreview} onRemove={() => setSelectedImages((current) => current.filter((_, itemIndex) => itemIndex !== index))} disabled={loading} />
                 </div>
               ))}
@@ -2453,13 +2453,13 @@ export default function ChatPage() {
                     first.focus();
                   }
                 }}
-                className="flex max-h-[94vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-gray-700 bg-gray-950 shadow-2xl sm:max-h-[90vh]"
+                className="flex max-h-[94dvh] min-h-0 w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-gray-700 bg-gray-950 shadow-2xl sm:max-h-[90vh]"
               >
-                <header className="flex items-center justify-between gap-3 border-b border-gray-800 p-3">
+                <header className="flex min-w-0 shrink-0 items-center justify-between gap-2 border-b border-gray-800 p-3 sm:gap-3 sm:p-4">
                   <h2 id="attachment-preview-title" className="min-w-0 truncate text-sm font-medium text-gray-200">{selectedAttachmentPreview.fileName || "Attachment preview"}</h2>
-                  <button ref={attachmentPreviewCloseButtonRef} type="button" onClick={closeSelectedAttachmentPreview} aria-label="Close preview" className="rounded-md px-3 py-2 text-lg leading-none text-gray-400 hover:bg-gray-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500">×</button>
+                  <button ref={attachmentPreviewCloseButtonRef} type="button" onClick={closeSelectedAttachmentPreview} aria-label="Close preview" className="inline-flex h-11 min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg px-3 py-2 text-lg leading-none text-gray-400 hover:bg-gray-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">×</button>
                 </header>
-                <div className="min-h-0 flex-1 overflow-auto p-3">
+                <div className="min-h-0 min-w-0 flex-1 overflow-auto overscroll-contain p-3 sm:p-4">
                   {Array.isArray(selectedAttachmentPreview.availableVersions) && selectedAttachmentPreview.availableVersions.length > 1 && (
                     <section className="mb-3 rounded-xl border border-gray-800 bg-gray-900/70 p-3">
                       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
