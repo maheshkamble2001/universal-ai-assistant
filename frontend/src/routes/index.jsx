@@ -5,6 +5,10 @@ import ProtectedRoute from "./ProtectedRoute";
 import MasterAdminRoute from "./MasterAdminRoute";
 
 const Login = lazy(() => import("../features/auth"));
+const SignupPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.SignupPage })));
+const ForgotPasswordPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.ForgotPasswordPage })));
+const ResetPasswordPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.ResetPasswordPage })));
+const VerifyEmailPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.VerifyEmailPage })));
 const ChatPage = lazy(() => import("../features/chat"));
 const StorageManagementPage = lazy(() => import("../features/storage/pages/StorageManagementPage.jsx"));
 const AdminDashboard = lazy(() => import("../features/admin-shell/dashboard"));
@@ -66,6 +70,10 @@ export default function AppRoutes() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
+      <Route path="/signup" element={<SignupPage />} />
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
+      <Route path="/verify-email" element={<VerifyEmailPage />} />
       <Route path="/chat" element={<ProtectedRoute><ChatPage /></ProtectedRoute>} />
       <Route path="/storage" element={<ProtectedRoute><StorageManagementPage /></ProtectedRoute>} />
       <Route path="/settings" element={<ProtectedRoute><UserSettingsPage /></ProtectedRoute>} />
