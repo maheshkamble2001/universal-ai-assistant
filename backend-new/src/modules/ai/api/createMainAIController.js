@@ -23,6 +23,7 @@ import { transcribeChatAudio } from "../application/transcribeChatAudio.js";
 import { processChatWebsite, analyzeChatWebsite } from "../application/processChatWebsite.js";
 import { parseChatPresentation, extractChatPresentation } from "../application/processChatPresentation.js";
 import { processChatImages } from "../application/processChatImages.js";
+import { classifyUniversalChatRequest } from "../services/universalInputIntake.js";
 
 
 const MAX_EXTRACTED_CHARS = 100_000;
@@ -62,6 +63,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
       let message = typeof req.body?.message === "string" ? req.body.message.trim() : "";
       const actorUserId = req.auth?.userId ?? null;
       const requestId = req.requestId || req.id || req.headers?.["x-request-id"] || null;
+      const inputInventory = classifyUniversalChatRequest(req.body || {});
       const storageReferences = req.body?.storageAttachments;
       let persistedUserMessage = null;
       let turnCompleted = false;
@@ -678,6 +680,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           prompt: audio ? "[Audio attached; transcription omitted from activity log]" : message || (images.length ? "[Images attached]" : documents.length ? "[Documents attached]" : htmlDocuments.length ? "[HTML documents attached]" : ebook ? "[EPUB eBook attached]" : mhtml ? "[MHTML web archive attached]" : email || outlookMsg || mbox ? "[Email mailbox attached; message bodies omitted from activity log]" : spreadsheets.length ? "[Spreadsheets attached]" : structuredData.length ? "[Structured data attached]" : presentation ? "[Presentation attached]" : developerProjects.length ? "[Developer project attached]" : developerFiles.length ? "[Developer source files attached]" : ""),
           responseLanguage,
           conversationId: req.body?.conversationId ?? null,
+          inputInventory,
         });
         for (const [index, imageItem] of images.entries()) {
           await audit("ai.chat.image.received", "SUCCESS", { inputType: "image", imageIndex: index + 1, fileName: imageItem.fileName, mimeType: imageItem.mimeType, sizeBytes: imageItem.sizeBytes, source: imageItem.source || "user", emailSourceType: imageItem.emailSourceType || null });
