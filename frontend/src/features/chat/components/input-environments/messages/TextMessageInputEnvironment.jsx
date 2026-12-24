@@ -16,7 +16,7 @@ export default function TextMessageInputEnvironment({
   const wordCount = message.trim() ? message.trim().split(/\s+/).length : 0;
 
   return (
-    <div className="relative w-full min-w-0">
+    <div className="chat-message-editor relative w-full min-w-0">
       <textarea
         ref={inputRef}
         value={message}
@@ -29,10 +29,10 @@ export default function TextMessageInputEnvironment({
         disabled={disabled}
         aria-label="Text message"
         aria-describedby="chat-composer-shortcut-hint"
-        className="chat-composer block max-h-56 min-h-14 w-full min-w-0 resize-none overflow-y-auto rounded-lg bg-transparent px-3 py-3 text-sm leading-6 text-current outline-none placeholder:text-gray-500 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-500/70 disabled:opacity-50 sm:max-h-48"
+        className="chat-composer chat-message-textarea block max-h-56 min-h-14 w-full min-w-0 resize-none overflow-y-auto rounded-lg bg-transparent px-3 py-3 text-sm leading-6 text-current outline-none placeholder:text-gray-500 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-500/70 disabled:opacity-50 sm:max-h-48"
       />
 
-      <div className="flex min-h-9 flex-wrap items-center justify-between gap-2 px-2 pb-1 text-[10px] text-gray-500">
+      <div className="chat-composer-meta flex min-h-9 flex-wrap items-center justify-between gap-2 px-2 pb-1 text-[10px] text-gray-500">
         <span className="truncate">{wordCount} words · {characterCount}/{maxLength} characters</span>
         <span id="chat-composer-shortcut-hint" className="sr-only">Press Enter to send. Press Shift and Enter together to start a new line.</span>
         <div className="flex shrink-0 items-center gap-3">
