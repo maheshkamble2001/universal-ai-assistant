@@ -1922,7 +1922,7 @@ export default function ChatPage() {
                 ))}
               </div>
               <button type="button" onClick={() => setColorPickerOpen(false)} className="mt-3 w-full rounded-lg border border-[var(--border)] px-3 py-2 text-xs hover:bg-[var(--accent)]">Done</button>
-            </div>}
+            </div>)}
         </div>
         {!sidebarOpen && <button type="button" onClick={() => setSidebarOpen(true)} aria-label="Open chat sidebar" aria-expanded={sidebarOpen} className="aether-sidebar-toggle aether-sidebar-open-trigger pointer-events-auto absolute left-2 top-2 z-[60] inline-flex h-10 w-10 items-center justify-center rounded-xl border border-green-500/30 bg-gray-950/90 text-gray-200 shadow-lg shadow-green-950/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"><span className="aether-sidebar-toggle-mark"><img src="/aether-mark.svg" alt="" aria-hidden="true" /></span></button>}
         {imageDragActive && (
