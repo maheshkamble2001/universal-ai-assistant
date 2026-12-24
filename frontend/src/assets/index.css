@@ -2515,3 +2515,139 @@ html[data-theme] :is(input, select, textarea) { color-scheme: inherit; }
     animation: none;
   }
 }
+
+
+/* Chat header + AI profile controls — visual-only; preserve all select behavior. */
+.chat-shell .chat-header {
+  gap: 0.85rem;
+  padding-inline: clamp(0.85rem, 2vw, 1.5rem);
+  border-bottom: 1px solid color-mix(in srgb, var(--primary) 13%, var(--border));
+  box-shadow: 0 8px 26px color-mix(in srgb, var(--foreground) 4%, transparent);
+}
+.chat-shell .chat-header > div:first-child {
+  min-height: 2.8rem;
+  padding: 0.2rem 0.15rem;
+}
+.chat-shell .chat-header > div:first-child h2 {
+  color: var(--foreground);
+  font-size: clamp(0.98rem, 1.4vw, 1.12rem);
+  letter-spacing: -0.025em;
+}
+.chat-shell .chat-header > div:first-child p {
+  margin-top: 0.15rem;
+  color: var(--muted-foreground);
+}
+.chat-shell .chat-header > div:nth-child(2) {
+  min-width: min(100%, 15rem);
+  max-width: 25rem;
+  padding: 0.55rem 0.7rem 0.65rem;
+  border: 1px solid color-mix(in srgb, var(--primary) 20%, var(--border));
+  border-radius: 1rem;
+  background:
+    linear-gradient(145deg, color-mix(in srgb, var(--primary) 7%, var(--card)), var(--card));
+  box-shadow:
+    0 7px 20px color-mix(in srgb, var(--foreground) 5%, transparent),
+    inset 0 1px 0 rgb(255 255 255 / 8%);
+}
+.chat-shell .chat-header label {
+  margin-bottom: 0.35rem;
+  color: var(--muted-foreground);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+}
+.chat-shell .chat-header #ai-profile-select,
+.chat-shell .chat-header #response-language-select {
+  min-height: 2.65rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background-color: color-mix(in srgb, var(--background) 88%, var(--card));
+  color: var(--foreground);
+  box-shadow: inset 0 1px 2px color-mix(in srgb, var(--foreground) 4%, transparent);
+  transition: border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
+}
+.chat-shell .chat-header #ai-profile-select {
+  border-color: color-mix(in srgb, var(--primary) 28%, var(--border));
+  font-weight: 600;
+}
+.chat-shell .chat-header #ai-profile-select:hover:not(:disabled),
+.chat-shell .chat-header #response-language-select:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--primary) 55%, var(--border));
+  background-color: var(--card);
+}
+.chat-shell .chat-header #ai-profile-select:focus-visible,
+.chat-shell .chat-header #response-language-select:focus-visible {
+  border-color: var(--primary);
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 15%, transparent);
+}
+.chat-shell .chat-header #ai-profile-select:disabled,
+.chat-shell .chat-header #response-language-select:disabled {
+  cursor: not-allowed;
+  opacity: 0.58;
+}
+.chat-shell .chat-header > div:nth-child(2) > p {
+  line-height: 1.4;
+}
+.chat-shell .chat-header > div:nth-child(2) > p:last-child {
+  color: var(--primary);
+  font-weight: 600;
+}
+.chat-shell .chat-header > div:nth-child(3) {
+  min-width: 9rem;
+}
+.chat-shell .chat-header > div:nth-child(3) #response-language-select {
+  width: 100%;
+}
+.chat-shell .chat-header > div:last-child:not(:first-child) {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.8rem;
+  background: color-mix(in srgb, var(--card) 82%, transparent);
+}
+.chat-shell .chat-header > div:last-child p:first-child {
+  color: var(--primary);
+  font-weight: 700;
+}
+@media (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .chat-shell .chat-header > div:nth-child(2),
+  .chat-shell .chat-header > div:nth-child(3) {
+    transition: transform 200ms ease, box-shadow 200ms ease, border-color 200ms ease;
+  }
+  .chat-shell .chat-header > div:nth-child(2):hover,
+  .chat-shell .chat-header > div:nth-child(3):hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 26px color-mix(in srgb, var(--foreground) 8%, transparent);
+  }
+}
+@media (max-width: 767px) {
+  .chat-shell .chat-header {
+    align-items: stretch;
+    gap: 0.55rem;
+    padding-inline: 0.75rem;
+  }
+  .chat-shell .chat-header > div:first-child {
+    width: 100%;
+  }
+  .chat-shell .chat-header > div:nth-child(2) {
+    width: 100%;
+    max-width: none;
+    padding: 0.5rem 0.6rem 0.6rem;
+  }
+  .chat-shell .chat-header > div:nth-child(3) {
+    width: 100%;
+    min-width: 0;
+  }
+  .chat-shell .chat-header > div:last-child:not(:first-child) {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce), (pointer: coarse) {
+  .chat-shell .chat-header > div:nth-child(2),
+  .chat-shell .chat-header > div:nth-child(3),
+  .chat-shell .chat-header #ai-profile-select,
+  .chat-shell .chat-header #response-language-select {
+    transition: none;
+  }
+}
