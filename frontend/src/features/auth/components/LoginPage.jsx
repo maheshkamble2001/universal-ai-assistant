@@ -254,7 +254,8 @@ export default function Login() {
         </section>
 
         <section className="login-form-stage relative flex h-full min-h-0 items-center justify-center overflow-hidden px-3 py-3 sm:px-5 lg:px-7 xl:px-10">
-          <div aria-hidden="true" className="login-depth-scene"><div className="login-depth-orb login-depth-orb-one" /><div className="login-depth-orb login-depth-orb-two" /><div className="login-depth-ring" /></div>\n          <div className="login-card-enter relative w-full max-w-[440px]">
+          <div aria-hidden="true" className="login-depth-scene"><div className="login-depth-orb login-depth-orb-one" /><div className="login-depth-orb login-depth-orb-two" /><div className="login-depth-ring" /></div>
+          <div className="login-card-enter relative w-full max-w-[440px]">
             <div aria-hidden="true" className="absolute -inset-3 rounded-[32px] bg-gradient-to-br from-emerald-500/10 via-transparent to-lime-400/10 blur-2xl" />
         <form
           className="login-card login-card-3d relative w-full rounded-[26px] border border-border/70 bg-card/95 p-5 shadow-[0_28px_90px_-30px_rgba(0,0,0,0.28)] backdrop-blur-2xl sm:p-7 dark:shadow-[0_28px_90px_-30px_rgba(0,0,0,0.7)]"
