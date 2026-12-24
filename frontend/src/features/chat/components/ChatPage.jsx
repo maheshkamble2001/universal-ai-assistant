@@ -177,8 +177,8 @@ export default function ChatPage() {
 
   const [profiles, setProfiles] = useState([]);
   const [profilesLoading, setProfilesLoading] = useState(false);
-  const [selectedProfileId, setSelectedProfileId] = useState("");
-  const [responseLanguage, setResponseLanguage] = useState("auto");
+  const [selectedProfileId, setSelectedProfileId] = useState(String(userPreferences.preferredChatProfileId || ""));
+  const responseLanguage = userPreferences.responseLanguage || "auto";
   const [voiceListening, setVoiceListening] = useState(false);
   const [voiceStatus, setVoiceStatus] = useState("");
   const recognitionRef = useRef(null);
@@ -194,6 +194,7 @@ export default function ChatPage() {
         if (cancelled || result?.success !== true || !result?.data?.preferences) return;
         const preferences = result.data.preferences;
         updateSettingsRef.current({ userPreferences: preferences });
+        setSelectedProfileId((currentId) => currentId || String(preferences.preferredChatProfileId || ""));
         const savedName = typeof preferences.assistantName === "string" && preferences.assistantName.trim()
           ? preferences.assistantName.trim()
           : "Aether";
@@ -999,16 +1000,6 @@ export default function ChatPage() {
     inputRef.current?.focus();
   }
 
-  function handleProfileChange(event) {
-    if (loading) return;
-
-    const nextProfileId = event.target.value;
-
-    // A conversation must not mix messages from different profiles.
-    setSelectedProfileId(nextProfileId);
-    handleNewChat();
-  }
-
   async function handleDeleteConversation(event, id) {
     event.stopPropagation();
 
@@ -1656,7 +1647,7 @@ export default function ChatPage() {
         className={`chat-sidebar relative z-20 min-h-0 shrink-0 flex-col border-r border-gray-800 shadow-none transition-[width,transform] duration-300 ease-out ${sidebarOpen ? "flex w-[min(18rem,88vw)] translate-x-0" : "flex w-0 -translate-x-full overflow-hidden"} md:relative md:z-auto md:w-72 md:translate-x-0 md:overflow-visible md:shadow-none md:flex`}
       >
         <div className="chat-divider shrink-0 border-b p-4">
-          <div className="mb-5 flex min-w-0 items-center gap-3">
+          <div className="mb-5 flex min-w-0 items-center justify-between gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-lg font-bold">
               AI
             </div>
@@ -1665,6 +1656,7 @@ export default function ChatPage() {
               <div className="flex items-center gap-2"><img src="/aether-mark.svg" alt="" className="h-7 w-7 object-contain" /><h1 className="font-semibold">Aether</h1></div>
               <p className="text-xs text-gray-400">AI Assistant</p>
             </div>
+            <button type="button" onClick={() => setSidebarOpen(false)} aria-label="Close chat sidebar" className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-gray-400 hover:bg-gray-800 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary md:hidden">×</button>
           </div>
 
           <button
@@ -1796,6 +1788,7 @@ export default function ChatPage() {
         onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setImageDragActive(false); }}
         onDrop={handleImageDrop}
       >
+        {!sidebarOpen && <button type="button" onClick={() => setSidebarOpen(true)} aria-label="Open chat sidebar" className="absolute left-2 top-2 z-30 inline-flex h-9 w-9 items-center justify-center rounded-lg border border-gray-700 bg-gray-950/90 text-gray-200 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary md:hidden">☰</button>}
         {imageDragActive && (
           <div className="pointer-events-none absolute inset-3 z-20 flex items-center justify-center rounded-2xl border-2 border-dashed border-primary bg-primary/20 text-center text-lg font-semibold text-white">
             Drop supported attachments here
@@ -1830,102 +1823,7 @@ export default function ChatPage() {
             </div>
           </div>
         )}
-        <header className="chat-divider chat-header flex shrink-0 flex-wrap items-center justify-between gap-3 border-b px-3 py-3 sm:px-4 sm:py-4 md:px-6">
-          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-            <button
-              type="button"
-              onClick={() => setSidebarOpen((previous) => !previous)}
-              className="inline-flex h-11 min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg px-3 py-2 text-gray-300 hover:bg-gray-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary md:hidden"
-              aria-label="Toggle sidebar"
-            >
-              ☰
-            </button>
-
-            <div>
-              <h2 className="font-semibold">{t("chat-title")}</h2>
-              <p className="text-xs text-gray-400">
-                {loggedIn ? t("chat-workspace") : t("chat-public-title")}
-              </p>
-            </div>
-          </div>
-
-          <div className="min-w-0 w-full flex-1 sm:max-w-sm">
-            <label
-              htmlFor="ai-profile-select"
-              className="mb-1 block text-xs font-medium text-gray-400"
-            >
-              {t("chat-profile")}
-            </label>
-
-            <select
-              id="ai-profile-select"
-              value={selectedProfileId}
-              onChange={handleProfileChange}
-              disabled={!loggedIn || profilesLoading || loading}
-              className="chat-input min-h-11 w-full rounded-lg border px-3 py-2 text-sm outline-none disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <option value="">{t("chat-default-profile")}</option>
-
-              {profiles.map((profile) => (
-                <option key={profile.id} value={String(profile.id)}>
-                  {profile.name} — {profile.provider_name}
-                </option>
-              ))}
-            </select>
-
-            {loggedIn && profilesLoading && (
-              <div className="mt-2"><LoadingProgress label="Loading AI profiles" estimateSeconds={5} tone="dark" compact /></div>
-            )}
-
-            {!loggedIn && (
-              <p className="mt-1 text-xs text-gray-500">
-                {t("chat-login-profile")}
-              </p>
-            )}
-
-            {loggedIn && !profilesLoading && profiles.length === 0 && (
-              <p className="mt-1 text-xs text-gray-500">
-                {t("chat-no-profiles")}
-              </p>
-            )}
-
-            {selectedProfile && (
-              <p className="mt-1 truncate text-xs text-gray-500">
-                Model: {selectedProfile.model}
-              </p>
-            )}
-          </div>
-
-          {providerInfo && (
-            <>
-              <div className="w-full sm:w-40">
-                <label
-                  htmlFor="response-language-select"
-                  className="mb-1 block text-xs font-medium text-gray-400"
-                >
-                  {t("chat-response-language")}
-                </label>
-
-                <select
-                  id="response-language-select"
-                  value={responseLanguage}
-                  onChange={(event) => setResponseLanguage(event.target.value)}
-                  disabled={loading}
-                  className="w-full rounded-lg border border-gray-700 bg-gray-900 px-3 py-2 text-sm text-gray-100 outline-none focus:border-indigo-500 disabled:opacity-50"
-                >
-                  <option value="auto">{t("chat-auto")}</option>
-                  <option value="en">English</option>
-                  <option value="mr">मराठी (Marathi)</option>
-                  <option value="hi">हिन्दी (Hindi)</option>
-                </select>
-              </div>
-              <div className="hidden text-right sm:block">
-                <p className="text-xs text-gray-300">{providerInfo.provider}</p>
-                <p className="text-xs text-gray-500">{providerInfo.model}</p>
-              </div>
-            </>
-          )}
-        </header>
+        
 
         {storageUploadProgress && !storageUploadProgress.error && <div className="mx-3 mb-2 w-auto min-w-0 rounded-xl border border-emerald-700/40 bg-emerald-950/30 px-3 py-3 text-xs text-emerald-100 sm:mx-auto sm:max-w-3xl sm:px-4"><div className="flex min-w-0 flex-wrap items-center justify-between gap-2 sm:gap-3"><span className="min-w-0 flex-1 truncate">Saving attachment: {storageUploadProgress.fileName || "File"}</span><div className="flex shrink-0 items-center gap-2 sm:gap-3"><span>{storageUploadProgress.totalBytes ? Math.round((storageUploadProgress.completedBytes / storageUploadProgress.totalBytes) * 100) : 0}%</span><button type="button" onClick={() => storageUploadControllerRef.current?.abort()} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-emerald-600/50 px-3 py-2 hover:bg-emerald-900/60">Cancel</button></div></div><div className="mt-2 h-1.5 overflow-hidden rounded-full bg-gray-800"><div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${storageUploadProgress.totalBytes ? Math.min(100, (storageUploadProgress.completedBytes / storageUploadProgress.totalBytes) * 100) : 3}%` }} /></div></div>}
         {storageUploadProgress?.error && <p role="status" className="mx-3 mb-2 rounded-lg border border-amber-700/40 bg-amber-950/20 px-3 py-2 text-xs text-amber-200 sm:mx-auto sm:max-w-3xl">Server Storage upload unavailable. Using the existing attachment transfer path. {storageUploadProgress.error}</p>}
