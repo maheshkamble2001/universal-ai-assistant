@@ -2150,12 +2150,12 @@ export default function ChatPage() {
           {selectedAudio && (
             <div className="mx-auto mb-3 flex max-w-3xl items-center justify-between gap-3 rounded-xl border border-cyan-700/60 bg-cyan-950/20 p-3 text-sm text-cyan-200">
               <span className="truncate">🎵 {selectedAudio.fileName} · {(selectedAudio.sizeBytes / (1024 * 1024)).toFixed(1)} MB</span>
-              <InputAttachmentActions item={selectedAudio} onPreview={setSelectedAttachmentPreview} onRemove={() => setSelectedAudio(null)} disabled={loading} />
+              <InputAttachmentActions item={selectedAudio} onPreview={openAttachmentPreview} onRemove={() => setSelectedAudio(null)} disabled={loading} />
             </div>
           )}
           {selectedDeveloperFiles.length > 0 && (
             <div className="mx-auto mb-3 flex max-w-3xl flex-wrap items-center gap-2 rounded-xl border border-primary/40 bg-primary/10 p-3">
-              {selectedDeveloperFiles.map((file, index) => <span key={`${file.fileName}-${index}`} className="flex items-center gap-2 rounded-lg bg-gray-900 px-2 py-1 text-xs text-gray-300">{file.fileName}<InputAttachmentActions item={file} onPreview={setSelectedAttachmentPreview} onRemove={() => setSelectedDeveloperFiles((current) => current.filter((_, itemIndex) => itemIndex !== index))} disabled={loading} /></span>)}
+              {selectedDeveloperFiles.map((file, index) => <span key={`${file.fileName}-${index}`} className="flex items-center gap-2 rounded-lg bg-gray-900 px-2 py-1 text-xs text-gray-300">{file.fileName}<InputAttachmentActions item={file} onPreview={openAttachmentPreview} onRemove={() => setSelectedDeveloperFiles((current) => current.filter((_, itemIndex) => itemIndex !== index))} disabled={loading} /></span>)}
               <span className="text-xs text-gray-500">{selectedDeveloperFiles.length}/50 files</span>
             </div>
           )}
@@ -2163,7 +2163,7 @@ export default function ChatPage() {
             <div className="mx-auto mb-3 flex max-w-3xl items-center gap-2 rounded-xl border border-primary/40 bg-primary/10 p-3">
               <span aria-hidden="true">🗂️</span><span className="min-w-0 flex-1 truncate text-xs text-gray-300">{selectedDeveloperProject.fileName}</span>
               <span className="text-xs text-gray-500">{(selectedDeveloperProject.sizeBytes / (1024 * 1024)).toFixed(1)} MB</span>
-              <InputAttachmentActions item={selectedDeveloperProject} onPreview={setSelectedAttachmentPreview} onRemove={() => setSelectedDeveloperProject(null)} disabled={loading} />
+              <InputAttachmentActions item={selectedDeveloperProject} onPreview={openAttachmentPreview} onRemove={() => setSelectedDeveloperProject(null)} disabled={loading} />
             </div>
           )}
           {selectedSpreadsheets.length > 0 && (
@@ -2171,7 +2171,7 @@ export default function ChatPage() {
               {selectedSpreadsheets.map((spreadsheet, index) => (
                 <div key={`${spreadsheet.fileName}-${index}`} className="flex min-h-11 min-w-0 max-w-full items-center gap-2 rounded-lg bg-gray-900 px-3 py-2">
                   <span aria-hidden="true">📊</span><span className="min-w-0 max-w-[min(10rem,42vw)] truncate text-xs text-gray-300">{spreadsheet.fileName}</span>
-                  <InputAttachmentActions item={spreadsheet} onPreview={setSelectedAttachmentPreview} onRemove={() => setSelectedSpreadsheets((current) => current.filter((_, itemIndex) => itemIndex !== index))} disabled={loading} />
+                  <InputAttachmentActions item={spreadsheet} onPreview={openAttachmentPreview} onRemove={() => setSelectedSpreadsheets((current) => current.filter((_, itemIndex) => itemIndex !== index))} disabled={loading} />
                 </div>
               ))}
               <span className="text-xs text-gray-500">{selectedSpreadsheets.length}/5 · {(selectedSpreadsheets.reduce((sum, item) => sum + item.sizeBytes, 0) / (1024 * 1024)).toFixed(1)} MB</span>
@@ -2180,7 +2180,7 @@ export default function ChatPage() {
           {selectedPresentation && (
             <div className="mx-auto mb-3 flex max-w-3xl items-center gap-2 rounded-xl border border-orange-700/60 bg-orange-950/10 p-2">
               <span aria-hidden="true">📽️</span><span className="min-w-0 flex-1 truncate text-xs text-gray-300">{selectedPresentation.fileName}</span><span className="text-xs text-gray-500">{(selectedPresentation.sizeBytes/(1024*1024)).toFixed(1)} MB</span>
-              <InputAttachmentActions item={selectedPresentation} onPreview={setSelectedAttachmentPreview} onRemove={() => setSelectedPresentation(null)} disabled={loading} />
+              <InputAttachmentActions item={selectedPresentation} onPreview={openAttachmentPreview} onRemove={() => setSelectedPresentation(null)} disabled={loading} />
             </div>
           )}
           {selectedStructuredData.length > 0 && (
@@ -2188,7 +2188,7 @@ export default function ChatPage() {
               {selectedStructuredData.map((item, index) => (
                 <div key={`${item.fileName}-${index}`} className="flex min-h-11 min-w-0 max-w-full items-center gap-2 rounded-lg bg-gray-900 px-3 py-2">
                   <span aria-hidden="true">🧩</span><span className="min-w-0 max-w-[min(10rem,42vw)] truncate text-xs text-gray-300">{item.fileName}</span>
-                  <InputAttachmentActions item={item} onPreview={setSelectedAttachmentPreview} onRemove={() => setSelectedStructuredData((current) => current.filter((_, itemIndex) => itemIndex !== index))} disabled={loading} />
+                  <InputAttachmentActions item={item} onPreview={openAttachmentPreview} onRemove={() => setSelectedStructuredData((current) => current.filter((_, itemIndex) => itemIndex !== index))} disabled={loading} />
                 </div>
               ))}
               <span className="text-xs text-gray-500">{selectedStructuredData.length}/5 · {(selectedStructuredData.reduce((sum, item) => sum + item.sizeBytes, 0) / (1024 * 1024)).toFixed(1)} MB</span>
@@ -2197,42 +2197,42 @@ export default function ChatPage() {
           {selectedPst && (
             <div className="mx-auto mb-3 flex max-w-3xl items-center gap-2 rounded-xl border border-primary/40 bg-primary/5 p-2">
               <span aria-hidden="true">📂</span><span className="min-w-0 flex-1 truncate text-xs text-gray-300">{selectedPst.fileName} · {(selectedPst.sizeBytes / (1024 * 1024)).toFixed(1)} MB · Outlook mailbox</span>
-              <InputAttachmentActions item={selectedPst} onPreview={setSelectedAttachmentPreview} onRemove={() => setSelectedPst(null)} disabled={loading} />
+              <InputAttachmentActions item={selectedPst} onPreview={openAttachmentPreview} onRemove={() => setSelectedPst(null)} disabled={loading} />
             </div>
           )}
           {selectedMbox && (
             <div className="mx-auto mb-3 flex max-w-3xl items-center gap-2 rounded-xl border border-rose-700/60 bg-rose-950/10 p-2">
               <span aria-hidden="true">📬</span><span className="min-w-0 flex-1 truncate text-xs text-gray-300">{selectedMbox.fileName} · {(selectedMbox.sizeBytes / (1024 * 1024)).toFixed(1)} MB · MBOX mailbox</span>
-              <InputAttachmentActions item={selectedMbox} onPreview={setSelectedAttachmentPreview} onRemove={() => setSelectedMbox(null)} disabled={loading} />
+              <InputAttachmentActions item={selectedMbox} onPreview={openAttachmentPreview} onRemove={() => setSelectedMbox(null)} disabled={loading} />
             </div>
           )}
           {selectedOutlookMsg && (
             <div className="mx-auto mb-3 flex max-w-3xl items-center gap-2 rounded-xl border border-orange-700/60 bg-orange-950/10 p-2">
               <span aria-hidden="true">📨</span><span className="min-w-0 flex-1 truncate text-xs text-gray-300">{selectedOutlookMsg.fileName} · {(selectedOutlookMsg.sizeBytes / (1024 * 1024)).toFixed(1)} MB</span>
-              <InputAttachmentActions item={selectedOutlookMsg} onPreview={setSelectedAttachmentPreview} onRemove={() => setSelectedOutlookMsg(null)} disabled={loading} />
+              <InputAttachmentActions item={selectedOutlookMsg} onPreview={openAttachmentPreview} onRemove={() => setSelectedOutlookMsg(null)} disabled={loading} />
             </div>
           )}
           {selectedEmail && (
             <div className="mx-auto mb-3 flex max-w-3xl items-center gap-2 rounded-xl border border-rose-700/60 bg-rose-950/10 p-2">
               <span aria-hidden="true">✉️</span><span className="min-w-0 flex-1 truncate text-xs text-gray-300">{selectedEmail.fileName} · {(selectedEmail.sizeBytes / (1024 * 1024)).toFixed(1)} MB</span>
-              <InputAttachmentActions item={selectedEmail} onPreview={setSelectedAttachmentPreview} onRemove={() => setSelectedEmail(null)} disabled={loading} />
+              <InputAttachmentActions item={selectedEmail} onPreview={openAttachmentPreview} onRemove={() => setSelectedEmail(null)} disabled={loading} />
             </div>
           )}
           {selectedMhtml && (
             <div className="mx-auto mb-3 flex max-w-3xl items-center gap-2 rounded-xl border border-teal-700/60 bg-teal-950/10 p-2">
               <span aria-hidden="true">🗃️</span><span className="min-w-0 flex-1 truncate text-xs text-gray-300">{selectedMhtml.fileName} · {(selectedMhtml.sizeBytes / (1024 * 1024)).toFixed(1)} MB</span>
-              <InputAttachmentActions item={selectedMhtml} onPreview={setSelectedAttachmentPreview} onRemove={() => setSelectedMhtml(null)} disabled={loading} />
+              <InputAttachmentActions item={selectedMhtml} onPreview={openAttachmentPreview} onRemove={() => setSelectedMhtml(null)} disabled={loading} />
             </div>
           )}
           {selectedEbook && (
             <div className="mx-auto mb-3 flex max-w-3xl items-center gap-2 rounded-xl border border-emerald-700/60 bg-emerald-950/10 p-2">
               <span aria-hidden="true">📚</span><span className="min-w-0 flex-1 truncate text-xs text-gray-300">{selectedEbook.fileName} · {(selectedEbook.sizeBytes / (1024 * 1024)).toFixed(1)} MB</span>
-              <InputAttachmentActions item={selectedEbook} onPreview={setSelectedAttachmentPreview} onRemove={() => setSelectedEbook(null)} disabled={loading} />
+              <InputAttachmentActions item={selectedEbook} onPreview={openAttachmentPreview} onRemove={() => setSelectedEbook(null)} disabled={loading} />
             </div>
           )}
           {selectedHtmlDocuments.length > 0 && (
             <div className="mb-2 flex flex-wrap items-center gap-2 rounded-lg border border-sky-900 bg-sky-950/20 p-2">
-              {selectedHtmlDocuments.map((item, index) => <span key={`${item.fileName}-${index}`} className="flex items-center gap-2 rounded-lg bg-gray-900 px-2 py-1 text-xs text-gray-300">🌐 {item.fileName} · {(item.sizeBytes / (1024 * 1024)).toFixed(1)} MB<InputAttachmentActions item={item} onPreview={setSelectedAttachmentPreview} onRemove={() => setSelectedHtmlDocuments((current) => current.filter((_, itemIndex) => itemIndex !== index))} disabled={loading} /></span>)}
+              {selectedHtmlDocuments.map((item, index) => <span key={`${item.fileName}-${index}`} className="flex items-center gap-2 rounded-lg bg-gray-900 px-2 py-1 text-xs text-gray-300">🌐 {item.fileName} · {(item.sizeBytes / (1024 * 1024)).toFixed(1)} MB<InputAttachmentActions item={item} onPreview={openAttachmentPreview} onRemove={() => setSelectedHtmlDocuments((current) => current.filter((_, itemIndex) => itemIndex !== index))} disabled={loading} /></span>)}
               <span className="text-xs text-gray-500">{selectedHtmlDocuments.length}/5 HTML documents · {(selectedHtmlDocuments.reduce((sum, item) => sum + item.sizeBytes, 0) / (1024 * 1024)).toFixed(1)} MB</span>
             </div>
           )}
@@ -2241,7 +2241,7 @@ export default function ChatPage() {
               {selectedDocuments.map((document, index) => (
                 <div key={`${document.fileName}-${index}`} className="chat-attachment-chip chat-document-chip flex min-h-11 min-w-0 max-w-full items-center gap-2 rounded-lg bg-gray-900 px-3 py-2">
                   <span aria-hidden="true">📄</span><span className="min-w-0 max-w-[min(10rem,42vw)] truncate text-xs text-gray-300">{document.fileName}</span>
-                  <InputAttachmentActions item={document} onPreview={setSelectedAttachmentPreview} onRemove={() => setSelectedDocuments((current) => current.filter((_, itemIndex) => itemIndex !== index))} disabled={loading} />
+                  <InputAttachmentActions item={document} onPreview={openAttachmentPreview} onRemove={() => setSelectedDocuments((current) => current.filter((_, itemIndex) => itemIndex !== index))} disabled={loading} />
                 </div>
               ))}
               <span className="text-xs text-gray-500">{selectedDocuments.length}/5 · {(selectedDocuments.reduce((sum, item) => sum + item.sizeBytes, 0) / (1024 * 1024)).toFixed(1)} MB</span>
@@ -2253,7 +2253,7 @@ export default function ChatPage() {
                 <div key={`${image.fileName}-${index}`} className="chat-attachment-chip chat-image-chip flex min-h-14 min-w-0 max-w-full items-center gap-2 rounded-lg bg-gray-900 p-1">
                   <img src={image.dataUrl} alt={`Selected image ${index + 1}`} className="h-12 w-12 shrink-0 rounded-lg object-cover" />
                   <span className="min-w-0 max-w-[min(6rem,30vw)] truncate text-xs text-gray-300">{image.fileName}</span>
-                  <InputAttachmentActions item={image} onPreview={setSelectedAttachmentPreview} onRemove={() => setSelectedImages((current) => current.filter((_, itemIndex) => itemIndex !== index))} disabled={loading} />
+                  <InputAttachmentActions item={image} onPreview={openAttachmentPreview} onRemove={() => setSelectedImages((current) => current.filter((_, itemIndex) => itemIndex !== index))} disabled={loading} />
                 </div>
               ))}
               <span className="text-xs text-gray-500">{selectedImages.length}/20 · {(selectedImages.reduce((sum, image) => sum + image.sizeBytes, 0) / (1024 * 1024)).toFixed(1)} MB</span>
