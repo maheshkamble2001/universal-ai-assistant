@@ -8094,3 +8094,42 @@ html[data-theme] :is(input, select, textarea) { color-scheme: inherit; }
     transform: none;
   }
 }
+
+
+/* Let attachment previews use the available full-screen workspace */
+.chat-shell .chat-attachment-preview-content > section {
+  width: 100%;
+  min-height: calc(100dvh - 7rem);
+}
+.chat-shell .chat-attachment-preview-content > section > iframe,
+.chat-shell .chat-attachment-preview-content > section iframe[title$="HTML email body"] {
+  height: max(24rem, calc(100dvh - 11rem));
+  min-height: 24rem;
+}
+.chat-shell .chat-attachment-preview-content > section > pre,
+.chat-shell .chat-attachment-preview-content > section pre {
+  max-height: none;
+  min-height: calc(100dvh - 12rem);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.chat-shell .chat-attachment-preview-content > section > div:has(> img) {
+  max-height: none;
+  min-height: calc(100dvh - 16rem);
+}
+.chat-shell .chat-attachment-preview-content > section img {
+  max-height: calc(100dvh - 19rem) !important;
+}
+@media (max-width: 640px) {
+  .chat-shell .chat-attachment-preview-content > section {
+    min-height: calc(100dvh - 6.5rem);
+  }
+  .chat-shell .chat-attachment-preview-content > section > iframe,
+  .chat-shell .chat-attachment-preview-content > section iframe[title$="HTML email body"] {
+    height: calc(100dvh - 10rem);
+    min-height: 20rem;
+  }
+  .chat-shell .chat-attachment-preview-content > section img {
+    max-height: calc(100dvh - 18rem) !important;
+  }
+}
