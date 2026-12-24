@@ -1655,10 +1655,10 @@ export default function ChatPage() {
       <aside
         className={`${
           sidebarOpen ? "flex" : "hidden"
-        } chat-sidebar absolute inset-y-0 left-0 z-40 w-[min(18rem,88vw)] shrink-0 flex-col border-r border-gray-800 shadow-2xl md:relative md:inset-auto md:z-auto md:w-72 md:shadow-none md:flex`}
+        } chat-sidebar absolute inset-y-0 left-0 z-40 w-[min(18rem,88vw)] min-h-0 shrink-0 flex-col border-r border-gray-800 shadow-2xl md:relative md:inset-auto md:z-auto md:w-72 md:shadow-none md:flex`}
       >
-        <div className="chat-divider border-b p-4">
-          <div className="mb-5 flex items-center gap-3">
+        <div className="chat-divider shrink-0 border-b p-4">
+          <div className="mb-5 flex min-w-0 items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-lg font-bold">
               AI
             </div>
@@ -1673,44 +1673,44 @@ export default function ChatPage() {
             type="button"
             onClick={handleNewChat}
             disabled={loading}
-            className="w-full rounded-xl border border-gray-700 px-4 py-3 text-left transition hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-50"
+            className="min-h-11 w-full rounded-xl border border-gray-700 px-4 py-3 text-left font-medium transition hover:bg-gray-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-50"
           >
             <span className="mr-2">＋</span>
             {t("chat-new")}
           </button>
         </div>
 
-        <div className="border-b border-gray-800 p-3">
+        <div className="shrink-0 border-b border-gray-800 p-3">
           <p className="mb-2 px-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-gray-500">Workspace</p>
           <nav aria-label="Workspace navigation" className="space-y-1">
-            <Link to="/chat" aria-current={location.pathname === "/chat" ? "page" : undefined} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition ${location.pathname === "/chat" ? "bg-primary/15 font-semibold text-primary" : "text-gray-300 hover:bg-gray-800"}`}>
+            <Link to="/chat" aria-current={location.pathname === "/chat" ? "page" : undefined} className={`flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition ${location.pathname === "/chat" ? "bg-primary/15 font-semibold text-primary" : "text-gray-300 hover:bg-gray-800"}`}>
               <span aria-hidden="true">✦</span><span>AI Assistant</span>
             </Link>
             {isMasterAdmin && (
-              <Link to="/admin" className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-gray-300 transition hover:bg-gray-800">
+              <Link to="/admin" className="flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-gray-300 transition hover:bg-gray-800">
                 <span aria-hidden="true">⌘</span><span>Master Admin Console</span>
               </Link>
             )}
-            <Link to="/settings?section=ai" className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-gray-300 transition hover:bg-gray-800">
+            <Link to="/settings?section=ai" className="flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-gray-300 transition hover:bg-gray-800">
               <span aria-hidden="true">◈</span><span>AI Preferences</span>
             </Link>
-            <Link to="/storage" className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition ${location.pathname === "/storage" ? "bg-primary/15 font-semibold text-primary" : "text-gray-300 hover:bg-gray-800"}`}><span aria-hidden="true">▣</span><span>Storage Manager</span></Link>
-            <Link to="/settings?section=voice" className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-gray-300 transition hover:bg-gray-800">
+            <Link to="/storage" className={`flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition ${location.pathname === "/storage" ? "bg-primary/15 font-semibold text-primary" : "text-gray-300 hover:bg-gray-800"}`}><span aria-hidden="true">▣</span><span>Storage Manager</span></Link>
+            <Link to="/settings?section=voice" className="flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-gray-300 transition hover:bg-gray-800">
               <span aria-hidden="true">♫</span><span>Voice & Language</span>
             </Link>
             {loggedIn ? (
-              <Link to="/settings" className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-gray-300 transition hover:bg-gray-800">
+              <Link to="/settings" className="flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-gray-300 transition hover:bg-gray-800">
                 <span aria-hidden="true">⚙</span><span>User Settings</span>
               </Link>
             ) : (
-              <Link to="/login" className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-gray-300 transition hover:bg-gray-800">
+              <Link to="/login" className="flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-gray-300 transition hover:bg-gray-800">
                 <span aria-hidden="true">↪</span><span>Sign in for Settings</span>
               </Link>
             )}
           </nav>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-3">
+        <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain p-3">
           <div className="mb-3 px-2 text-xs font-semibold uppercase tracking-wider text-gray-500">
             {t("chat-history")}
           </div>
@@ -1732,7 +1732,7 @@ export default function ChatPage() {
                 type="button"
                 onClick={handleNewChat}
                 disabled={loading}
-                className="mt-3 inline-flex items-center justify-center gap-2 rounded-lg border border-gray-700 px-3 py-2 text-xs font-semibold text-gray-200 transition hover:border-gray-500 hover:bg-gray-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-50"
+                className="mt-3 inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg border border-gray-700 px-3 py-2 text-xs font-semibold text-gray-200 transition hover:border-gray-500 hover:bg-gray-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <span aria-hidden="true">＋</span>
                 {t("chat-new")}
@@ -1756,7 +1756,7 @@ export default function ChatPage() {
                       onClick={() => openConversation(conversation.id)}
                       aria-current={isActiveConversation ? "true" : undefined}
                       aria-label={`Open conversation: ${conversation.title || t("chat-new")}`}
-                      className="flex min-w-0 flex-1 items-center gap-2 rounded-lg px-3 py-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                      className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-lg px-3 py-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-primary"
                     >
                       <span className="shrink-0" aria-hidden="true">💬</span>
                       <span className="min-w-0 flex-1 truncate text-sm">
@@ -1770,7 +1770,7 @@ export default function ChatPage() {
                       title={t("chat-delete")}
                       aria-label={`Delete conversation: ${conversation.title || t("chat-new")}`}
                       onClick={(event) => handleDeleteConversation(event, conversation.id)}
-                      className="mr-1 rounded px-2 py-1 text-gray-500 hover:bg-red-950 hover:text-red-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+                      className="mr-1 inline-flex h-11 min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg px-2 py-1 text-gray-500 hover:bg-red-950 hover:text-red-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
                     >
                       ×
                     </button>
@@ -1781,7 +1781,7 @@ export default function ChatPage() {
           )}
         </div>
 
-        <div className="chat-divider border-t p-4">
+        <div className="chat-divider shrink-0 border-t p-4">
           <p className="text-xs text-gray-500">
             {loggedIn
               ? t("chat-saved")
@@ -1832,12 +1832,12 @@ export default function ChatPage() {
             </div>
           </div>
         )}
-        <header className="chat-divider chat-header flex flex-wrap items-center justify-between gap-3 border-b px-4 py-4 md:px-6">
-          <div className="flex items-center gap-3">
+        <header className="chat-divider chat-header flex shrink-0 flex-wrap items-center justify-between gap-3 border-b px-3 py-3 sm:px-4 sm:py-4 md:px-6">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <button
               type="button"
               onClick={() => setSidebarOpen((previous) => !previous)}
-              className="rounded-lg px-3 py-2 text-gray-300 hover:bg-gray-800 md:hidden"
+              className="inline-flex h-11 min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg px-3 py-2 text-gray-300 hover:bg-gray-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary md:hidden"
               aria-label="Toggle sidebar"
             >
               ☰
@@ -1851,7 +1851,7 @@ export default function ChatPage() {
             </div>
           </div>
 
-          <div className="min-w-0 flex-1 sm:max-w-sm">
+          <div className="min-w-0 w-full flex-1 sm:max-w-sm">
             <label
               htmlFor="ai-profile-select"
               className="mb-1 block text-xs font-medium text-gray-400"
@@ -1864,7 +1864,7 @@ export default function ChatPage() {
               value={selectedProfileId}
               onChange={handleProfileChange}
               disabled={!loggedIn || profilesLoading || loading}
-              className="chat-input w-full rounded-lg border px-3 py-2 text-sm outline-none disabled:cursor-not-allowed disabled:opacity-50"
+              className="chat-input min-h-11 w-full rounded-lg border px-3 py-2 text-sm outline-none disabled:cursor-not-allowed disabled:opacity-50"
             >
               <option value="">{t("chat-default-profile")}</option>
 
