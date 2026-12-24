@@ -77,13 +77,13 @@ export function AlternativeSignInPage() {
     <div className="space-y-5">
       <div className="flex items-center gap-3 rounded-xl border border-border bg-background p-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-muted text-lg font-semibold text-foreground">{detail.icon}</span><div><p className="text-sm font-semibold text-foreground">{detail.label}</p><p className="text-xs text-muted-foreground">UI preview · Setup required</p></div></div>
       <label className="block space-y-2"><span className="text-sm font-medium text-foreground">{detail.field}</span><input type={method === "phone-otp" ? "tel" : "text"} placeholder={detail.placeholder} autoComplete="username" className="h-12 w-full rounded-xl border border-border bg-background px-4 text-sm text-foreground outline-none transition focus:border-emerald-700 focus:ring-4 focus:ring-emerald-700/10" /></label>
-      {#if method === "passkey"}
-      <div className="rounded-xl border border-dashed border-border bg-background p-4 text-center"><p className="text-sm font-medium text-foreground">Your device will request biometric or PIN confirmation</p><p className="mt-1 text-xs text-muted-foreground">This is a visual preview. No device prompt will be opened.</p></div>
-      {:else if method === "security-key"}
-      <div className="rounded-xl border border-dashed border-border bg-background p-4 text-center"><p className="text-sm font-medium text-foreground">Insert or connect your security key</p><p className="mt-1 text-xs text-muted-foreground">Hardware key detection is not connected.</p></div>
-      {:else}
-      <div className="rounded-xl border border-border bg-background p-3 text-xs leading-5 text-muted-foreground">The next verification or provider authorization step will appear here after setup.</div>
-      {/if}
+      {method === "passkey" ? (
+        <div className="rounded-xl border border-dashed border-border bg-background p-4 text-center"><p className="text-sm font-medium text-foreground">Your device will request biometric or PIN confirmation</p><p className="mt-1 text-xs text-muted-foreground">This is a visual preview. No device prompt will be opened.</p></div>
+      ) : method === "security-key" ? (
+        <div className="rounded-xl border border-dashed border-border bg-background p-4 text-center"><p className="text-sm font-medium text-foreground">Insert or connect your security key</p><p className="mt-1 text-xs text-muted-foreground">Hardware key detection is not connected.</p></div>
+      ) : (
+        <div className="rounded-xl border border-border bg-background p-3 text-xs leading-5 text-muted-foreground">The next verification or provider authorization step will appear here after setup.</div>
+      )}
       <button type="button" disabled title="This sign-in method will be enabled in the authentication functionality phase" className="h-12 w-full cursor-not-allowed rounded-xl bg-[#08734b] px-4 text-sm font-semibold text-white opacity-70">{detail.action} · Coming soon</button>
       <p className="text-center text-[11px] text-muted-foreground">No credentials are submitted or stored on this preview page.</p>
     </div>
