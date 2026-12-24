@@ -7648,3 +7648,100 @@ html[data-theme] :is(input, select, textarea) { color-scheme: inherit; }
     transform: none;
   }
 }
+
+
+/* Final input-surface consistency: editor, attachment groups and file chips. */
+.chat-shell .chat-message-editor {
+  border-color: color-mix(in srgb, var(--chat-border, #334155) 70%, var(--chat-primary, #10b981) 30%);
+  background: linear-gradient(155deg,
+    color-mix(in srgb, var(--chat-card, #101b18) 90%, var(--chat-primary, #10b981) 10%),
+    color-mix(in srgb, var(--chat-background, #07130e) 82%, var(--chat-card, #101b18)));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 3%), 0 2px 8px rgb(0 0 0 / 8%);
+  transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
+}
+.chat-shell .chat-message-editor:focus-within {
+  border-color: color-mix(in srgb, var(--chat-primary, #10b981) 78%, var(--chat-border, #334155));
+  background: color-mix(in srgb, var(--chat-card, #101b18) 91%, var(--chat-primary, #10b981) 9%);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--chat-primary, #10b981) 10%, transparent),
+    inset 0 1px 0 rgb(255 255 255 / 4%);
+}
+.chat-shell .chat-composer-meta {
+  border-top: 1px solid color-mix(in srgb, var(--chat-border, #334155) 42%, transparent);
+}
+.chat-shell .chat-message-count {
+  color: var(--muted-foreground, #94a3b8) !important;
+}
+.chat-shell .chat-composer-clear,
+.chat-shell .chat-composer-preview-toggle {
+  border-radius: .55rem !important;
+}
+.chat-shell .chat-message-preview {
+  border-color: color-mix(in srgb, var(--chat-primary, #10b981) 38%, var(--chat-border, #334155)) !important;
+  background: var(--chat-card, #101b18) !important;
+  box-shadow: 0 18px 55px rgb(0 0 0 / 35%), inset 0 1px 0 rgb(255 255 255 / 4%);
+}
+.chat-shell .chat-message-preview-header,
+.chat-shell .chat-message-preview-footer {
+  border-color: var(--chat-border, #334155) !important;
+}
+.chat-shell .chat-message-preview-body {
+  color: var(--foreground) !important;
+  line-height: 1.75 !important;
+}
+.chat-shell .chat-attachment-summary {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 4%), 0 3px 12px rgb(0 0 0 / 8%);
+}
+.chat-shell .chat-attachment-list {
+  gap: .6rem !important;
+  padding: .6rem !important;
+  border-color: color-mix(in srgb, var(--chat-border, #334155) 78%, var(--chat-primary, #10b981) 22%) !important;
+  border-radius: .95rem !important;
+  background: color-mix(in srgb, var(--chat-card, #101b18) 84%, var(--chat-background, #07130e)) !important;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 3%);
+}
+.chat-shell .chat-attachment-chip {
+  min-height: 3rem;
+  gap: .6rem !important;
+  border: 1px solid color-mix(in srgb, var(--chat-border, #334155) 80%, var(--chat-primary, #10b981) 20%);
+  border-radius: .75rem !important;
+  background: color-mix(in srgb, var(--chat-background, #07130e) 55%, var(--chat-card, #101b18)) !important;
+  color: var(--foreground);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 3%);
+  transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+}
+.chat-shell .chat-attachment-chip:hover {
+  border-color: color-mix(in srgb, var(--chat-primary, #10b981) 54%, var(--chat-border, #334155));
+  background: color-mix(in srgb, var(--chat-primary, #10b981) 7%, var(--chat-card, #101b18)) !important;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 10%);
+}
+.chat-shell .chat-attachment-chip > span {
+  color: var(--foreground);
+}
+.chat-shell .chat-image-chip > img {
+  border: 1px solid color-mix(in srgb, var(--chat-border, #334155) 70%, transparent);
+  border-radius: .6rem !important;
+}
+.chat-shell .chat-attachment-list > span:last-child {
+  margin-inline: .25rem;
+  color: var(--muted-foreground, #94a3b8) !important;
+  font-variant-numeric: tabular-nums;
+}
+.chat-shell .chat-attachment-chip button {
+  border-radius: .5rem;
+}
+@media (max-width: 640px) {
+  .chat-shell .chat-attachment-list {
+    gap: .45rem !important;
+    padding: .45rem !important;
+  }
+  .chat-shell .chat-attachment-chip {
+    max-width: 100%;
+    gap: .4rem !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chat-shell .chat-message-editor,
+  .chat-shell .chat-attachment-chip {
+    transition: none !important;
+  }
+}
