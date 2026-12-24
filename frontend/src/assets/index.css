@@ -6146,3 +6146,23 @@ html[data-theme] :is(input, select, textarea) { color-scheme: inherit; }
     animation: none !important;
   }
 }
+
+
+/* Aether chat: keep the selected elemental colors and surfaces, but disable motion. */
+.chat-shell,
+.chat-shell *,
+.chat-shell *::before,
+.chat-shell *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+.chat-shell .chat-main-surface::before,
+.chat-shell .chat-main-surface::after {
+  animation: none !important;
+}
+.chat-shell .chat-messages .chat-message-bubble:hover,
+.chat-shell:has(.chat-main-surface[data-element-theme]) > .chat-sidebar .aether-sidebar-new-chat:hover,
+.chat-shell:has(.chat-main-surface[data-element-theme]) > .chat-sidebar .aether-sidebar-section-toggle:hover {
+  transform: none !important;
+}
