@@ -105,6 +105,15 @@ export default function Login() {
           background: #ecfdf5;
           color: #047857;
         }
+        .aether-auth-password-toggle:focus-visible {
+          outline: 2px solid rgba(22,132,91,.55);
+          outline-offset: 2px;
+        }
+        .dark .aether-auth-password-toggle:hover {
+          border-color: rgba(52,211,153,.25);
+          background: rgba(6,78,59,.35);
+          color: #a7f3d0;
+        }
         .aether-auth-method {
           min-width: 0;
           box-shadow: 0 1px 2px rgba(15,23,42,.025);
@@ -316,7 +325,7 @@ export default function Login() {
                   <label htmlFor="password" className="block text-sm font-medium text-foreground">Password</label>
                   <Link to="/forgot-password" className="text-xs font-semibold text-emerald-700 transition hover:text-emerald-800 hover:underline dark:text-emerald-300">Forgot password?</Link>
                 </div>
-                <div className="aether-auth-field flex items-center gap-3 rounded-xl border px-4">
+                <div className="aether-auth-field flex items-center gap-2.5 rounded-xl border px-3.5">
                   <span className="aether-auth-field-icon" aria-hidden="true">
                     <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
                       <rect x="4" y="10" width="16" height="11" rx="2.5" />
@@ -333,12 +342,12 @@ export default function Login() {
                     onBlur={() => setFocused(null)}
                     required
                     placeholder="Enter your password"
-                    className="h-11 w-full border-0 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground/65"
+                    className="h-[52px] w-full min-w-0 border-0 bg-transparent text-[14px] font-medium tracking-[0.01em] text-foreground outline-none placeholder:font-normal placeholder:tracking-normal placeholder:text-muted-foreground/65"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((v) => !v)}
-                    className="aether-auth-password-toggle ml-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-muted-foreground"
+                    className="aether-auth-password-toggle ml-1 min-h-9 shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold text-muted-foreground"
                     aria-label={showPassword ? "Hide password" : "Show password"}
                     tabIndex={-1}
                   >
