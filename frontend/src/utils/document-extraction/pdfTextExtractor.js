@@ -1,4 +1,3 @@
-import * as pdfjsLib from "pdfjs-dist/legacy/build/pdf.mjs";
 import { recognizePdfPages } from "./pdfOcr.js";
 
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
@@ -6,10 +5,20 @@ const MAX_PAGES = 100;
 const MAX_EXTRACTED_CHARACTERS = 50000;
 const MIN_SELECTABLE_TEXT_PER_PAGE = 24;
 
-pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
-  "../../../node_modules/pdfjs-dist/build/pdf.worker.min.mjs",
-  import.meta.url
-).toString();
+let defaultPdfjsLibPromise;
+
+async function loadDefaultPdfjsLib() {
+  if (!defaultPdfjsLibPromise) {
+    defaultPdfjsLibPromise = import("pdfjs-dist/legacy/build/pdf.mjs").then((pdfjsLib) => {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
+        "../../../node_modules/pdfjs-dist/build/pdf.worker.min.mjs",
+        import.meta.url
+      ).toString();
+      return pdfjsLib;
+    });
+  }
+  return defaultPdfjsLibPromise;
+}
 
 async function loadOcrWorkerFactory() {
   // Keep the PDF and rendered page images in the browser. Only the pinned OCR
@@ -26,7 +35,7 @@ async function loadOcrWorkerFactory() {
 export async function extractPdfText(file, {
   onProgress,
   createWorkerImpl,
-  pdfjsLibImpl = pdfjsLib,
+  pdfjsLibImpl,
   canvasFactory,
   ocrLanguages = "eng",
 } = {}) {
@@ -49,7 +58,8 @@ export async function extractPdfText(file, {
   let loadingTask;
   let pdf;
   try {
-    loadingTask = pdfjsLibImpl.getDocument({ data: bytes, isEvalSupported: false, useSystemFonts: false });
+    const pdfjs = pdfjsLibImpl || await loadDefaultPdfjsLib();
+    loadingTask = pdfjs.getDocument({ data: bytes, isEvalSupported: false, useSystemFonts: false });
     pdf = await loadingTask.promise;
     if (pdf.numPages < 1 || pdf.numPages > MAX_PAGES) {
       throw new Error("PDF must contain between 1 and 100 pages.");
