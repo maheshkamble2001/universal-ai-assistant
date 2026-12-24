@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { secureApiRequest, secureApiBlobRequest } from "../../../lib/secureTransport.js";
 import { persistChatAttachmentsToLocalStorage } from "../../storage/application/localStorageAdapter.js";
 import { uploadChatAttachmentsToServerStorage } from "../../storage/application/serverStorageUpload.js";
@@ -2046,9 +2047,9 @@ export default function ChatPage() {
               <span className="text-xs text-gray-500">{selectedImages.length}/20 · {(selectedImages.reduce((sum, image) => sum + image.sizeBytes, 0) / (1024 * 1024)).toFixed(1)} MB</span>
             </div>
           )}
-          {inputPickerOpen && (
+          {inputPickerOpen && typeof document !== "undefined" && createPortal((
             <div
-              className="chat-input-modal fixed inset-0 z-[90] flex items-center justify-center bg-black/75 p-2 backdrop-blur-sm sm:p-4"
+              className="chat-input-modal fixed inset-0 z-[9999] flex items-center justify-center bg-black/75 p-2 backdrop-blur-sm sm:p-4"
               role="presentation"
               onClick={(event) => {
                 if (event.target === event.currentTarget) setInputPickerOpen(false);
@@ -2226,7 +2227,7 @@ export default function ChatPage() {
               </div>
               </section>
             </div>
-          )}
+          ), document.body)}
           {selectedInputOption === "TXT file" ? (
                 <TxtInputEnvironment value={selectedTxt} onChange={setSelectedTxt} disabled={loading} onError={setError} />
               ) : selectedInputOption === "Markdown (MD)" ? (
