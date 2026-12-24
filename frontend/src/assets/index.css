@@ -6223,3 +6223,60 @@ html[data-theme] :is(input, select, textarea) { color-scheme: inherit; }
 .chat-shell .chat-composer-wrap :is(button, textarea, input):focus-visible {
   outline-color: var(--chat-primary, #10b981) !important;
 }
+
+
+/* Apply the active palette consistently to sidebar, conversation messages and input area. */
+.chat-shell > .chat-sidebar {
+  color: var(--foreground);
+  accent-color: var(--chat-primary, #10b981);
+}
+.chat-shell > .chat-sidebar .aether-sidebar-brand-mark,
+.chat-shell > .chat-sidebar .aether-sidebar-header h1,
+.chat-shell > .chat-sidebar :is(.aether-sidebar-section-toggle[aria-expanded="true"], a[aria-current="page"]) {
+  color: var(--chat-primary, #10b981) !important;
+}
+.chat-shell > .chat-sidebar :is(.aether-sidebar-new-chat, .aether-sidebar-section-toggle, #aether-workspace-navigation a, #aether-chat-history-content button) {
+  background-color: color-mix(in srgb, var(--chat-primary, #10b981) 7%, var(--chat-card, #101b18)) !important;
+  border-color: color-mix(in srgb, var(--chat-primary, #10b981) 34%, var(--chat-border, #334155)) !important;
+}
+.chat-shell > .chat-sidebar :is(.aether-sidebar-new-chat, .aether-sidebar-section-toggle, #aether-workspace-navigation a, #aether-chat-history-content button):hover,
+.chat-shell > .chat-sidebar :is(.aether-sidebar-new-chat, .aether-sidebar-section-toggle, #aether-workspace-navigation a, #aether-chat-history-content button)[aria-current="page"] {
+  background-color: color-mix(in srgb, var(--chat-primary, #10b981) 17%, var(--chat-card, #101b18)) !important;
+  border-color: var(--chat-primary, #10b981) !important;
+}
+.chat-shell .chat-messages {
+  scrollbar-color: color-mix(in srgb, var(--chat-primary, #10b981) 55%, #64748b) transparent;
+}
+.chat-shell .chat-messages .chat-message-row > div:first-child:not(.chat-message-bubble) {
+  background-color: color-mix(in srgb, var(--chat-primary, #10b981) 15%, var(--chat-card, #101b18)) !important;
+  outline: 1px solid color-mix(in srgb, var(--chat-primary, #10b981) 40%, transparent);
+}
+.chat-shell .chat-messages .chat-message-bubble :is(a, strong, h1, h2, h3, h4) {
+  color: color-mix(in srgb, var(--chat-primary, #10b981) 78%, white);
+}
+.chat-shell .chat-messages .chat-message-bubble :is(pre, blockquote, th) {
+  border-color: color-mix(in srgb, var(--chat-primary, #10b981) 40%, var(--chat-border, #334155));
+}
+.chat-shell .chat-composer-wrap {
+  border-color: color-mix(in srgb, var(--chat-primary, #10b981) 48%, var(--chat-border, #334155)) !important;
+  background: color-mix(in srgb, var(--chat-card, #101b18) 92%, var(--chat-primary, #10b981) 8%) !important;
+}
+.chat-shell .chat-composer-wrap :is(textarea, input) {
+  caret-color: var(--chat-primary, #10b981);
+  accent-color: var(--chat-primary, #10b981);
+  border-color: color-mix(in srgb, var(--chat-primary, #10b981) 24%, var(--chat-border, #334155));
+}
+.chat-shell .chat-composer-wrap :is(textarea, input)::placeholder {
+  color: color-mix(in srgb, var(--chat-primary, #10b981) 34%, #94a3b8);
+}
+.chat-shell .chat-composer-wrap :is(button, [role="button"]) {
+  border-color: color-mix(in srgb, var(--chat-primary, #10b981) 34%, var(--chat-border, #334155));
+}
+.chat-shell .chat-composer-wrap :is(button, [role="button"]):not(.chat-send-button):hover {
+  background-color: color-mix(in srgb, var(--chat-primary, #10b981) 14%, var(--chat-card, #101b18)) !important;
+  border-color: var(--chat-primary, #10b981) !important;
+}
+.chat-shell .chat-composer-wrap .chat-send-button {
+  color: #fff !important;
+  border-color: var(--chat-primary, #10b981) !important;
+}
