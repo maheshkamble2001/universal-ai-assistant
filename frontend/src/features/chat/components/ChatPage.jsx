@@ -1705,7 +1705,7 @@ export default function ChatPage() {
             }}
             aria-expanded={historyExpanded}
             aria-controls="aether-chat-history-content"
-            className="box-border flex min-h-11 w-full items-center justify-between gap-3 px-5 py-3 text-left text-xs font-semibold uppercase tracking-[0.16em] text-gray-400 transition hover:bg-white/[0.035] hover:text-emerald-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-500"
+            className="aether-sidebar-section-toggle box-border flex min-h-11 w-full items-center justify-between gap-3 px-5 py-3 text-left text-xs font-semibold uppercase tracking-[0.16em] text-gray-300 transition hover:text-emerald-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-500"
           >
             <span>{t("chat-history")}</span>
             <span aria-hidden="true" className={`inline-block h-2 w-2 shrink-0 border-b-2 border-r-2 border-current transition-transform duration-300 ${historyExpanded ? "translate-y-0.5 rotate-[225deg]" : "-translate-y-0.5 rotate-45"}`}></span>
@@ -1790,7 +1790,7 @@ export default function ChatPage() {
             }}
             aria-expanded={workspaceExpanded}
             aria-controls="aether-workspace-navigation"
-            className="box-border flex min-h-11 w-full items-center justify-between gap-3 px-5 py-3 text-left text-xs font-semibold uppercase tracking-[0.16em] text-gray-400 transition hover:bg-white/[0.035] hover:text-emerald-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-500"
+            className="aether-sidebar-section-toggle box-border flex min-h-11 w-full items-center justify-between gap-3 px-5 py-3 text-left text-xs font-semibold uppercase tracking-[0.16em] text-gray-300 transition hover:text-emerald-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-500"
           >
             <span>Workspace</span>
             <span aria-hidden="true" className={`inline-block h-2 w-2 shrink-0 border-b-2 border-r-2 border-current transition-transform duration-300 ${workspaceExpanded ? "translate-y-0.5 rotate-[225deg]" : "-translate-y-0.5 rotate-45"}`}></span>
