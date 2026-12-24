@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { LoaderCircle, Mic, Paperclip, Send, Square, X } from "lucide-react";
 import { secureApiRequest, secureApiBlobRequest, resetSecureTransportSession } from "../../../lib/secureTransport.js";
 import { persistChatAttachmentsToLocalStorage } from "../../storage/application/localStorageAdapter.js";
 import { uploadChatAttachmentsToServerStorage } from "../../storage/application/serverStorageUpload.js";
@@ -2509,7 +2510,7 @@ export default function ChatPage() {
               <button type="button" onClick={() => setInputPickerOpen((open) => !open)} disabled={loading}
                 aria-expanded={inputPickerOpen} aria-controls="chat-input-options" title="Attach files and open more options"
                 aria-label={inputPickerOpen ? "Close file and tool options" : "Attach files or open tools"} className="flex h-10 min-h-11 min-w-11 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-700/70 text-lg text-emerald-300 transition hover:bg-emerald-950/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 disabled:opacity-40">
-                {inputPickerOpen ? "×" : "📎"}
+                {inputPickerOpen ? <X aria-hidden="true" size={18} strokeWidth={2} /> : <Paperclip aria-hidden="true" size={18} strokeWidth={2} />}
               </button>
               <div className="ml-auto flex items-center gap-2">
                 <button
@@ -2521,7 +2522,7 @@ export default function ChatPage() {
                   aria-label={voiceListening ? "Stop voice input" : "Start voice input"}
                   className={`flex h-10 min-h-11 min-w-11 w-10 items-center justify-center rounded-xl border text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 disabled:opacity-40 ${voiceListening ? "border-red-500 bg-red-500/15 text-red-300" : "border-gray-700 text-gray-300 hover:bg-gray-800"}`}
                 >
-                  {voiceListening ? "■" : "🎙"}
+                  {voiceListening ? <Square aria-hidden="true" size={15} fill="currentColor" /> : <Mic aria-hidden="true" size={18} strokeWidth={2} />}
                 </button>
                 <button
                   type="submit"
@@ -2530,7 +2531,7 @@ export default function ChatPage() {
                   disabled={loading || audioRecording || (!input.trim() && selectedImages.length === 0 && selectedDocuments.length === 0 && !selectedTxt && !selectedMarkdown && !selectedPlainTextDocument && !selectedRtf && !selectedOdt && selectedHtmlDocuments.length === 0 && !selectedEbook && !selectedMhtml && !selectedEmail && !selectedOutlookMsg && !selectedPst && !selectedMbox && selectedSpreadsheets.length === 0 && selectedStructuredData.length === 0 && !selectedPresentation && !selectedDeveloperProject && selectedDeveloperFiles.length === 0 && !selectedAudio && !selectedVideo && !websiteUrl.trim())}
                   className="chat-send-button min-h-11 min-w-20 rounded-xl bg-emerald-700 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-gray-950 disabled:cursor-not-allowed disabled:opacity-40"
                 >
-                  {loading ? "Sending…" : "Send"}
+                  <span className="inline-flex items-center justify-center gap-2">{loading ? <><LoaderCircle aria-hidden="true" size={16} className="animate-spin" /><span>Sending…</span></> : <><Send aria-hidden="true" size={16} strokeWidth={2} /><span>Send</span></>}</span>
                 </button>
               </div>
             </div>
