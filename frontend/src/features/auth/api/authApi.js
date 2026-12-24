@@ -40,7 +40,7 @@ async function authenticatedRequest(endpoint, { method = "GET", body } = {}) {
   }
 }
 
-export async function authenticateMasterAdmin(email, password) {
+export async function authenticateAccount(email, password) {
   const normalizedEmail = typeof email === "string" ? email.trim() : "";
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
     throw createApiError("Please enter a valid email address.", { status: 400, code: "VALIDATION_ERROR" });
@@ -64,12 +64,8 @@ export async function authenticateMasterAdmin(email, password) {
   try {
     const profileResult = await authenticatedRequest("/auth/me");
     const user = getResponseUser(profileResult.data);
-    const isMasterAdmin =
-      user?.isMasterAdmin === true ||
-      user?.isMasterAdmin === 1 ||
-      user?.isMasterAdmin === "1";
-    if (!user || !isMasterAdmin || Number(user.roleId) !== 1) {
-      throw createApiError("Master Admin access is required.", { status: 403, code: "MASTER_ADMIN_REQUIRED" });
+    if (!user || user.id == null) {
+      throw createApiError("Unable to verify your account profile.", { status: 403, code: "ACCOUNT_PROFILE_INVALID" });
     }
     return { user };
   } catch (error) {
