@@ -35,7 +35,7 @@ export default function Login() {
 
   return (
     <main
-      className="login-page relative flex min-h-screen items-center justify-center overflow-hidden bg-background px-4 py-10"
+      className="login-page relative min-h-screen overflow-hidden bg-background"
       data-design-template={settings.designTemplate}
       style={{
         "--login-primary": settings.primary,
@@ -68,6 +68,15 @@ export default function Login() {
           100% { background-position: 200% center; }
         }
         .login-card-enter { animation: loginCardIn 0.55s cubic-bezier(0.16, 1, 0.3, 1) both; }
+        .login-panel-enter { animation: loginFadeIn 0.7s 0.08s ease-out both; }
+        .login-orbit { animation: loginOrbit 24s linear infinite; transform-origin: center; }
+        .login-orbit-reverse { animation: loginOrbit 32s linear infinite reverse; transform-origin: center; }
+        @keyframes loginOrbit { to { transform: rotate(360deg); } }
+        @media (prefers-reduced-motion: reduce) {
+          .login-card-enter, .login-fade-enter, .login-panel-enter,
+          .login-blob-1, .login-blob-2, .login-shimmer-text,
+          .login-orbit, .login-orbit-reverse { animation: none !important; }
+        }
         .login-fade-enter { animation: loginFadeIn 0.5s 0.15s ease-out both; }
         .login-blob-1     { animation: blobFloat1 14s ease-in-out infinite; }
         .login-blob-2     { animation: blobFloat2 18s ease-in-out infinite; }
@@ -107,16 +116,58 @@ export default function Login() {
         <div className="absolute left-1/2 top-1/2 h-[600px] w-[600px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,hsl(var(--accent)/0.08),transparent_70%)]" />
       </div>
 
-      {/* === Login Card === */}
-      <div className="login-card-enter relative w-full max-w-[440px]">
-        {/* gradient ring behind card */}
-        <div
-          aria-hidden="true"
-          className="absolute -inset-[1px] rounded-[22px] bg-gradient-to-br from-accent/40 via-border/40 to-accent/20 opacity-70 blur-[2px]"
-        />
+      {/* === Premium split-screen authentication layout === */}
+      <div className="relative z-10 mx-auto grid min-h-screen w-full max-w-[1440px] grid-cols-1 lg:grid-cols-[0.92fr_1.08fr]">
+        <section className="login-panel-enter relative hidden min-h-screen overflow-hidden border-r border-emerald-900/10 bg-[#082b1d] px-10 py-12 text-white lg:flex lg:flex-col xl:px-16">
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+            <div className="absolute -left-40 -top-40 h-[520px] w-[520px] rounded-full bg-emerald-400/15 blur-[100px]" />
+            <div className="absolute -bottom-48 -right-36 h-[560px] w-[560px] rounded-full bg-lime-300/10 blur-[110px]" />
+            <div className="absolute inset-0 opacity-[0.09]" style={{ backgroundImage: "linear-gradient(rgba(255,255,255,.35) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.35) 1px, transparent 1px)", backgroundSize: "56px 56px", maskImage: "linear-gradient(to bottom, black, transparent 85%)" }} />
+            <div className="login-orbit absolute left-1/2 top-[44%] h-[460px] w-[460px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-emerald-100/15" />
+            <div className="login-orbit-reverse absolute left-1/2 top-[44%] h-[350px] w-[350px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-emerald-100/20" />
+            <div className="absolute left-1/2 top-[44%] h-52 w-52 -translate-x-1/2 -translate-y-1/2 rounded-full bg-emerald-300/10 blur-3xl" />
+          </div>
 
+          <div className="relative flex items-center gap-3">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white p-2 shadow-xl shadow-black/20">
+              <img src="/aether-mark.svg" alt="" className="h-full w-full object-contain" />
+            </div>
+            <div>
+              <p className="text-lg font-bold tracking-tight">Aether</p>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-emerald-100/60">AI assistant</p>
+            </div>
+          </div>
+
+          <div className="relative my-auto max-w-xl py-16">
+            <span className="inline-flex items-center gap-2 rounded-full border border-emerald-100/20 bg-white/[0.06] px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-emerald-100/80">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-300 shadow-[0_0_12px_rgba(110,231,183,.9)]" />
+              One account · Many possibilities
+            </span>
+            <h2 className="mt-7 text-4xl font-semibold leading-[1.12] tracking-tight xl:text-5xl">
+              Your space to <span className="text-emerald-300">think, create</span> and evolve.
+            </h2>
+            <p className="mt-6 max-w-md text-sm leading-7 text-emerald-50/65 xl:text-base">
+              Bring your ideas, knowledge and work together in one intelligent workspace.
+            </p>
+            <div className="mt-10 flex items-start gap-4 border-l-2 border-emerald-300/60 pl-4">
+              <span className="text-2xl leading-none text-emerald-300">“</span>
+              <p className="max-w-sm text-sm leading-6 text-emerald-50/85">
+                मानवाचे ज्ञान, कौशल्ये, क्षमता आणि विकास.
+              </p>
+            </div>
+          </div>
+
+          <div className="relative flex items-center justify-between gap-4 text-[10px] font-medium text-emerald-100/45">
+            <span>Built for human potential</span>
+            <span>Secure access to Aether</span>
+          </div>
+        </section>
+
+        <section className="relative flex min-h-screen items-center justify-center px-4 py-8 sm:px-8 lg:px-10 xl:px-14">
+          <div className="login-card-enter relative w-full max-w-[480px]">
+            <div aria-hidden="true" className="absolute -inset-3 rounded-[32px] bg-gradient-to-br from-emerald-500/10 via-transparent to-lime-400/10 blur-2xl" />
         <form
-          className="login-card relative w-full rounded-[20px] border border-border/60 bg-card/95 p-7 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.15)] backdrop-blur-2xl sm:p-9 dark:shadow-[0_20px_60px_-15px_rgba(0,0,0,0.6)]"
+          className="login-card relative w-full rounded-[24px] border border-border/60 bg-card/95 p-6 shadow-[0_24px_80px_-24px_rgba(0,0,0,0.22)] backdrop-blur-2xl sm:p-8 dark:shadow-[0_24px_80px_-24px_rgba(0,0,0,0.65)]"
           onSubmit={handleSubmit}
           noValidate
         >
@@ -357,6 +408,8 @@ export default function Login() {
             <span>Secured · Aether account access</span>
           </div>
         </form>
+          </div>
+        </section>
       </div>
     </main>
   );
