@@ -1695,13 +1695,13 @@ export default function ChatPage() {
           </button>
         </div>
 
-        <div className={`min-h-0 min-w-0 border-b border-gray-800 transition-[flex] duration-300 ${historyExpanded ? "flex flex-1 flex-col" : "shrink-0"}`}>
+        <div className={`w-full min-h-0 min-w-0 border-b border-gray-800 transition-[flex] duration-300 ${historyExpanded ? "flex flex-1 flex-col" : "shrink-0"}`}>
           <button
             type="button"
             onClick={() => setHistoryExpanded((expanded) => !expanded)}
             aria-expanded={historyExpanded}
             aria-controls="aether-chat-history-content"
-            className="flex min-h-11 w-full items-center justify-between gap-3 px-5 py-3 text-left text-xs font-semibold uppercase tracking-[0.16em] text-gray-400 transition hover:bg-white/[0.035] hover:text-emerald-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-500"
+            className="box-border flex min-h-11 w-full items-center justify-between gap-3 px-5 py-3 text-left text-xs font-semibold uppercase tracking-[0.16em] text-gray-400 transition hover:bg-white/[0.035] hover:text-emerald-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-500"
           >
             <span>{t("chat-history")}</span>
             <span aria-hidden="true" className={`text-base leading-none transition-transform duration-300 ${historyExpanded ? "rotate-180" : ""}`}>⌄</span>
@@ -1776,13 +1776,13 @@ export default function ChatPage() {
         </div>
 
 
-        <div className={`min-h-0 min-w-0 border-b border-gray-800 transition-[flex] duration-300 ${workspaceExpanded ? "flex flex-1 flex-col" : "shrink-0"}`}>
+        <div className={`w-full min-h-0 min-w-0 border-b border-gray-800 transition-[flex] duration-300 ${workspaceExpanded ? "flex flex-1 flex-col" : "shrink-0"}`}>
           <button
             type="button"
             onClick={() => setWorkspaceExpanded((expanded) => !expanded)}
             aria-expanded={workspaceExpanded}
             aria-controls="aether-workspace-navigation"
-            className="flex min-h-11 w-full items-center justify-between gap-3 px-5 py-3 text-left text-xs font-semibold uppercase tracking-[0.16em] text-gray-400 transition hover:bg-white/[0.035] hover:text-emerald-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-500"
+            className="box-border flex min-h-11 w-full items-center justify-between gap-3 px-5 py-3 text-left text-xs font-semibold uppercase tracking-[0.16em] text-gray-400 transition hover:bg-white/[0.035] hover:text-emerald-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-500"
           >
             <span>Workspace</span>
             <span aria-hidden="true" className={`text-base leading-none transition-transform duration-300 ${workspaceExpanded ? "rotate-180" : ""}`}>⌄</span>
