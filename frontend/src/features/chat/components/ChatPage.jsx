@@ -1815,11 +1815,11 @@ export default function ChatPage() {
           </nav>
         </div>
 
-        <div className="chat-divider mt-auto shrink-0 border-t border-gray-800 bg-gray-950/95 p-3">
+        <div className="chat-divider mt-auto w-full min-w-0 shrink-0 border-t border-gray-800 bg-gray-950/95 p-3">
           <Link
             to={loggedIn ? "/settings" : "/login"}
             aria-label={loggedIn ? "Open user profile and settings" : "Sign in"}
-            className="group flex min-w-0 items-center gap-3 rounded-xl border border-transparent p-2 transition duration-300 hover:border-emerald-500/25 hover:bg-emerald-950/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+            className="group flex w-full min-w-0 items-center gap-3 rounded-xl border border-transparent p-2 transition duration-300 hover:border-emerald-500/25 hover:bg-emerald-950/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
           >
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-emerald-500/30 bg-gradient-to-br from-emerald-500/25 to-gray-900 text-sm font-bold text-emerald-200 shadow-inner">
               {loggedIn
