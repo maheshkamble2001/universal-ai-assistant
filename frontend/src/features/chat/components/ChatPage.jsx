@@ -2430,7 +2430,7 @@ export default function ChatPage() {
                       </div>
                     </section>
                   )}
-                  {versionComparison && <VersionComparison left={versionComparison.left} right={versionComparison.right} onClose={() => setVersionComparison(null)} />}
+                  {versionComparison && <ChatFeatureModal label="Version comparison" onClose={() => setVersionComparison(null)}><VersionComparison left={versionComparison.left} right={versionComparison.right} onClose={() => setVersionComparison(null)} /></ChatFeatureModal>}
                   <AttachmentPreviewContent
                     key={selectedAttachmentPreview.storageReference?.id || selectedAttachmentPreview.fileName}
                     item={selectedAttachmentPreview}
