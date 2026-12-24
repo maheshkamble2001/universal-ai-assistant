@@ -62,12 +62,48 @@ export default function Login() {
           box-shadow: 0 34px 90px -38px rgba(0,0,0,.62);
         }
         .aether-auth-field {
-          transition: border-color 160ms ease, box-shadow 160ms ease, background 160ms ease;
+          min-height: 52px;
+          border-color: var(--login-border);
+          background: var(--login-card);
+          transition: border-color 160ms ease, box-shadow 160ms ease, background 160ms ease, transform 160ms ease;
         }
         .aether-auth-field:focus-within {
           border-color: #16845b;
-          box-shadow: 0 0 0 4px rgba(22,132,91,.10);
-          background: white;
+          box-shadow: 0 0 0 4px rgba(22,132,91,.10), 0 2px 8px rgba(8,80,54,.05);
+          background: var(--card);
+        }
+        .aether-auth-field input {
+          min-width: 0;
+          outline: none;
+        }
+        .aether-auth-field input::placeholder {
+          color: #94a3b8;
+        }
+        .aether-auth-field input:-webkit-autofill {
+          -webkit-box-shadow: 0 0 0 1000px var(--card) inset;
+          -webkit-text-fill-color: var(--foreground);
+          border-radius: 6px;
+        }
+        .aether-auth-field-icon {
+          display: inline-flex;
+          flex: 0 0 auto;
+          align-items: center;
+          justify-content: center;
+          color: #94a3b8;
+          transition: color 160ms ease;
+        }
+        .aether-auth-field:focus-within .aether-auth-field-icon {
+          color: #16845b;
+        }
+        .aether-auth-password-toggle {
+          flex: 0 0 auto;
+          border: 1px solid transparent;
+          transition: color 160ms ease, background 160ms ease, border-color 160ms ease;
+        }
+        .aether-auth-password-toggle:hover {
+          border-color: #d1fae5;
+          background: #ecfdf5;
+          color: #047857;
         }
         .aether-auth-submit {
           transition: transform 160ms ease, box-shadow 160ms ease, background 160ms ease;
@@ -171,7 +207,13 @@ export default function Login() {
             <form className="space-y-5" onSubmit={handleSubmit} noValidate>
               <div className="space-y-2">
                 <label htmlFor="email" className="block text-sm font-medium text-foreground">Email address</label>
-                <div className="aether-auth-field flex min-h-11 items-center rounded-lg border border-border bg-card px-3.5">
+                <div className="aether-auth-field flex items-center gap-3 rounded-xl border px-4">
+                  <span className="aether-auth-field-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                      <rect x="3" y="5" width="18" height="14" rx="2.5" />
+                      <path d="m4 7 8 6 8-6" />
+                    </svg>
+                  </span>
                   <input
                     id="email"
                     type="email"
@@ -182,7 +224,7 @@ export default function Login() {
                     onBlur={() => setFocused(null)}
                     required
                     placeholder="Enter your email"
-                    className="h-11 w-full border-0 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground/65"
+                    className="h-[50px] w-full border-0 bg-transparent text-[14px] font-medium tracking-[0.01em] text-foreground outline-none placeholder:font-normal placeholder:tracking-normal placeholder:text-muted-foreground/65"
                   />
                 </div>
               </div>
@@ -191,7 +233,13 @@ export default function Login() {
                 <div className="flex items-center justify-between gap-3">
                   <label htmlFor="password" className="block text-sm font-medium text-foreground">Password</label>
                 </div>
-                <div className="aether-auth-field flex min-h-11 items-center rounded-lg border border-border bg-card px-3.5">
+                <div className="aether-auth-field flex items-center gap-3 rounded-xl border px-4">
+                  <span className="aether-auth-field-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                      <rect x="4" y="10" width="16" height="11" rx="2.5" />
+                      <path d="M8 10V7a4 4 0 1 1 8 0v3M12 14v3" />
+                    </svg>
+                  </span>
                   <input
                     id="password"
                     type={showPassword ? "text" : "password"}
@@ -207,7 +255,7 @@ export default function Login() {
                   <button
                     type="button"
                     onClick={() => setShowPassword((v) => !v)}
-                    className="ml-2 rounded-md p-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+                    className="aether-auth-password-toggle ml-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-muted-foreground"
                     aria-label={showPassword ? "Hide password" : "Show password"}
                     tabIndex={-1}
                   >
