@@ -33,7 +33,7 @@ export default function TextMessageInputEnvironment({
       />
 
       <div className="chat-composer-meta flex min-h-9 flex-wrap items-center justify-between gap-2 px-2 pb-1 text-[10px] text-gray-500">
-        <span className="truncate">{wordCount} words · {characterCount}/{maxLength} characters</span>
+        <span className="chat-message-count truncate">{wordCount} words · {characterCount}/{maxLength} characters</span>
         <span id="chat-composer-shortcut-hint" className="sr-only">Press Enter to send. Press Shift and Enter together to start a new line.</span>
         <div className="flex shrink-0 items-center gap-3">
           {message.length > 0 && (
