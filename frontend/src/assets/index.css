@@ -3468,3 +3468,99 @@ html[data-theme] :is(input, select, textarea) { color-scheme: inherit; }
     transform: none;
   }
 }
+
+
+/* Final Chat workspace consistency pass across desktop, tablet and mobile. */
+.chat-shell {
+  min-width: 0;
+  min-height: 0;
+  color: var(--foreground);
+  background-color: var(--background);
+}
+.chat-shell > .chat-sidebar {
+  min-width: 0;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--primary) 4%, var(--card)), var(--card) 42%);
+  border-color: color-mix(in srgb, var(--primary) 12%, var(--border));
+}
+.chat-shell > main {
+  min-width: 0;
+  min-height: 0;
+  isolation: isolate;
+}
+.chat-shell .chat-header {
+  min-width: 0;
+  background: color-mix(in srgb, var(--card) 82%, transparent);
+  border-color: color-mix(in srgb, var(--primary) 12%, var(--border));
+}
+.chat-shell .chat-header > div {
+  min-width: 0;
+}
+.chat-shell .chat-header select {
+  max-width: 100%;
+  border-color: color-mix(in srgb, var(--primary) 20%, var(--border));
+  background-color: var(--card);
+}
+.chat-shell .chat-messages {
+  min-width: 0;
+  overscroll-behavior-y: contain;
+  scrollbar-gutter: stable;
+}
+.chat-shell .chat-messages > div {
+  width: 100%;
+  min-width: 0;
+}
+.chat-shell .chat-footer {
+  min-width: 0;
+  border-color: color-mix(in srgb, var(--primary) 14%, var(--border));
+}
+.chat-shell :is(.chat-message-bubble, .chat-source-card, .chat-thinking) {
+  overflow-wrap: anywhere;
+}
+.chat-shell img,
+.chat-shell video {
+  max-width: 100%;
+}
+@media (min-width: 768px) {
+  .chat-shell > .chat-sidebar {
+    width: 18rem;
+    max-width: 18rem;
+  }
+  .chat-shell .chat-header {
+    flex-wrap: nowrap;
+  }
+  .chat-shell .chat-header > div:nth-child(2) {
+    flex: 1 1 18rem;
+  }
+}
+@media (max-width: 767px) {
+  .chat-shell .chat-header {
+    align-items: flex-start;
+  }
+  .chat-shell .chat-header > div:first-child {
+    flex: 1 0 100%;
+  }
+  .chat-shell .chat-header > div:nth-child(2),
+  .chat-shell .chat-header > div:nth-child(3) {
+    flex: 1 1 9rem;
+    max-width: none;
+  }
+  .chat-shell .chat-header > div:nth-child(3) {
+    width: auto;
+  }
+  .chat-shell .chat-messages {
+    scrollbar-gutter: auto;
+  }
+  .chat-shell .chat-footer {
+    padding-inline: max(0.65rem, env(safe-area-inset-left));
+  }
+}
+@media (max-width: 380px) {
+  .chat-shell .chat-header > div:nth-child(2),
+  .chat-shell .chat-header > div:nth-child(3) {
+    flex-basis: 100%;
+  }
+  .chat-shell .chat-quick-actions {
+    margin-bottom: 0.35rem;
+  }
+}
