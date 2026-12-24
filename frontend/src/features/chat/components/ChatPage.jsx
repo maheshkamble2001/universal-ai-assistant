@@ -1852,7 +1852,7 @@ export default function ChatPage() {
 
       {/* Main Chat */}
       <main
-        className="chat-main-surface relative isolate flex min-h-0 min-w-0 flex-1 flex-col"
+        className="chat-main-surface relative isolate flex min-h-0 min-w-0 flex-1 flex-col" data-element-theme={userPreferences.chatElementTheme || "forest"}
         onDragEnter={(event) => { if (Array.from(event.dataTransfer?.types || []).includes("Files")) { event.preventDefault(); setImageDragActive(true); } }}
         onDragOver={(event) => { if (Array.from(event.dataTransfer?.types || []).includes("Files")) { event.preventDefault(); event.dataTransfer.dropEffect = "copy"; setImageDragActive(true); } }}
         onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setImageDragActive(false); }}
@@ -1872,8 +1872,8 @@ export default function ChatPage() {
             <span className="hidden sm:inline">Colors</span>
           </button>
           {colorPickerOpen && (
-            <div id="aether-color-palette" role="group" aria-label="Choose chat color palette" className="absolute right-0 mt-2 w-56 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-3 text-[var(--foreground)] shadow-2xl backdrop-blur-xl">
-              <p className="mb-2 text-xs font-semibold tracking-wide opacity-75">CHAT COLOR</p>
+            <div id="aether-color-palette" role="group" aria-label="Choose chat color and elemental effect" className="absolute right-0 mt-2 max-h-[min(78dvh,620px)] w-[min(19rem,calc(100vw-1.5rem))] overflow-y-auto rounded-2xl border border-[var(--border)] bg-[var(--card)] p-3 text-[var(--foreground)] shadow-2xl backdrop-blur-xl">
+              <p className="mb-2 text-xs font-semibold tracking-wide opacity-75">COLOR PALETTES</p>
               <div className="grid grid-cols-3 gap-2">
                 {[
                   { name: "Emerald", primary: "#10b981", accent: "#064e3b" },
@@ -1883,24 +1883,46 @@ export default function ChatPage() {
                   { name: "Amber", primary: "#f59e0b", accent: "#78350f" },
                   { name: "Blue", primary: "#3b82f6", accent: "#1e3a8a" },
                 ].map((palette) => (
-                  <button
-                    key={palette.name}
-                    type="button"
-                    onClick={() => {
-                      updateSettings({ primary: palette.primary, accent: palette.accent });
-                      setColorPickerOpen(false);
-                    }}
-                    aria-label={palette.name + " color"}
-                    title={palette.name}
-                    className={`group flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl border border-[var(--border)] p-2 transition hover:scale-105 hover:border-[var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] ${settings.primary === palette.primary ? "ring-2 ring-[var(--primary)]" : ""}`}
-                  >
-                    <span className="h-6 w-6 rounded-full shadow-inner" style={{ background: palette.primary, boxShadow: "inset 0 1px 2px rgb(255 255 255 / 30%), 0 2px 5px rgb(0 0 0 / 20%)" }} />
+                  <button key={palette.name} type="button" onClick={() => {
+                    updateSettings({ primary: palette.primary, accent: palette.accent });
+                  }} aria-label={palette.name + " color"} title={palette.name}
+                    className={`flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl border border-[var(--border)] p-2 transition hover:scale-105 hover:border-[var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] ${settings.primary === palette.primary ? "ring-2 ring-[var(--primary)]" : ""}`}>
+                    <span className="h-6 w-6 rounded-full shadow-inner" style={{ background: palette.primary }} />
                     <span className="text-[10px]">{palette.name}</span>
                   </button>
                 ))}
               </div>
-            </div>
-          )}
+              <div className="my-3 border-t border-[var(--border)]" />
+              <p className="mb-2 text-xs font-semibold tracking-wide opacity-75">ELEMENTAL DESIGN & ANIMATION</p>
+              <div className="grid grid-cols-2 gap-2">
+                {[
+                  { id: "forest", name: "Forest", icon: "🌿", primary: "#10b981", accent: "#064e3b", description: "Flowing aurora" },
+                  { id: "ocean", name: "Ocean", icon: "🌊", primary: "#06b6d4", accent: "#164e63", description: "Wave currents" },
+                  { id: "fire", name: "Fire", icon: "🔥", primary: "#f97316", accent: "#7c2d12", description: "Rising embers" },
+                  { id: "ice", name: "Ice", icon: "❄️", primary: "#38bdf8", accent: "#164e63", description: "Frost shimmer" },
+                  { id: "cosmic", name: "Cosmic", icon: "🌌", primary: "#a78bfa", accent: "#4c1d95", description: "Nebula drift" },
+                  { id: "lightning", name: "Lightning", icon: "⚡", primary: "#facc15", accent: "#713f12", description: "Electric pulses" },
+                ].map((element) => (
+                  <button key={element.id} type="button"
+                    onClick={() => {
+                      updateSettings({
+                        primary: element.primary,
+                        accent: element.accent,
+                        userPreferences: { ...userPreferences, chatElementTheme: element.id },
+                      });
+                    }}
+                    aria-pressed={(userPreferences.chatElementTheme || "forest") === element.id}
+                    className={`flex min-w-0 items-center gap-2 rounded-xl border p-2 text-left transition hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] ${(userPreferences.chatElementTheme || "forest") === element.id ? "border-[var(--primary)] bg-[var(--primary)]/10 ring-1 ring-[var(--primary)]" : "border-[var(--border)] hover:border-[var(--primary)]"}`}>
+                    <span className="text-xl" aria-hidden="true">{element.icon}</span>
+                    <span className="min-w-0">
+                      <span className="block text-xs font-semibold">{element.name}</span>
+                      <span className="block truncate text-[10px] opacity-65">{element.description}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+              <button type="button" onClick={() => setColorPickerOpen(false)} className="mt-3 w-full rounded-lg border border-[var(--border)] px-3 py-2 text-xs hover:bg-[var(--accent)]">Done</button>
+            </div>}
         </div>
         {!sidebarOpen && <button type="button" onClick={() => setSidebarOpen(true)} aria-label="Open chat sidebar" aria-expanded={sidebarOpen} className="aether-sidebar-toggle aether-sidebar-open-trigger pointer-events-auto absolute left-2 top-2 z-[60] inline-flex h-10 w-10 items-center justify-center rounded-xl border border-green-500/30 bg-gray-950/90 text-gray-200 shadow-lg shadow-green-950/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"><span className="aether-sidebar-toggle-mark"><img src="/aether-mark.svg" alt="" aria-hidden="true" /></span></button>}
         {imageDragActive && (
