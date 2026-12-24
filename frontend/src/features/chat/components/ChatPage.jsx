@@ -1814,7 +1814,7 @@ export default function ChatPage() {
         onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setImageDragActive(false); }}
         onDrop={handleImageDrop}
       >
-        {!sidebarOpen && <button type="button" onClick={() => setSidebarOpen(true)} aria-label="Open chat sidebar" aria-expanded={sidebarOpen} className="aether-sidebar-toggle aether-sidebar-open-trigger absolute left-2 top-2 z-30 inline-flex h-9 w-9 items-center justify-center rounded-lg border border-gray-700 bg-gray-950/90 text-gray-200 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">☰</button>}
+        {!sidebarOpen && <button type="button" onClick={() => setSidebarOpen(true)} aria-label="Open chat sidebar" aria-expanded={sidebarOpen} className="aether-sidebar-toggle aether-sidebar-open-trigger absolute left-2 top-2 z-30 inline-flex h-10 w-10 items-center justify-center rounded-xl border border-green-500/30 bg-gray-950/90 text-gray-200 shadow-lg shadow-green-950/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"><span className="aether-sidebar-toggle-mark"><img src="/aether-mark.svg" alt="" aria-hidden="true" /></span></button>}
         {imageDragActive && (
           <div className="pointer-events-none absolute inset-3 z-20 flex items-center justify-center rounded-2xl border-2 border-dashed border-primary bg-primary/20 text-center text-lg font-semibold text-white">
             Drop supported attachments here
