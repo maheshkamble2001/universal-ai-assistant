@@ -81,8 +81,8 @@ export default function Login() {
           .login-page .login-card .login-fade-enter.my-3 { margin-top: 0.5rem; margin-bottom: 0.5rem; }
           .login-page .login-card .login-fade-enter.mt-4 { margin-top: 0.5rem; }
           .login-page .login-card .primary-button { margin-top: 0.65rem; padding-top: 0.55rem; padding-bottom: 0.55rem; }
-          .login-page .login-card .login-fade-enter.mt-4 > .mb-2\\.5 { margin-bottom: 0.35rem; }
-          .login-page .login-card .login-fade-enter.mt-4 .mt-1\\.5 { margin-top: 0.25rem; }
+          .login-page .login-card .login-fade-enter.mt-4 > .mb-2\.5 { margin-bottom: 0.35rem; }
+          .login-page .login-card .login-fade-enter.mt-4 .mt-1\.5 { margin-top: 0.25rem; }
           .login-page .login-card .login-fade-enter.mt-4 button { min-height: 1.8rem; padding-top: 0.2rem; padding-bottom: 0.2rem; }
           .login-page .login-card > .mt-3 { margin-top: 0.5rem; }
         }
