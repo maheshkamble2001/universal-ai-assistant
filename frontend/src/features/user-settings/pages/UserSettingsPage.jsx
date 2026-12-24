@@ -23,6 +23,7 @@ const defaults = {
   responseStyle: "balanced",
   responseDetail: "standard",
   preferredModelProfile: "admin-managed",
+  preferredChatProfileId: "",
   voiceOutput: false,
   voiceStyle: "natural",
   responseLanguage: "auto",
@@ -145,6 +146,9 @@ export default function UserSettingsPage() {
   const navSearchRef = useRef(null);
   const [syncStatus, setSyncStatus] = useState("Loading your saved preferences…");
   const [assistantNameDraft, setAssistantNameDraft] = useState("Aether");
+  const [chatProfiles, setChatProfiles] = useState([]);
+  const [chatProfilesLoading, setChatProfilesLoading] = useState(false);
+  const [chatProfilesError, setChatProfilesError] = useState("");
   const [history, setHistory] = useState([]);
   const [approvalRequests, setApprovalRequests] = useState([]);
   const [historyStatus, setHistoryStatus] = useState("");
@@ -184,6 +188,24 @@ export default function UserSettingsPage() {
     loadPreferences();
     return () => { cancelled = true; };
   }, []);
+
+  useEffect(() => {
+    if (active !== "ai") return undefined;
+    let cancelled = false;
+    setChatProfilesLoading(true);
+    setChatProfilesError("");
+    apiRequest("/ai/profiles")
+      .then((result) => {
+        if (!cancelled) setChatProfiles(Array.isArray(result?.data) ? result.data : []);
+      })
+      .catch((error) => {
+        if (!cancelled) setChatProfilesError(error.message || "Unable to load AI profiles.");
+      })
+      .finally(() => {
+        if (!cancelled) setChatProfilesLoading(false);
+      });
+    return () => { cancelled = true; };
+  }, [active]);
 
   useEffect(() => {
     if (active !== "history") return undefined;
@@ -457,9 +479,14 @@ export default function UserSettingsPage() {
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
                 <PreferenceSelect label="Response style preference" value={prefs.responseStyle} onChange={(v) => updatePref("responseStyle", v)} options={[["balanced","Balanced"],["concise","Concise"],["detailed","Detailed"],["friendly","Friendly"]]} />
                 <PreferenceSelect label="Answer detail preference" value={prefs.responseDetail} onChange={(v) => updatePref("responseDetail", v)} options={[["brief","Brief"],["standard","Standard"],["deep","In-depth"]]} />
-                <PreferenceSelect label="Model profile" value={prefs.preferredModelProfile} onChange={(v) => updatePref("preferredModelProfile", v)} options={[["admin-managed","Use Master Admin approved profile"]]} />
+                <PreferenceSelect label="Model profile policy" value={prefs.preferredModelProfile} onChange={(v) => updatePref("preferredModelProfile", v)} options={[["admin-managed","Use Master Admin approved profile"]]} />
+                <PreferenceSelect label="Default AI profile for new chats" value={String(prefs.preferredChatProfileId || "")} onChange={(v) => updatePref("preferredChatProfileId", v)} options={[["","Default assistant"], ...chatProfiles.map((profile) => [String(profile.id), `${profile.name} — ${profile.provider_name}`])]} />
               </div>
-              <StatusNote>{syncStatus} Model/provider selection and credentials remain controlled by Master Admin. Your response style, answer detail and preferred language are now passed to the AI chat orchestration. Model/provider selection and credentials remain controlled by Master Admin.</StatusNote>
+              {chatProfilesLoading && <StatusNote>Loading your available AI profiles…</StatusNote>}
+              {chatProfilesError && <StatusNote>{chatProfilesError}</StatusNote>}
+              {!chatProfilesLoading && !chatProfilesError && chatProfiles.length === 0 && <StatusNote>No enabled AI profiles are available. New chats will use the default assistant profile.</StatusNote>}
+              {chatProfiles.find((profile) => String(profile.id) === String(prefs.preferredChatProfileId || "")) && <StatusNote>Selected profile model: {chatProfiles.find((profile) => String(profile.id) === String(prefs.preferredChatProfileId || "")).model || "Managed by provider configuration"} · Provider: {chatProfiles.find((profile) => String(profile.id) === String(prefs.preferredChatProfileId || "")).provider_name || "Admin-managed"}.</StatusNote>}
+              <StatusNote>{syncStatus} Provider credentials and available profiles remain controlled by Master Admin. The selected profile is used as the default for new chats; existing conversations keep their saved profile.</StatusNote>
             </section>}
 
             {active === "voice" && <section className="rounded-2xl border border-border bg-card p-5">
