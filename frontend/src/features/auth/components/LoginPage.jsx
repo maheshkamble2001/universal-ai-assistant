@@ -205,35 +205,34 @@ export default function Login() {
             </div>
 
             <div className="mb-6">
-              <p className="mb-3 text-sm font-medium text-foreground">Choose sign-in method</p>
-              <div className="grid grid-cols-2 gap-2">
-                <div className="flex min-h-[68px] items-center gap-2.5 rounded-xl border border-emerald-700/40 bg-emerald-50/70 px-3 py-2.5 ring-1 ring-emerald-700/10 dark:bg-emerald-950/20">
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-200">
-                    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 1 1 8 0v3"/></svg>
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block text-xs font-semibold text-emerald-900 dark:text-emerald-100">Password</span>
-                    <span className="mt-0.5 block text-[10px] text-emerald-800/75 dark:text-emerald-200/70">Available now</span>
-                  </span>
-                </div>
-                <div aria-disabled="true" className="flex min-h-[68px] items-center gap-2.5 rounded-xl border border-border bg-card/60 px-3 py-2.5 opacity-65">
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground"><svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg></span>
-                  <span className="min-w-0"><span className="block text-xs font-semibold text-foreground">Email OTP</span><span className="mt-0.5 block text-[10px] text-muted-foreground">Setup required</span></span>
-                </div>
-                <div aria-disabled="true" className="flex min-h-[68px] items-center gap-2.5 rounded-xl border border-border bg-card/60 px-3 py-2.5 opacity-65">
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground"><svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10 18.5h4"/></svg></span>
-                  <span className="min-w-0"><span className="block text-xs font-semibold text-foreground">Phone OTP</span><span className="mt-0.5 block text-[10px] text-muted-foreground">Setup required</span></span>
-                </div>
-                <div aria-disabled="true" className="flex min-h-[68px] items-center gap-2.5 rounded-xl border border-border bg-card/60 px-3 py-2.5 opacity-65">
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground"><svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3a7 7 0 0 0-7 7v2a3 3 0 0 0 3 3h1v-5H8a4 4 0 0 1 8 0h-1v5h1a3 3 0 0 0 3-3v-2a7 7 0 0 0-7-7Z"/><path d="M16 18c-.8 1-2.1 1.5-4 1.5"/></svg></span>
-                  <span className="min-w-0"><span className="block text-xs font-semibold text-foreground">Passkey</span><span className="mt-0.5 block text-[10px] text-muted-foreground">Setup required</span></span>
-                </div>
-                <div aria-disabled="true" className="flex min-h-[68px] items-center gap-2.5 rounded-xl border border-border bg-card/60 px-3 py-2.5 opacity-65">
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground"><svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="7.5" cy="15.5" r="3.5"/><path d="m10 13 9-9 2 2-2 2 2 2-3 3-2-2-4 4"/></svg></span>
-                  <span className="min-w-0"><span className="block text-xs font-semibold text-foreground">Security key</span><span className="mt-0.5 block text-[10px] text-muted-foreground">Coming later</span></span>
-                </div>
+              <div className="mb-3 flex items-center justify-between gap-3">
+                <p className="text-sm font-medium text-foreground">Choose sign-in method</p>
+                <span className="text-[10px] text-muted-foreground">Password available now</span>
               </div>
-              <p className="mt-2.5 text-[11px] leading-5 text-muted-foreground">Only password sign-in is currently connected. Other methods will become available after their authentication services are configured.</p>
+              <div className="grid grid-cols-2 gap-2">
+                <div className="flex min-h-[62px] items-center gap-2.5 rounded-xl border border-emerald-700/40 bg-emerald-50/70 px-3 py-2.5 ring-1 ring-emerald-700/10 dark:bg-emerald-950/20">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-200">🔒</span>
+                  <span><span className="block text-xs font-semibold text-emerald-900 dark:text-emerald-100">Password</span><span className="mt-0.5 block text-[10px] text-emerald-800/75 dark:text-emerald-200/70">Available now</span></span>
+                </div>
+                {[
+                  ["google","Google","G"],
+                  ["microsoft","Microsoft","M"],
+                  ["apple","Apple","A"],
+                  ["github","GitHub","⌘"],
+                  ["facebook","Facebook","f"],
+                  ["linkedin","LinkedIn","in"],
+                  ["email-otp","Email OTP","✉"],
+                  ["phone-otp","Phone OTP","☎"],
+                  ["passkey","Passkey","◉"],
+                  ["security-key","Security Key","⚿"],
+                ].map(([method,label,mark]) => (
+                  <Link key={method} to={`/sign-in/${method}`} className="group flex min-h-[62px] items-center gap-2.5 rounded-xl border border-border bg-card/60 px-3 py-2.5 transition hover:border-emerald-700/40 hover:bg-emerald-50/60 dark:hover:bg-emerald-950/20">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-muted text-xs font-semibold text-foreground transition group-hover:bg-emerald-100 group-hover:text-emerald-800 dark:group-hover:bg-emerald-900/50 dark:group-hover:text-emerald-200">{mark}</span>
+                    <span className="min-w-0"><span className="block text-xs font-semibold text-foreground">{label}</span><span className="mt-0.5 block text-[10px] text-muted-foreground">Setup required</span></span>
+                  </Link>
+                ))}
+              </div>
+              <p className="mt-2.5 text-[11px] leading-5 text-muted-foreground">Choose an alternative method to preview its sign-in screen. Provider and verification services will be connected later.</p>
             </div>
 
             <form className="space-y-5" onSubmit={handleSubmit} noValidate>
