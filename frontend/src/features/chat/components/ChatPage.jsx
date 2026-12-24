@@ -1818,9 +1818,6 @@ export default function ChatPage() {
             </span>
             <span aria-hidden="true" className="shrink-0 text-gray-500 transition group-hover:translate-x-0.5 group-hover:text-emerald-300">›</span>
           </Link>
-          <p className="px-2 pt-1 text-[10px] text-gray-600">
-            {loggedIn ? t("chat-saved") : t("chat-public")}
-          </p>
         </div>
       </aside>
 
