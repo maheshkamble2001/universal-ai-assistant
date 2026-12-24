@@ -29,10 +29,10 @@ export default function TextMessageInputEnvironment({
         disabled={disabled}
         aria-label="Text message"
         aria-describedby="chat-composer-shortcut-hint"
-        className="chat-composer block max-h-48 min-h-14 w-full min-w-0 resize-none overflow-y-auto rounded-lg bg-transparent px-2 py-3 text-sm leading-6 text-current outline-none placeholder:text-gray-500 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-500/70 disabled:opacity-50"
+        className="chat-composer block max-h-56 min-h-14 w-full min-w-0 resize-none overflow-y-auto rounded-lg bg-transparent px-3 py-3 text-sm leading-6 text-current outline-none placeholder:text-gray-500 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-500/70 disabled:opacity-50 sm:max-h-48"
       />
 
-      <div className="flex min-h-7 items-center justify-between gap-2 px-2 pb-1 text-[10px] text-gray-500">
+      <div className="flex min-h-9 flex-wrap items-center justify-between gap-2 px-2 pb-1 text-[10px] text-gray-500">
         <span className="truncate">{wordCount} words · {characterCount}/{maxLength} characters</span>
         <span id="chat-composer-shortcut-hint" className="sr-only">Press Enter to send. Press Shift and Enter together to start a new line.</span>
         <div className="flex shrink-0 items-center gap-3">
@@ -41,7 +41,7 @@ export default function TextMessageInputEnvironment({
               type="button"
               onClick={() => { onChange(""); setPreviewOpen(false); }}
               disabled={disabled}
-              className="text-gray-400 transition hover:text-white disabled:opacity-40"
+              className="min-h-11 rounded-md px-2 text-gray-400 transition hover:text-white disabled:opacity-40"
             >
               Clear
             </button>
@@ -53,7 +53,7 @@ export default function TextMessageInputEnvironment({
             aria-expanded={previewOpen}
             aria-label={previewOpen ? "Close message preview" : "Preview text message"}
             title="Preview message"
-            className="rounded-md px-2 py-1 text-[10px] text-gray-400 transition hover:bg-gray-800 hover:text-emerald-300 disabled:cursor-not-allowed disabled:opacity-30"
+            className="min-h-11 rounded-md px-3 py-2 text-[10px] text-gray-400 transition hover:bg-gray-800 hover:text-emerald-300 disabled:cursor-not-allowed disabled:opacity-30"
           >
             {previewOpen ? "Hide preview" : "Preview"}
           </button>
@@ -61,7 +61,7 @@ export default function TextMessageInputEnvironment({
       </div>
 
       {previewOpen && message.trim() && (
-        <div className="absolute bottom-full left-0 right-0 z-30 mb-2 overflow-hidden rounded-xl border border-emerald-800/70 bg-gray-950 shadow-2xl">
+        <div className="absolute bottom-full left-0 right-0 z-30 mb-2 max-h-[min(60vh,28rem)] overflow-hidden rounded-xl border border-emerald-800/70 bg-gray-950 shadow-2xl">
           <div className="flex items-center justify-between border-b border-gray-800 px-3 py-2">
             <div>
               <p className="text-xs font-semibold text-emerald-200">Message Preview</p>
@@ -75,7 +75,7 @@ export default function TextMessageInputEnvironment({
               Close ×
             </button>
           </div>
-          <div className="max-h-48 overflow-y-auto whitespace-pre-wrap break-words px-3 py-3 text-sm leading-relaxed text-gray-200">
+          <div className="max-h-[min(42vh,20rem)] overflow-y-auto whitespace-pre-wrap break-words px-3 py-3 text-sm leading-relaxed text-gray-200">
             {message}
           </div>
           <div className="border-t border-gray-800 px-3 py-1.5 text-right text-[10px] text-gray-500">
