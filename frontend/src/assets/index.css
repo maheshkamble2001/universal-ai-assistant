@@ -3909,3 +3909,79 @@ html[data-theme] :is(input, select, textarea) { color-scheme: inherit; }
   .chat-shell .chat-message-bubble:hover,
   .chat-shell .chat-quick-actions button:hover { transform: none; }
 }
+
+
+/* Chat composer simplification — retain all existing controls and behavior. */
+.chat-shell .chat-composer-wrap {
+  gap: 0.35rem;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid color-mix(in srgb, var(--border) 88%, var(--primary));
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow: 0 5px 18px rgb(0 0 0 / 10%);
+  backdrop-filter: none;
+}
+.chat-shell .chat-composer-wrap:focus-within {
+  border-color: color-mix(in srgb, var(--primary) 55%, var(--border));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 10%, transparent);
+}
+.chat-shell .chat-composer {
+  min-height: 3.5rem;
+  max-height: 10rem;
+  padding: 0.7rem 0.75rem 0.25rem;
+  line-height: 1.55;
+}
+.chat-shell .chat-composer-wrap > div.relative.w-full.min-w-0 > div.flex {
+  min-height: 1.8rem;
+  padding-inline: 0.75rem;
+  padding-bottom: 0.1rem;
+}
+.chat-shell .chat-composer-wrap > div.flex.w-full.min-w-0.flex-wrap.items-center {
+  gap: 0.45rem;
+  padding-top: 0.55rem;
+  border-color: color-mix(in srgb, var(--border) 80%, transparent);
+}
+.chat-shell .chat-composer-wrap > div.flex.w-full.min-w-0.flex-wrap.items-center button {
+  min-height: 2.35rem;
+  height: 2.35rem;
+  border-radius: 10px;
+  box-shadow: none;
+  transform: none;
+}
+.chat-shell .chat-composer-wrap > div.flex.w-full.min-w-0.flex-wrap.items-center button:not(.chat-send-button) {
+  padding-inline: 0.7rem;
+  background: transparent;
+}
+.chat-shell .chat-composer-wrap .chat-send-button {
+  min-width: 4.5rem;
+  padding-inline: 1.1rem;
+  background: var(--primary);
+  box-shadow: none;
+}
+.chat-shell .chat-composer-wrap > p {
+  padding: 0.1rem 0.55rem 0;
+  opacity: 0.72;
+}
+@media (max-width: 767px) {
+  .chat-shell .chat-composer-wrap {
+    width: calc(100% - 1rem);
+    margin-inline: 0.5rem;
+    padding: 0.45rem 0.55rem;
+    border-radius: 14px;
+  }
+  .chat-shell .chat-composer { min-height: 3.25rem; max-height: 8rem; font-size: 16px; }
+  .chat-shell .chat-composer-wrap > div.flex.w-full.min-w-0.flex-wrap.items-center {
+    flex-wrap: nowrap;
+  }
+  .chat-shell .chat-composer-wrap > div.flex.w-full.min-w-0.flex-wrap.items-center > button {
+    flex: 0 0 auto;
+  }
+  .chat-shell .chat-composer-wrap > div.flex.w-full.min-w-0.flex-wrap.items-center > div {
+    margin-left: auto;
+    gap: 0.35rem;
+  }
+  .chat-shell .chat-composer-wrap .chat-send-button {
+    min-width: 4rem;
+    padding-inline: 0.8rem;
+  }
+}
