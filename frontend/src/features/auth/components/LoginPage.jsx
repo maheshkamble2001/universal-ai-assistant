@@ -194,7 +194,11 @@ export default function Login() {
         >
           {/* === Brand === */}
           <div className="login-fade-enter flex flex-col items-center text-center">
-            <div className="login-brand group relative flex h-12 w-12 items-center justify-center overflow-hidden rounded-[16px] bg-white p-2 shadow-lg shadow-emerald-900/20 ring-1 ring-emerald-700/15 transition-transform duration-300 hover:scale-105 dark:bg-emerald-950">\n              <img src="/aether-mark.svg" alt="Aether logo" className="h-full w-full object-contain" />\n            </div>\n\n            <p className="mt-3 text-[9px] font-bold uppercase tracking-[0.25em] text-muted-foreground/70">
+            <div className="login-brand group relative flex h-12 w-12 items-center justify-center overflow-hidden rounded-[16px] bg-white p-2 shadow-lg shadow-emerald-900/20 ring-1 ring-emerald-700/15 transition-transform duration-300 hover:scale-105 dark:bg-emerald-950">
+              <img src="/aether-mark.svg" alt="Aether logo" className="h-full w-full object-contain" />
+            </div>
+
+            <p className="mt-3 text-[9px] font-bold uppercase tracking-[0.25em] text-muted-foreground/70">
               Aether AI Assistant
             </p>
 
@@ -266,7 +270,7 @@ export default function Login() {
               Password
             </label>
             <div
-              className={`relative rounded-xl transition-all duration-200 ${
+              className={`relative rounded-2xl bg-background/45 transition-all duration-200 ${
                 focused === "password"
                   ? "ring-2 ring-accent/30"
                   : "ring-1 ring-border/70"
