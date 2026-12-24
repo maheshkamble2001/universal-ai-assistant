@@ -199,3 +199,70 @@ export function normalizeUniversalAIInput(input, limits = UNIVERSAL_INPUT_LIMITS
 
   return { success: true, data: normalized };
 }
+
+
+const CHAT_INPUT_FIELD_MODALITIES = Object.freeze({
+  images: "image",
+  image: "image",
+  documents: "document",
+  htmlDocuments: "document",
+  ebook: "document",
+  mhtml: "document",
+  email: "document",
+  outlookMsg: "document",
+  pst: "document",
+  mbox: "document",
+  spreadsheets: "structured",
+  structuredData: "structured",
+  presentation: "document",
+  developerProjects: "code",
+  developerFiles: "code",
+  audio: "audio",
+  video: "video",
+});
+
+/**
+ * Build a metadata-only inventory for the existing Chat API request.
+ * This deliberately does not validate, transform, read, or reject legacy
+ * payloads; the existing format-specific processors remain authoritative.
+ */
+export function classifyUniversalChatRequest(body = {}) {
+  if (!isPlainObject(body)) {
+    return { schemaVersion: "1.0", success: false, code: "INVALID_CHAT_REQUEST", modalities: [], itemCount: 0 };
+  }
+
+  const counts = Object.create(null);
+  const sources = [];
+  let itemCount = 0;
+
+  for (const [field, modality] of Object.entries(CHAT_INPUT_FIELD_MODALITIES)) {
+    const value = body[field];
+    const count = Array.isArray(value) ? value.length : value ? 1 : 0;
+    if (!count) continue;
+    counts[modality] = (counts[modality] || 0) + count;
+    itemCount += count;
+    sources.push({ field, modality, count });
+  }
+
+  if (typeof body.message === "string" && body.message.trim()) {
+    counts.text = (counts.text || 0) + 1;
+    itemCount += 1;
+    sources.push({ field: "message", modality: "text", count: 1 });
+  }
+  if (typeof body.websiteUrl === "string" && body.websiteUrl.trim()) {
+    counts.external_reference = (counts.external_reference || 0) + 1;
+    itemCount += 1;
+    sources.push({ field: "websiteUrl", modality: "external_reference", count: 1 });
+  }
+
+  const modalities = Object.keys(counts);
+  return {
+    schemaVersion: "1.0",
+    success: true,
+    modalities,
+    counts: { ...counts },
+    sources,
+    itemCount,
+    hasMixedModalities: modalities.length > 1,
+  };
+}
