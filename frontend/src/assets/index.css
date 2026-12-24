@@ -7278,3 +7278,93 @@ html[data-theme] :is(input, select, textarea) { color-scheme: inherit; }
     transition: none !important;
   }
 }
+
+
+/* Attachment cards and full-file preview: consistent Aether surface language. */
+.chat-shell .chat-attachment-summary,
+.chat-shell .chat-footer > div[class*="mb-3"][class*="rounded"] {
+  border-color: color-mix(in srgb, var(--chat-primary, #10b981) 24%, var(--chat-border, #334155)) !important;
+  border-radius: .95rem !important;
+  background: color-mix(in srgb, var(--chat-card, #101b18) 88%, var(--chat-background, #07130e)) !important;
+  box-shadow: 0 5px 16px rgb(0 0 0 / 9%), inset 0 1px 0 rgb(255 255 255 / 4%);
+}
+.chat-shell .chat-attachment-summary {
+  padding: .7rem .9rem !important;
+}
+.chat-shell .chat-footer > div[class*="mb-3"][class*="rounded"] > div,
+.chat-shell .chat-footer > div[class*="mb-3"][class*="rounded"] > span {
+  border-color: color-mix(in srgb, var(--chat-border, #334155) 82%, var(--chat-primary, #10b981) 18%);
+}
+.chat-shell .chat-footer > div[class*="mb-3"][class*="rounded"] img {
+  border: 1px solid color-mix(in srgb, var(--chat-primary, #10b981) 30%, var(--chat-border, #334155));
+  border-radius: .65rem !important;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 18%);
+}
+.chat-shell .chat-footer > div[class*="mb-3"][class*="rounded"] button {
+  transition: color 140ms ease, background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+}
+.chat-shell .chat-attachment-preview-overlay {
+  padding: max(.75rem, env(safe-area-inset-top)) max(.75rem, env(safe-area-inset-right)) max(.75rem, env(safe-area-inset-bottom)) max(.75rem, env(safe-area-inset-left)) !important;
+  background: rgb(2 6 5 / 76%) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+.chat-shell .chat-attachment-preview-dialog {
+  border-color: color-mix(in srgb, var(--chat-primary, #10b981) 30%, var(--chat-border, #334155)) !important;
+  border-radius: 1.15rem !important;
+  background: var(--chat-card, #101b18) !important;
+  color: var(--foreground) !important;
+  box-shadow: 0 24px 70px rgb(0 0 0 / 42%), inset 0 1px 0 rgb(255 255 255 / 6%) !important;
+}
+.chat-shell .chat-attachment-preview-header {
+  padding: .85rem 1rem !important;
+  border-bottom-color: var(--chat-border, #334155) !important;
+  background: linear-gradient(110deg,
+    color-mix(in srgb, var(--chat-primary, #10b981) 10%, var(--chat-card, #101b18)),
+    var(--chat-card, #101b18)) !important;
+}
+.chat-shell .chat-attachment-preview-header h2 {
+  color: var(--foreground) !important;
+  font-weight: 650 !important;
+  letter-spacing: .005em;
+}
+.chat-shell .chat-attachment-preview-header button {
+  border: 1px solid var(--chat-border, #334155);
+  background: color-mix(in srgb, var(--chat-card, #101b18) 82%, var(--chat-background, #07130e));
+  transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
+}
+.chat-shell .chat-attachment-preview-header button:hover {
+  border-color: color-mix(in srgb, var(--chat-primary, #10b981) 55%, var(--chat-border, #334155));
+  background: color-mix(in srgb, var(--chat-primary, #10b981) 12%, var(--chat-card, #101b18));
+  color: var(--chat-primary, #10b981);
+}
+.chat-shell .chat-attachment-preview-content {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--chat-primary, #10b981) 42%, var(--chat-border, #334155)) transparent;
+}
+.chat-shell .chat-attachment-preview-content > section {
+  border-color: var(--chat-border, #334155) !important;
+  border-radius: .9rem !important;
+  background: color-mix(in srgb, var(--chat-background, #07130e) 42%, var(--chat-card, #101b18)) !important;
+}
+.chat-shell .chat-attachment-preview-content button:focus-visible {
+  outline: 2px solid var(--chat-primary, #10b981);
+  outline-offset: 2px;
+}
+@media (max-width: 640px) {
+  .chat-shell .chat-attachment-preview-dialog {
+    border-radius: .9rem !important;
+  }
+  .chat-shell .chat-attachment-preview-header {
+    padding: .7rem .8rem !important;
+  }
+  .chat-shell .chat-attachment-preview-content {
+    padding: .7rem !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chat-shell .chat-footer > div[class*="mb-3"][class*="rounded"] button,
+  .chat-shell .chat-attachment-preview-header button {
+    transition: none !important;
+  }
+}
