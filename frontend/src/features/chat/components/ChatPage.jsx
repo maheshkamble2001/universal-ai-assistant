@@ -2509,7 +2509,7 @@ export default function ChatPage() {
             <div className="flex w-full min-w-0 flex-wrap items-center gap-2 border-t border-gray-700/60 pt-2">
               <button type="button" onClick={() => setInputPickerOpen((open) => !open)} disabled={loading}
                 aria-expanded={inputPickerOpen} aria-controls="chat-input-options" title="Attach files and open more options"
-                aria-label={inputPickerOpen ? "Close file and tool options" : "Attach files or open tools"} className="flex h-10 min-h-11 min-w-11 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-700/70 text-lg text-emerald-300 transition hover:bg-emerald-950/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 disabled:opacity-40">
+                aria-label={inputPickerOpen ? "Close file and tool options" : "Attach files or open tools"} className="chat-composer-action chat-composer-attach">
                 {inputPickerOpen ? <X aria-hidden="true" size={18} strokeWidth={2} /> : <Paperclip aria-hidden="true" size={18} strokeWidth={2} />}
               </button>
               <div className="ml-auto flex items-center gap-2">
@@ -2520,7 +2520,7 @@ export default function ChatPage() {
                   aria-pressed={voiceListening}
                   title={voiceListening ? "Stop voice input" : "Start voice input"}
                   aria-label={voiceListening ? "Stop voice input" : "Start voice input"}
-                  className={`flex h-10 min-h-11 min-w-11 w-10 items-center justify-center rounded-xl border text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 disabled:opacity-40 ${voiceListening ? "border-red-500 bg-red-500/15 text-red-300" : "border-gray-700 text-gray-300 hover:bg-gray-800"}`}
+                  className={`chat-composer-action chat-composer-voice ${voiceListening ? "is-listening" : ""}`}
                 >
                   {voiceListening ? <Square aria-hidden="true" size={15} fill="currentColor" /> : <Mic aria-hidden="true" size={18} strokeWidth={2} />}
                 </button>
