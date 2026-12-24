@@ -6807,3 +6807,84 @@ html[data-theme] :is(input, select, textarea) { color-scheme: inherit; }
     background-size: 90px 110px, 150px 170px, 240px 240px;
   }
 }
+
+
+/* Element object finishing effects — glow, depth and soft highlights.
+   Effects are applied only to decorative pseudo-elements, never chat content. */
+@media (prefers-reduced-motion: no-preference) {
+  .chat-shell .chat-main-surface[data-element-theme="forest"]::before {
+    filter: drop-shadow(0 0 9px #34d39970) drop-shadow(0 0 20px #10b98135);
+  }
+  .chat-shell .chat-main-surface[data-element-theme="forest"]::after {
+    filter: drop-shadow(0 0 5px #6ee7b790);
+    mix-blend-mode: screen;
+  }
+
+  .chat-shell .chat-main-surface[data-element-theme="ocean"]::before {
+    filter: drop-shadow(0 0 10px #22d3ee80) drop-shadow(0 0 24px #0284c755);
+  }
+  .chat-shell .chat-main-surface[data-element-theme="ocean"]::after {
+    filter: drop-shadow(0 0 7px #67e8f990);
+    mix-blend-mode: screen;
+  }
+
+  .chat-shell .chat-main-surface[data-element-theme="fire"]::before {
+    filter: drop-shadow(0 0 10px #f97316b0) drop-shadow(0 0 24px #ef444460) saturate(1.25);
+  }
+  .chat-shell .chat-main-surface[data-element-theme="fire"]::after {
+    filter: drop-shadow(0 0 7px #fbbf2490);
+    mix-blend-mode: screen;
+  }
+
+  .chat-shell .chat-main-surface[data-element-theme="ice"]::before {
+    filter: drop-shadow(0 0 9px #bae6fdb0) drop-shadow(0 0 22px #38bdf860);
+  }
+  .chat-shell .chat-main-surface[data-element-theme="ice"]::after {
+    filter: drop-shadow(0 0 6px #e0f2feaa);
+    mix-blend-mode: screen;
+  }
+
+  .chat-shell .chat-main-surface[data-element-theme="cosmic"]::before {
+    filter: drop-shadow(0 0 11px #c084fcaa) drop-shadow(0 0 28px #7c3aed65);
+  }
+  .chat-shell .chat-main-surface[data-element-theme="cosmic"]::after {
+    filter: drop-shadow(0 0 7px #e9d5ffb0);
+    mix-blend-mode: screen;
+  }
+
+  .chat-shell .chat-main-surface[data-element-theme="lightning"]::before {
+    filter: drop-shadow(0 0 10px #fef08aaa) drop-shadow(0 0 22px #38bdf880) saturate(1.3);
+  }
+  .chat-shell .chat-main-surface[data-element-theme="lightning"]::after {
+    filter: drop-shadow(0 0 8px #fde047b0);
+    mix-blend-mode: screen;
+  }
+}
+
+/* Reduced-motion mode keeps the same static object styling without animation. */
+@media (prefers-reduced-motion: reduce) {
+  .chat-shell .chat-main-surface[data-element-theme="forest"]::before,
+  .chat-shell .chat-main-surface[data-element-theme="forest"]::after {
+    filter: drop-shadow(0 0 8px #34d39970);
+  }
+  .chat-shell .chat-main-surface[data-element-theme="ocean"]::before,
+  .chat-shell .chat-main-surface[data-element-theme="ocean"]::after {
+    filter: drop-shadow(0 0 8px #22d3ee70);
+  }
+  .chat-shell .chat-main-surface[data-element-theme="fire"]::before,
+  .chat-shell .chat-main-surface[data-element-theme="fire"]::after {
+    filter: drop-shadow(0 0 8px #f9731670);
+  }
+  .chat-shell .chat-main-surface[data-element-theme="ice"]::before,
+  .chat-shell .chat-main-surface[data-element-theme="ice"]::after {
+    filter: drop-shadow(0 0 8px #bae6fd80);
+  }
+  .chat-shell .chat-main-surface[data-element-theme="cosmic"]::before,
+  .chat-shell .chat-main-surface[data-element-theme="cosmic"]::after {
+    filter: drop-shadow(0 0 9px #c084fc80);
+  }
+  .chat-shell .chat-main-surface[data-element-theme="lightning"]::before,
+  .chat-shell .chat-main-surface[data-element-theme="lightning"]::after {
+    filter: drop-shadow(0 0 9px #fef08a80);
+  }
+}
