@@ -1815,7 +1815,7 @@ export default function ChatPage() {
           </nav>
         </div>
 
-        <div className="chat-divider shrink-0 p-3">
+        <div className="chat-divider mt-auto shrink-0 border-t border-gray-800 bg-gray-950/95 p-3">
           <Link
             to={loggedIn ? "/settings" : "/login"}
             aria-label={loggedIn ? "Open user profile and settings" : "Sign in"}
