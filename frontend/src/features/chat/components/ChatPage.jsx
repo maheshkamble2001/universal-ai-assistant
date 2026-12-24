@@ -1653,9 +1653,7 @@ export default function ChatPage() {
     <div data-experience="aether-ai" className="aether-ai-shell chat-shell chat-workspace flex h-[100dvh] min-h-0 w-full min-w-0 overflow-hidden" data-design-template={settings.designTemplate} data-user-dashboard-design={settings.userDashboardDesign || "cards"} style={{ "--chat-primary": settings.primary, "--chat-accent": settings.accent, "--chat-background": settings.background, "--chat-card": settings.card || "var(--card)", "--chat-border": settings.border || "var(--border)" }}>
       {/* Sidebar */}
       <aside
-        className={`${
-          sidebarOpen ? "flex" : "hidden"
-        } chat-sidebar absolute inset-y-0 left-0 z-40 w-[min(18rem,88vw)] min-h-0 shrink-0 flex-col border-r border-gray-800 shadow-2xl md:relative md:inset-auto md:z-auto md:w-72 md:shadow-none md:flex`}
+        className={`chat-sidebar relative z-20 min-h-0 shrink-0 flex-col border-r border-gray-800 shadow-none transition-[width,transform] duration-300 ease-out ${sidebarOpen ? "flex w-[min(18rem,88vw)] translate-x-0" : "flex w-0 -translate-x-full overflow-hidden"} md:relative md:z-auto md:w-72 md:translate-x-0 md:overflow-visible md:shadow-none md:flex`}
       >
         <div className="chat-divider shrink-0 border-b p-4">
           <div className="mb-5 flex min-w-0 items-center gap-3">
@@ -1952,8 +1950,8 @@ export default function ChatPage() {
                   aria-label={message.role === "user" ? "Your message" : `${assistantName} response`}
                   className={`chat-message-bubble min-w-0 max-w-[calc(100%-2.75rem)] whitespace-pre-wrap break-words rounded-2xl px-3.5 py-3 text-sm leading-7 shadow-sm [overflow-wrap:anywhere] sm:max-w-[88%] sm:px-4 md:max-w-[84%] ${
                     message.role === "user"
-                      ? "chat-message-user rounded-br-md bg-primary text-white"
-                      : "chat-message-assistant rounded-bl-md border border-gray-800 bg-gray-900 text-gray-100 shadow-black/5"
+                      ? "chat-message-user ml-auto translate-z-[18px] pointer-fine:hover:translate-z-[26px] rounded-br-md bg-primary text-white"
+                      : "chat-message-assistant translate-z-0 rounded-bl-md border border-gray-800 bg-gray-900 text-gray-100 shadow-black/5"
                   }`}
                 >
                   {Array.isArray(message.imagePreviews) && message.imagePreviews.map((src, imageIndex) => <img key={imageIndex} src={src} alt={`Attached image ${imageIndex + 1}`} className="mb-2 mr-1 inline-block max-h-40 max-w-[48%] rounded-lg object-contain sm:mr-2" />)}
@@ -2001,7 +1999,7 @@ export default function ChatPage() {
                   AI
                 </div>
 
-                <div className="chat-thinking min-w-0 w-full max-w-sm rounded-2xl border border-gray-800 bg-gray-900 px-3 py-3 shadow-sm sm:px-4">
+                <div className="chat-thinking motion-safe:animate-float min-w-0 w-full max-w-sm rounded-2xl border border-gray-800 bg-gray-900 px-3 py-3 shadow-sm sm:px-4">
                   <LoadingProgress label="AI is preparing your response" estimateSeconds={15} tone="dark" progress={aiProgress?.progress ?? null} stage={aiProgress?.stage ?? ""} remainingSeconds={aiProgress?.remainingSeconds ?? null} />
                 </div>
               </div>
@@ -2033,7 +2031,7 @@ export default function ChatPage() {
         )}
 
         {/* Input */}
-        <footer className="chat-divider chat-footer min-w-0 border-t px-3 py-3 sm:p-4 md:px-8">
+        <footer className="chat-divider chat-footer sticky bottom-0 z-20 min-w-0 border-t px-3 pt-3 pb-[env(safe-area-inset-bottom)] sm:p-4 md:static md:px-8">
           {selectedAttachmentCount > 0 && (
             <div className="mx-auto mb-3 flex w-full max-w-3xl flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-800/60 bg-emerald-950/20 px-3 py-2.5">
               <div className="flex min-w-0 items-center gap-2 text-xs text-emerald-100">
