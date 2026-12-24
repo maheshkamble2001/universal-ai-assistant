@@ -299,7 +299,7 @@ export default function Login() {
               Email address
             </label>
             <div
-              className={`login-input-shell relative rounded-2xl border border-border/50 bg-background/45 transition-all duration-200 ${
+              className={`login-input-shell relative min-h-12 rounded-2xl border border-border/50 bg-background/45 transition-all duration-200 ${
                 focused === "email"
                   ? "ring-2 ring-accent/30"
                   : "ring-1 ring-border/70"
@@ -340,7 +340,7 @@ export default function Login() {
               Password
             </label>
             <div
-              className={`relative rounded-2xl bg-background/45 transition-all duration-200 ${
+              className={`login-input-shell relative min-h-12 rounded-2xl border border-border/50 bg-background/45 transition-all duration-200 ${
                 focused === "password"
                   ? "ring-2 ring-accent/30"
                   : "ring-1 ring-border/70"
