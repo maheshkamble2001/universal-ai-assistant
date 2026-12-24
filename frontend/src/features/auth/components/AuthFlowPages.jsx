@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 
 function AuthFrame({ eyebrow, title, description, children, footer }) {
   return (
@@ -52,5 +52,40 @@ export function ResetPasswordPage() {
 export function VerifyEmailPage() {
   return <AuthFrame eyebrow="Email verification" title="Check your inbox" description="The verification code entry and resend actions are visual placeholders until signup is connected." footer={<>Already verified? <Link to="/login" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Continue to sign in</Link></>}>
     <div className="space-y-5"><div className="rounded-xl border border-border bg-background p-4 text-center"><div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-xl text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">✉</div><p className="mt-3 text-sm font-semibold text-foreground">Enter verification code</p><p className="mt-1 text-xs text-muted-foreground">We’ll send a code to your registered email.</p><div className="mt-4 grid grid-cols-6 gap-2">{Array.from({length:6},(_,i)=><div key={i} className="flex h-11 items-center justify-center rounded-lg border border-border bg-card text-sm text-muted-foreground">—</div>)}</div></div><button type="button" title="Email verification will be enabled later" className={`h-12 w-full rounded-xl bg-[#08734b] text-sm font-semibold text-white ${disabledAction}`}>Verify email — coming soon</button><p className="text-center text-xs text-muted-foreground">Didn’t receive the code? <span className="font-semibold">Resend code</span></p></div>
+  </AuthFrame>;
+}
+
+
+const signInMethodDetails = {
+  google: { title: "Continue with Google", label: "Google account", description: "Use your Google account to securely access Aether.", field: "Email address", placeholder: "you@gmail.com", action: "Continue with Google", icon: "G" },
+  microsoft: { title: "Continue with Microsoft", label: "Microsoft account", description: "Use your Microsoft work, school or personal account.", field: "Email address", placeholder: "you@outlook.com", action: "Continue with Microsoft", icon: "M" },
+  apple: { title: "Continue with Apple", label: "Apple Account", description: "Use your Apple Account to sign in to Aether.", field: "Apple Account email", placeholder: "you@example.com", action: "Continue with Apple", icon: "A" },
+  github: { title: "Continue with GitHub", label: "GitHub account", description: "Connect with your GitHub identity.", field: "GitHub username or email", placeholder: "Username or email", action: "Continue with GitHub", icon: "⌘" },
+  facebook: { title: "Continue with Facebook", label: "Facebook account", description: "Use your Facebook account to access Aether.", field: "Email or phone", placeholder: "Email or phone number", action: "Continue with Facebook", icon: "f" },
+  linkedin: { title: "Continue with LinkedIn", label: "LinkedIn account", description: "Use your LinkedIn identity to access Aether.", field: "Email address", placeholder: "you@example.com", action: "Continue with LinkedIn", icon: "in" },
+  "email-otp": { title: "Sign in with Email OTP", label: "Email verification", description: "Enter your email address. A one-time verification code step will follow when this service is connected.", field: "Email address", placeholder: "you@example.com", action: "Send email code", icon: "✉" },
+  "phone-otp": { title: "Sign in with Phone OTP", label: "Phone verification", description: "Enter your mobile number. Phone verification will be connected in a later phase.", field: "Mobile number", placeholder: "+91 98765 43210", action: "Send phone code", icon: "☎" },
+  passkey: { title: "Sign in with Passkey", label: "Device authentication", description: "Passkeys can use your device biometrics, screen lock or security PIN.", field: "Account email (optional)", placeholder: "you@example.com", action: "Continue with passkey", icon: "◉" },
+  "security-key": { title: "Sign in with Security Key", label: "Hardware authentication", description: "Use a registered hardware security key. Device registration and verification are not active yet.", field: "Account email", placeholder: "you@example.com", action: "Continue with security key", icon: "⚿" },
+};
+
+export function AlternativeSignInPage() {
+  const { method } = useParams();
+  const detail = signInMethodDetails[method];
+  if (!detail) return <AuthFrame eyebrow="Sign-in method" title="Method not found" description="Choose a supported sign-in method from the Aether login page." footer={<Link to="/login" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Back to sign in</Link>}><Link to="/login" className="text-sm font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Return to login</Link></AuthFrame>;
+  return <AuthFrame eyebrow={detail.label} title={detail.title} description={detail.description} footer={<>Want to use another method? <Link to="/login" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Back to all sign-in options</Link></>}>
+    <div className="space-y-5">
+      <div className="flex items-center gap-3 rounded-xl border border-border bg-background p-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-muted text-lg font-semibold text-foreground">{detail.icon}</span><div><p className="text-sm font-semibold text-foreground">{detail.label}</p><p className="text-xs text-muted-foreground">UI preview · Setup required</p></div></div>
+      <label className="block space-y-2"><span className="text-sm font-medium text-foreground">{detail.field}</span><input type={method === "phone-otp" ? "tel" : "text"} placeholder={detail.placeholder} autoComplete="username" className="h-12 w-full rounded-xl border border-border bg-background px-4 text-sm text-foreground outline-none transition focus:border-emerald-700 focus:ring-4 focus:ring-emerald-700/10" /></label>
+      {#if method === "passkey"}
+      <div className="rounded-xl border border-dashed border-border bg-background p-4 text-center"><p className="text-sm font-medium text-foreground">Your device will request biometric or PIN confirmation</p><p className="mt-1 text-xs text-muted-foreground">This is a visual preview. No device prompt will be opened.</p></div>
+      {:else if method === "security-key"}
+      <div className="rounded-xl border border-dashed border-border bg-background p-4 text-center"><p className="text-sm font-medium text-foreground">Insert or connect your security key</p><p className="mt-1 text-xs text-muted-foreground">Hardware key detection is not connected.</p></div>
+      {:else}
+      <div className="rounded-xl border border-border bg-background p-3 text-xs leading-5 text-muted-foreground">The next verification or provider authorization step will appear here after setup.</div>
+      {/if}
+      <button type="button" disabled title="This sign-in method will be enabled in the authentication functionality phase" className="h-12 w-full cursor-not-allowed rounded-xl bg-[#08734b] px-4 text-sm font-semibold text-white opacity-70">{detail.action} · Coming soon</button>
+      <p className="text-center text-[11px] text-muted-foreground">No credentials are submitted or stored on this preview page.</p>
+    </div>
   </AuthFrame>;
 }
