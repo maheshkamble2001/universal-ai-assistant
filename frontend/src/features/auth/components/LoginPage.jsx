@@ -323,7 +323,7 @@ export default function Login() {
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-3">
                   <label htmlFor="password" className="block text-sm font-medium text-foreground">Password</label>
-                  <Link to="/forgot-password" className="text-xs font-semibold text-emerald-700 transition hover:text-emerald-800 hover:underline dark:text-emerald-300">Forgot password?</Link>
+                  <Link to="/forgot-password" className="rounded-sm text-xs font-semibold tracking-[0.005em] text-emerald-700 underline-offset-4 transition-colors duration-150 hover:text-emerald-800 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/45 focus-visible:ring-offset-2 dark:text-emerald-300 dark:hover:text-emerald-200">Forgot password?</Link>
                 </div>
                 <div className="aether-auth-field flex items-center gap-2.5 rounded-xl border px-3.5">
                   <span className="aether-auth-field-icon" aria-hidden="true">
