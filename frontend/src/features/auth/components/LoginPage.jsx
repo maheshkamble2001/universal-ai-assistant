@@ -21,7 +21,7 @@ export default function Login() {
       setIdentifierError("Enter a valid email address.");
       return;
     }
-    navigate("/login/password", { state: { identifier: value } });
+    navigate("/login/continue", { state: { identifier: value } });
   }
 
   return (
@@ -369,6 +369,40 @@ export function SignInMethodsPage() {
           {groups.map(group => <div key={group.title}><h2 className="mb-2 text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">{group.title}</h2><div className="grid grid-cols-2 gap-2">{group.methods.map(([method,label,mark]) => <Link key={method} to={`/sign-in/${method}`} className="flex min-h-[54px] items-center gap-3 rounded-xl border border-border bg-background px-3 py-2.5 text-sm font-semibold text-foreground transition hover:border-emerald-700/40 hover:bg-emerald-50/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700/30 dark:hover:bg-emerald-950/20"><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-muted/70 text-xs">{mark}</span><span className="min-w-0 flex-1 truncate">{label}</span><span className="text-[9px] font-medium text-muted-foreground">Setup</span></Link>)}</div></div>)}
         </div>
         <Link to="/login" className="mt-7 flex min-h-11 items-center justify-center rounded-xl border border-border text-sm font-semibold text-foreground hover:bg-muted/50">Back to username</Link>
+      </section>
+    </main>
+  );
+}
+
+
+export function SignInMethodSelectionPage() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const identifier = location.state?.identifier || "";
+  const isEmail = identifier.includes("@");
+  const methods = [
+    { id: "password", title: "Continue with password", description: "Use your account password.", mark: "•••", available: true, action: () => navigate("/login/password", { state: { identifier } }) },
+    ...(isEmail ? [{ id: "email-otp", title: "Continue with Email OTP", description: "Verify with a one-time code sent to your email.", mark: "✉", action: () => navigate("/sign-in/email-otp", { state: { identifier } }) }] : []),
+    { id: "passkey", title: "Continue with Passkey", description: "Use your device biometrics, screen lock or PIN.", mark: "◉", action: () => navigate("/sign-in/passkey", { state: { identifier } }) },
+    { id: "security-key", title: "Continue with Security Key", description: "Use a registered hardware security key.", mark: "⚿", action: () => navigate("/sign-in/security-key", { state: { identifier } }) },
+  ];
+
+  if (!identifier) {
+    return <main className="flex min-h-dvh items-center justify-center bg-background px-4 py-8"><section className="w-full max-w-[440px] rounded-2xl border border-border bg-card p-7 text-center shadow-sm"><h1 className="text-xl font-semibold text-foreground">Choose a sign-in method</h1><p className="mt-2 text-sm text-muted-foreground">Enter your username or email first.</p><button type="button" onClick={() => navigate("/login")} className="mt-6 h-11 w-full rounded-xl bg-[#08734b] text-sm font-semibold text-white">Back to username</button></section></main>;
+  }
+
+  return (
+    <main className="flex min-h-dvh items-center justify-center bg-background px-4 py-8">
+      <section className="w-full max-w-[480px] rounded-[1.65rem] border border-border bg-card p-6 shadow-[0_24px_80px_-38px_rgba(6,46,30,.28)] sm:p-9">
+        <Link to="/login" className="inline-flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white p-2 ring-1 ring-border"><img src="/aether-mark.svg" alt="" className="h-full w-full object-contain" /></span><span className="text-lg font-semibold text-foreground">Aether</span></Link>
+        <p className="mt-8 text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-700 dark:text-emerald-300">Choose authentication</p>
+        <h1 className="mt-2 text-2xl font-semibold tracking-tight text-foreground">How would you like to continue?</h1>
+        <p className="mt-2 text-sm text-muted-foreground">Select a sign-in method for <span className="font-semibold text-foreground">{identifier}</span>.</p>
+        <div className="mt-6 space-y-3">
+          {methods.map(method => <button key={method.id} type="button" onClick={method.action} className="flex min-h-[76px] w-full items-center gap-3 rounded-xl border border-border bg-background px-4 py-3 text-left transition hover:border-emerald-700/50 hover:bg-emerald-50/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700/30 dark:hover:bg-emerald-950/20"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-lg font-semibold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200">{method.mark}</span><span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-foreground">{method.title}</span><span className="mt-1 block text-xs leading-5 text-muted-foreground">{method.description}</span></span><span className="text-lg text-muted-foreground" aria-hidden="true">›</span></button>)}
+        </div>
+        <div className="mt-6 border-t border-border pt-5 text-center"><button type="button" onClick={() => navigate("/login")} className="text-sm font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Change username or email</button></div>
+        <p className="mt-4 text-center text-[10px] text-muted-foreground">Passkey, Security Key and Email OTP are preview flows until authentication services are connected.</p>
       </section>
     </main>
   );
