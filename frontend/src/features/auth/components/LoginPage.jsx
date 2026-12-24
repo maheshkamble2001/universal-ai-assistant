@@ -17,7 +17,7 @@ export default function Login() {
       setIdentifierError("Enter your username or email address to continue.");
       return;
     }
-    if (value.includes("@") && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(value)) {
+    if (value.includes("@") && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
       setIdentifierError("Enter a valid email address.");
       return;
     }
