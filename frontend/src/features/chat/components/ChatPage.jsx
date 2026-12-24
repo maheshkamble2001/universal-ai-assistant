@@ -2331,7 +2331,7 @@ export default function ChatPage() {
                   {selectedInputOption} — its dedicated input and processing connection will be added in a later step.
                 </p>
               ) : null}
-          <div className="mx-auto mb-2 flex w-full max-w-3xl flex-wrap gap-2">
+          <div className="chat-quick-actions mx-auto mb-2 flex w-full max-w-3xl flex-wrap gap-2">
             <button type="button" onClick={() => { setKnowledgePanelOpen((open) => !open); setIdeaPanelOpen(false); }} className="rounded-lg border border-emerald-800/70 px-3 py-1.5 text-xs text-emerald-200 hover:bg-emerald-950/40">
               {knowledgePanelOpen ? "Close Knowledge" : "Structure Knowledge"}
             </button>
