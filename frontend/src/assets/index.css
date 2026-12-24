@@ -3630,3 +3630,66 @@ html[data-theme] :is(input, select, textarea) { color-scheme: inherit; }
     transition: none;
   }
 }
+
+
+/* Aether identity pulse and response-thinking atmosphere — CSS only. */
+.chat-shell .chat-message-row > div:first-child:not(.chat-message-bubble):has(img[src="/aether-mark.svg"]) {
+  position: relative;
+  isolation: isolate;
+  border: 1px solid color-mix(in srgb, var(--primary) 32%, var(--border));
+  background:
+    radial-gradient(circle at 30% 20%, color-mix(in srgb, white 35%, transparent), transparent 48%),
+    color-mix(in srgb, var(--primary) 12%, var(--card));
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--primary) 5%, transparent),
+    0 8px 22px color-mix(in srgb, var(--primary) 15%, transparent),
+    inset 0 1px 0 rgb(255 255 255 / 18%);
+  animation: aether-avatar-breathe 4.2s ease-in-out infinite;
+}
+.chat-shell .chat-message-row > div:first-child:not(.chat-message-bubble):has(img[src="/aether-mark.svg"]) img {
+  filter: drop-shadow(0 2px 5px color-mix(in srgb, var(--primary) 25%, transparent));
+}
+.chat-shell .chat-thinking {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-color: color-mix(in srgb, var(--primary) 30%, var(--border));
+  background:
+    radial-gradient(ellipse at 0% 0%, color-mix(in srgb, var(--primary) 12%, transparent), transparent 68%),
+    linear-gradient(145deg, color-mix(in srgb, var(--card) 96%, var(--primary)), var(--card));
+  box-shadow:
+    0 12px 30px color-mix(in srgb, var(--foreground) 6%, transparent),
+    0 3px 12px color-mix(in srgb, var(--primary) 7%, transparent),
+    inset 0 1px 0 rgb(255 255 255 / 7%);
+}
+.chat-shell .chat-thinking [role="progressbar"] {
+  height: 0.45rem;
+  border: 1px solid color-mix(in srgb, var(--primary) 15%, var(--border));
+  background: color-mix(in srgb, var(--foreground) 9%, var(--background));
+}
+.chat-shell .chat-thinking [role="progressbar"] > div {
+  border-radius: inherit;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--primary) 78%, white), var(--primary));
+  box-shadow: 0 0 12px color-mix(in srgb, var(--primary) 35%, transparent);
+}
+@keyframes aether-avatar-breathe {
+  0%, 100% {
+    box-shadow:
+      0 0 0 4px color-mix(in srgb, var(--primary) 5%, transparent),
+      0 8px 22px color-mix(in srgb, var(--primary) 13%, transparent),
+      inset 0 1px 0 rgb(255 255 255 / 18%);
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    box-shadow:
+      0 0 0 7px color-mix(in srgb, var(--primary) 7%, transparent),
+      0 12px 28px color-mix(in srgb, var(--primary) 20%, transparent),
+      inset 0 1px 0 rgb(255 255 255 / 22%);
+    transform: translateY(-2px) scale(1.025);
+  }
+}
+@media (prefers-reduced-motion: reduce), (pointer: coarse) {
+  .chat-shell .chat-message-row > div:first-child:not(.chat-message-bubble):has(img[src="/aether-mark.svg"]) {
+    animation: none;
+  }
+}
