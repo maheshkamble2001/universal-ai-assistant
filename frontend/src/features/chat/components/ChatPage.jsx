@@ -1695,7 +1695,7 @@ export default function ChatPage() {
           </button>
         </div>
 
-        <div className={`w-full min-h-0 min-w-0 border-b border-gray-800 transition-[flex] duration-300 ${historyExpanded ? "flex flex-1 flex-col" : "shrink-0"}`}>
+        <div className={`aether-sidebar-section-panel w-full min-h-0 min-w-0 border-b border-gray-800 transition-[flex] duration-300 ${historyExpanded ? "flex flex-1 flex-col" : "shrink-0"}`}>
           <button
             type="button"
             onClick={() => {
@@ -1780,7 +1780,7 @@ export default function ChatPage() {
         </div>
 
 
-        <div className={`w-full min-h-0 min-w-0 border-b border-gray-800 transition-[flex] duration-300 ${workspaceExpanded ? "flex flex-1 flex-col" : "shrink-0"}`}>
+        <div className={`aether-sidebar-section-panel w-full min-h-0 min-w-0 border-b border-gray-800 transition-[flex] duration-300 ${workspaceExpanded ? "flex flex-1 flex-col" : "shrink-0"}`}>
           <button
             type="button"
             onClick={() => {
