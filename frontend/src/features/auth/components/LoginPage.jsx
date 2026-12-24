@@ -72,6 +72,75 @@ export default function Login() {
         .login-orbit { animation: loginOrbit 24s linear infinite; transform-origin: center; }
         .login-orbit-reverse { animation: loginOrbit 32s linear infinite reverse; transform-origin: center; }
         @keyframes loginOrbit { to { transform: rotate(360deg); } }
+
+        /* 3D login experience: decorative depth stays behind the form. */
+        .login-form-stage { isolation: isolate; perspective: 1400px; }
+        .login-card-3d {
+          transform: perspective(1400px) rotateX(0deg) rotateY(0deg) translateZ(0);
+          transform-style: preserve-3d;
+          transition: transform 420ms cubic-bezier(.2,.75,.25,1), box-shadow 420ms ease, border-color 300ms ease;
+          will-change: transform;
+        }
+        .login-card-3d:hover {
+          transform: perspective(1400px) rotateX(1.15deg) rotateY(-1.15deg) translateY(-3px);
+          border-color: color-mix(in srgb, var(--login-primary) 38%, var(--border));
+          box-shadow: 0 34px 100px -32px rgba(0,0,0,.34), inset 0 1px 0 rgba(255,255,255,.12);
+        }
+        .login-card-3d::before {
+          position: absolute; inset: 0; border-radius: inherit; content: "";
+          pointer-events: none; opacity: .55;
+          background: linear-gradient(125deg, rgba(255,255,255,.13), transparent 28%, transparent 70%, rgba(16,185,129,.08));
+          transform: translateZ(2px);
+        }
+        .login-brand-3d {
+          transform: translateZ(24px);
+          box-shadow: 0 12px 24px rgba(6,78,59,.18), 0 3px 0 rgba(6,78,59,.12);
+          transition: transform 350ms cubic-bezier(.2,.8,.2,1), box-shadow 350ms ease;
+        }
+        .login-card-3d:hover .login-brand-3d {
+          transform: translateZ(34px) rotateX(-5deg) rotateY(7deg);
+          box-shadow: 0 18px 30px rgba(6,78,59,.22), 0 5px 0 rgba(6,78,59,.12);
+        }
+        .login-card-3d input { transition: transform 220ms ease, background-color 220ms ease; }
+        .login-card-3d input:focus { transform: translateZ(5px); }
+        .login-card-3d .primary-button { transform: translateZ(10px); transform-style: preserve-3d; }
+        .login-card-3d .primary-button:hover:not(:disabled) { box-shadow: 0 13px 28px color-mix(in srgb, var(--login-primary) 28%, transparent), inset 0 1px 0 rgba(255,255,255,.22); }
+        .login-depth-scene { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: -1; }
+        .login-depth-orb {
+          position: absolute; border-radius: 999px; transform-style: preserve-3d;
+          border: 1px solid rgba(16,185,129,.24);
+          background: radial-gradient(circle at 32% 28%, rgba(167,243,208,.34), rgba(16,185,129,.09) 38%, rgba(6,78,59,.02) 72%);
+          box-shadow: inset -12px -16px 28px rgba(6,78,59,.12), 0 24px 70px rgba(16,185,129,.08);
+          backdrop-filter: blur(2px);
+        }
+        .login-depth-orb-one { width: 190px; height: 190px; top: 9%; right: 7%; animation: loginOrbDrift 12s ease-in-out infinite; }
+        .login-depth-orb-two { width: 86px; height: 86px; bottom: 12%; left: 8%; animation: loginOrbDrift 9s ease-in-out -2s infinite reverse; }
+        .login-depth-ring {
+          position: absolute; width: 280px; height: 280px; top: 50%; right: -110px;
+          border: 1px solid rgba(16,185,129,.16); border-radius: 50%;
+          transform: translateY(-50%) rotateX(68deg) rotateZ(-24deg);
+          box-shadow: 0 0 35px rgba(16,185,129,.07), inset 0 0 25px rgba(16,185,129,.05);
+          animation: loginRingTurn 28s linear infinite;
+        }
+        @keyframes loginOrbDrift {
+          0%,100% { transform: translate3d(0,0,0) rotateX(0) rotateY(0); }
+          50% { transform: translate3d(-18px,22px,34px) rotateX(14deg) rotateY(-18deg); }
+        }
+        @keyframes loginRingTurn { to { rotate: 360deg; } }
+        .login-input-shell:focus-within {
+          box-shadow: 0 0 0 4px color-mix(in srgb, var(--login-primary) 10%, transparent), 0 10px 24px rgba(16,185,129,.08);
+          border-color: color-mix(in srgb, var(--login-primary) 48%, var(--border));
+        }
+        @media (max-width: 640px) {
+          .login-depth-orb-one { width: 125px; height: 125px; right: -28px; top: 12%; }
+          .login-depth-orb-two { width: 58px; height: 58px; left: -12px; bottom: 10%; }
+          .login-depth-ring { width: 190px; height: 190px; right: -110px; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .login-card-3d, .login-brand-3d, .login-depth-orb, .login-depth-ring,
+          .login-card-3d input { animation: none !important; transition: none !important; }
+          .login-card-3d:hover, .login-card-3d:hover .login-brand-3d { transform: none; }
+        }
         .login-page { height: 100dvh; min-height: 0; overflow: hidden; }
         .login-page > .relative.z-10 { height: 100%; min-height: 0; }
         .login-page .login-card { max-height: 100%; }
@@ -184,17 +253,17 @@ export default function Login() {
           </div>
         </section>
 
-        <section className="relative flex h-full min-h-0 items-center justify-center overflow-hidden px-3 py-3 sm:px-5 lg:px-7 xl:px-10">
-          <div className="login-card-enter relative w-full max-w-[440px]">
+        <section className="login-form-stage relative flex h-full min-h-0 items-center justify-center overflow-hidden px-3 py-3 sm:px-5 lg:px-7 xl:px-10">
+          <div aria-hidden="true" className="login-depth-scene"><div className="login-depth-orb login-depth-orb-one" /><div className="login-depth-orb login-depth-orb-two" /><div className="login-depth-ring" /></div>\n          <div className="login-card-enter relative w-full max-w-[440px]">
             <div aria-hidden="true" className="absolute -inset-3 rounded-[32px] bg-gradient-to-br from-emerald-500/10 via-transparent to-lime-400/10 blur-2xl" />
         <form
-          className="login-card relative w-full rounded-[26px] border border-border/70 bg-card/95 p-5 shadow-[0_28px_90px_-30px_rgba(0,0,0,0.28)] backdrop-blur-2xl sm:p-7 dark:shadow-[0_28px_90px_-30px_rgba(0,0,0,0.7)]"
+          className="login-card login-card-3d relative w-full rounded-[26px] border border-border/70 bg-card/95 p-5 shadow-[0_28px_90px_-30px_rgba(0,0,0,0.28)] backdrop-blur-2xl sm:p-7 dark:shadow-[0_28px_90px_-30px_rgba(0,0,0,0.7)]"
           onSubmit={handleSubmit}
           noValidate
         >
           {/* === Brand === */}
           <div className="login-fade-enter flex flex-col items-center text-center">
-            <div className="login-brand group relative flex h-12 w-12 items-center justify-center overflow-hidden rounded-[16px] bg-white p-2 shadow-lg shadow-emerald-900/20 ring-1 ring-emerald-700/15 transition-transform duration-300 hover:scale-105 dark:bg-emerald-950">
+            <div className="login-brand login-brand-3d group relative flex h-12 w-12 items-center justify-center overflow-hidden rounded-[16px] bg-white p-2 shadow-lg shadow-emerald-900/20 ring-1 ring-emerald-700/15 transition-transform duration-300 hover:scale-105 dark:bg-emerald-950">
               <img src="/aether-mark.svg" alt="Aether logo" className="h-full w-full object-contain" />
             </div>
 
@@ -229,7 +298,7 @@ export default function Login() {
               Email address
             </label>
             <div
-              className={`relative rounded-2xl bg-background/45 transition-all duration-200 ${
+              className={`login-input-shell relative rounded-2xl border border-border/50 bg-background/45 transition-all duration-200 ${
                 focused === "email"
                   ? "ring-2 ring-accent/30"
                   : "ring-1 ring-border/70"
