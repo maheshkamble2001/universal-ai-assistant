@@ -4343,3 +4343,62 @@ html[data-theme] :is(input, select, textarea) { color-scheme: inherit; }
     padding: 0.55rem 0.65rem;
   }
 }
+
+/* Chat composer attachment review and live voice feedback — visual only. */
+.chat-shell .chat-footer > div[class*="mx-auto"][class*="mb-3"] {
+  gap: 0.35rem;
+  margin-block: 0.15rem 0.35rem;
+  padding: 0.35rem 0.5rem;
+  border-radius: 0.65rem;
+}
+.chat-shell .chat-footer > div[class*="mx-auto"][class*="mb-3"] > div,
+.chat-shell .chat-footer > div[class*="mx-auto"][class*="mb-3"] > span {
+  min-width: 0;
+}
+.chat-shell .chat-footer > div[class*="mx-auto"][class*="mb-3"] > div[class*="rounded-lg"],
+.chat-shell .chat-footer > div[class*="mx-auto"][class*="mb-3"] > span[class*="rounded-lg"] {
+  gap: 0.35rem;
+  padding: 0.2rem 0.35rem;
+  border-radius: 0.5rem;
+}
+.chat-shell .chat-footer > div[class*="mx-auto"][class*="mb-3"] button[aria-label*="attachment"],
+.chat-shell .chat-footer > div[class*="mx-auto"][class*="mb-3"] button[aria-label*="Attachment"] {
+  width: 1.9rem;
+  height: 1.9rem;
+  min-height: 1.9rem;
+}
+.chat-shell .chat-footer > p[role="status"] {
+  width: fit-content;
+  max-width: min(100%, 48rem);
+  margin: 0.25rem auto 0.4rem;
+  padding: 0.35rem 0.7rem;
+  border: 1px solid color-mix(in srgb, var(--primary) 30%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--primary) 9%, var(--card));
+  color: color-mix(in srgb, var(--foreground) 78%, var(--primary));
+  line-height: 1.35;
+}
+.chat-shell .chat-composer-wrap button[aria-pressed="true"][aria-label="Stop voice input"] {
+  box-shadow: 0 0 0 3px color-mix(in srgb, #ef4444 13%, transparent);
+  animation: chat-voice-pulse 1.8s ease-in-out infinite;
+}
+@keyframes chat-voice-pulse {
+  0%, 100% { box-shadow: 0 0 0 2px color-mix(in srgb, #ef4444 12%, transparent); }
+  50% { box-shadow: 0 0 0 5px color-mix(in srgb, #ef4444 22%, transparent); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chat-shell .chat-composer-wrap button[aria-pressed="true"][aria-label="Stop voice input"] {
+    animation: none;
+  }
+}
+@media (max-width: 767px) {
+  .chat-shell .chat-footer > div[class*="mx-auto"][class*="mb-3"] {
+    width: 100%;
+    padding: 0.3rem 0.4rem;
+  }
+  .chat-shell .chat-footer > p[role="status"] {
+    max-width: 100%;
+    border-radius: 0.65rem;
+    text-align: left;
+  }
+}
