@@ -2399,3 +2399,32 @@ html[data-theme] :is(input, select, textarea) { color-scheme: inherit; }
     transition: none;
   }
 }
+
+/* Keep secondary AI actions discoverable without competing with the message composer. */
+.chat-shell .chat-quick-actions {
+  gap: 0.45rem;
+  padding: 0.15rem 0.1rem 0.4rem;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+.chat-shell .chat-quick-actions > button {
+  min-height: 2.2rem;
+  flex: 0 0 auto;
+  border-color: color-mix(in srgb, var(--primary) 20%, var(--border));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--card) 92%, var(--background));
+  color: var(--muted-foreground);
+  padding: 0.45rem 0.8rem;
+}
+.chat-shell .chat-quick-actions > button[aria-expanded="true"] {
+  border-color: color-mix(in srgb, var(--primary) 45%, var(--border));
+  background: color-mix(in srgb, var(--primary) 12%, var(--card));
+  color: var(--primary);
+}
+@media (max-width: 767px) {
+  .chat-shell .chat-quick-actions {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+  }
+}
