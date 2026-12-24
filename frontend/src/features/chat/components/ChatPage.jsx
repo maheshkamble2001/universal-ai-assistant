@@ -2241,7 +2241,7 @@ export default function ChatPage() {
           )}
           {inputPickerOpen && typeof document !== "undefined" && createPortal((
             <div
-              className="chat-input-modal fixed inset-0 z-[9999] flex items-center justify-center bg-black/75 p-2 backdrop-blur-sm sm:p-4"
+              className="chat-input-modal chat-input-modal-overlay fixed inset-0 z-[9999] flex items-center justify-center bg-black/75 p-2 backdrop-blur-sm sm:p-4"
               role="presentation"
               onClick={(event) => {
                 if (event.target === event.currentTarget) setInputPickerOpen(false);
@@ -2262,15 +2262,15 @@ export default function ChatPage() {
                 }}
                 className="chat-input-modal-panel flex max-h-[92dvh] w-full max-w-5xl min-h-0 flex-col overflow-hidden rounded-2xl border border-gray-700 bg-gray-950 shadow-2xl outline-none sm:max-h-[88dvh]"
               >
-              <div className="flex shrink-0 items-center justify-between gap-3 border-b border-gray-800 bg-gray-900/90 px-3 py-3 sm:px-5">
+              <div className="chat-input-modal-header flex shrink-0 items-center justify-between gap-3 border-b border-gray-800 bg-gray-900/90 px-3 py-3 sm:px-5">
                 <div className="min-w-0">
                   <p id="chat-input-modal-title" className="text-sm font-semibold text-gray-100 sm:text-base">Aether · Inputs & Tools</p>
                   <p className="mt-0.5 text-[10px] text-gray-500 sm:text-xs">Choose files, connect sources, or open an AI tool.</p>
                 </div>
                 <button type="button" onClick={() => setInputPickerOpen(false)} aria-label="Close inputs and tools" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-gray-700 text-lg text-gray-400 transition hover:bg-gray-800 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500">×</button>
               </div>
-              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 sm:p-5">
-              <div className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-gray-500">Aether tools</div>
+              <div className="chat-input-modal-body min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 sm:p-5">
+              <div className="chat-input-section-label mb-1 text-[10px] font-semibold uppercase tracking-wide text-gray-500">Aether tools</div>
           <div className="chat-quick-actions mb-3 grid grid-cols-2 gap-1.5 border-b border-gray-800 pb-3 sm:grid-cols-3">
             <button type="button" onClick={() => openFeatureModal(setKnowledgePanelOpen)} className="rounded-lg border border-emerald-800/70 px-2.5 py-2 text-left text-xs text-emerald-200 hover:bg-emerald-950/40">
               {knowledgePanelOpen ? "Close Knowledge" : "Structure Knowledge"}
@@ -2286,7 +2286,7 @@ export default function ChatPage() {
               {ideaPanelOpen ? "Close Ideas" : "Generate Ideas"}
             </button>
           </div>
-              <div className="flex flex-wrap gap-1.5 pb-2" role="group" aria-label="Input categories">
+              <div className="chat-input-category-tabs flex flex-wrap gap-1.5 pb-2" role="group" aria-label="Input categories">
                 {[
                   { id: "media", label: "Media" },
                   { id: "documents", label: "Documents" },
@@ -2296,7 +2296,7 @@ export default function ChatPage() {
                 ].map((category) => (
                   <button key={category.id} type="button" aria-pressed={activeInputCategory === category.id}
                     onClick={() => setActiveInputCategory(category.id)}
-                    className={`shrink-0 rounded-lg px-3 py-2 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${activeInputCategory === category.id ? "bg-emerald-700 text-white" : "bg-gray-800 text-gray-400 hover:text-white"}`}>
+                    className={`chat-input-category-tab shrink-0 rounded-lg px-3 py-2 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${activeInputCategory === category.id ? "bg-emerald-700 text-white" : "bg-gray-800 text-gray-400 hover:text-white"}`}>
                     {category.label}
                   </button>
                 ))}
@@ -2346,11 +2346,11 @@ export default function ChatPage() {
                   <>
                     <label className="mb-2 block">
                       <span className="sr-only">Search input types</span>
-                      <div className="flex items-center gap-2 rounded-lg border border-gray-700 bg-gray-950 px-3 focus-within:border-emerald-600 focus-within:ring-2 focus-within:ring-emerald-500/20">
+                      <div className="chat-input-search flex items-center gap-2 rounded-lg border border-gray-700 bg-gray-950 px-3 focus-within:border-emerald-600 focus-within:ring-2 focus-within:ring-emerald-500/20">
                         <span aria-hidden="true" className="text-gray-500">⌕</span>
                         <input type="search" value={inputOptionSearch} onChange={(event) => setInputOptionSearch(event.target.value)}
                           placeholder="Search input types..." aria-label="Search input types"
-                          className="min-w-0 flex-1 bg-transparent py-2 text-xs text-gray-200 outline-none placeholder:text-gray-500" />
+                          className="chat-input-search-field min-w-0 flex-1 bg-transparent py-2 text-xs text-gray-200 outline-none placeholder:text-gray-500" />
                         {inputOptionSearch && (
                           <button type="button" onClick={() => setInputOptionSearch("")}
                             className="rounded px-2 py-1 text-xs text-gray-400 hover:bg-gray-800 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
@@ -2358,7 +2358,7 @@ export default function ChatPage() {
                         )}
                       </div>
                     </label>
-                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                    <div className="chat-input-option-grid grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
                     {visibleOptions.map(([label, description]) => {
                       const selected = selectedInputOption === label;
                       return (
