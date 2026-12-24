@@ -126,6 +126,16 @@ export default function Login() {
         .aether-auth-methods {
           padding-bottom: .1rem;
         }
+        .aether-auth-social-card {
+          min-height: 56px;
+        }
+        .aether-auth-social-mark {
+          letter-spacing: -.035em;
+          line-height: 1;
+        }
+        .aether-auth-social-card:active {
+          transform: translateY(0);
+        }
         @media (max-width: 380px) {
           .aether-auth-method { gap: .4rem; padding-inline: .55rem; }
           .aether-auth-method > span:last-child { font-size: 8px; }
@@ -250,8 +260,8 @@ export default function Login() {
                       ["apple","Apple","A"], ["github","GitHub","⌘"],
                       ["facebook","Facebook","f"], ["linkedin","LinkedIn","in"],
                     ].map(([method,label,mark]) => (
-                      <Link key={method} to={`/sign-in/${method}`} className="aether-auth-method group flex min-h-[54px] min-w-0 items-center gap-2.5 rounded-xl border border-border bg-card px-3 py-2 transition hover:border-emerald-700/45 hover:bg-emerald-50/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700/30 dark:hover:bg-emerald-950/20">
-                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-muted/70 text-xs font-bold text-foreground transition group-hover:border-emerald-700/20 group-hover:bg-emerald-100 group-hover:text-emerald-800 dark:group-hover:bg-emerald-900/50 dark:group-hover:text-emerald-200">{mark}</span>
+                      <Link key={method} to={`/sign-in/${method}`} className="aether-auth-method aether-auth-social-card group flex min-h-[56px] min-w-0 items-center gap-2.5 rounded-xl border border-border bg-card px-3 py-2 transition hover:border-emerald-700/45 hover:bg-emerald-50/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700/30 dark:hover:bg-emerald-950/20">
+                        <span className="aether-auth-social-mark flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-border bg-muted/70 text-[13px] font-bold text-foreground transition group-hover:border-emerald-700/20 group-hover:bg-emerald-100 group-hover:text-emerald-800 dark:group-hover:bg-emerald-900/50 dark:group-hover:text-emerald-200" aria-hidden="true">{mark}</span>
                         <span className="min-w-0 flex-1 truncate text-xs font-semibold text-foreground">{label}</span>
                         <span className="shrink-0 text-[9px] font-medium text-muted-foreground">Setup</span>
                       </Link>
