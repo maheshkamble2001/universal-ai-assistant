@@ -4126,3 +4126,86 @@ html[data-theme] :is(input, select, textarea) { color-scheme: inherit; }
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+
+/* Ultra-compact chat input picker: prioritize usable options over card whitespace. */
+.chat-shell #chat-input-options {
+  max-height: min(42vh, 22rem);
+  padding: 0.45rem;
+  margin-bottom: 0.35rem;
+  border-radius: 11px;
+  box-shadow: 0 8px 22px rgb(0 0 0 / 14%);
+}
+.chat-shell #chat-input-options > div:first-child {
+  top: -0.45rem;
+  margin: 0 0 0.25rem;
+  padding: 0.1rem 0 0.3rem;
+}
+.chat-shell #chat-input-options [role="group"][aria-label="Input categories"] {
+  gap: 0.25rem;
+  padding: 0 0 0.35rem;
+}
+.chat-shell #chat-input-options [role="group"][aria-label="Input categories"] button {
+  min-height: 1.85rem;
+  padding: 0.2rem 0.65rem;
+  font-size: 0.68rem;
+}
+.chat-shell #chat-input-options label.mb-2 {
+  margin-bottom: 0.35rem;
+}
+.chat-shell #chat-input-options label > div {
+  min-height: 2.05rem;
+  padding-inline: 0.55rem;
+  border-radius: 8px;
+}
+.chat-shell #chat-input-options input[type="search"] {
+  min-height: 2rem;
+  padding-block: 0.25rem;
+  font-size: 0.8rem;
+}
+.chat-shell #chat-input-options .grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.3rem;
+}
+.chat-shell #chat-input-options .grid button {
+  min-width: 0;
+  min-height: 2.15rem;
+  padding: 0.35rem 0.5rem;
+  border-radius: 7px;
+  text-align: left;
+}
+.chat-shell #chat-input-options .grid button > span:first-child {
+  overflow: hidden;
+  font-size: 0.7rem;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chat-shell #chat-input-options .grid button > span:last-child {
+  display: none;
+}
+@media (max-width: 1023px) {
+  .chat-shell #chat-input-options .grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 767px) {
+  .chat-shell #chat-input-options {
+    width: calc(100% - 0.5rem);
+    max-height: min(46dvh, 21rem);
+    margin-inline: 0.25rem;
+    padding: 0.4rem;
+  }
+  .chat-shell #chat-input-options .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.3rem;
+  }
+  .chat-shell #chat-input-options .grid button {
+    min-height: 2.25rem;
+  }
+}
+@media (max-width: 360px) {
+  .chat-shell #chat-input-options .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
