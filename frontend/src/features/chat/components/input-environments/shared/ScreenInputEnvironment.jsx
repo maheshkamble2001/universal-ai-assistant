@@ -153,10 +153,14 @@ export default function ScreenInputEnvironment({ onCapture, onClose }) {
 
   useEffect(() => {
     const handleEscape = (event) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        closeEnvironment();
-      }
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      if (recorderRef.current?.state === "recording") recorderRef.current.stop();
+      streamRef.current?.getTracks?.().forEach((track) => track.stop());
+      streamRef.current = null;
+      if (videoRef.current) videoRef.current.srcObject = null;
+      setCapturing(false);
+      onClose?.();
     };
     window.addEventListener("keydown", handleEscape);
     return () => window.removeEventListener("keydown", handleEscape);
