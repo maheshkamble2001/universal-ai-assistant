@@ -154,6 +154,19 @@ export default function Login() {
         .aether-auth-device-card:active {
           transform: translateY(0);
         }
+        .aether-auth-methods-heading {
+          min-height: 38px;
+        }
+        .aether-auth-methods-title {
+          line-height: 1.35;
+        }
+        .aether-auth-methods-subtitle {
+          max-width: 28rem;
+        }
+        .aether-auth-methods-count {
+          line-height: 1.2;
+          letter-spacing: 0.01em;
+        }
         @media (max-width: 380px) {
           .aether-auth-method { gap: .4rem; padding-inline: .55rem; }
           .aether-auth-method > span:last-child { font-size: 8px; }
@@ -262,12 +275,12 @@ export default function Login() {
             </div>
 
             <div className="aether-auth-methods mb-7">
-              <div className="mb-3 flex items-end justify-between gap-3">
-                <div>
-                  <p className="text-sm font-semibold text-foreground">Other ways to sign in</p>
-                  <p className="mt-1 text-[11px] text-muted-foreground">Choose a provider or passwordless method</p>
+              <div className="aether-auth-methods-heading mb-3 flex items-end justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="aether-auth-methods-title text-sm font-semibold tracking-[-0.01em] text-foreground">Other ways to sign in</p>
+                  <p className="aether-auth-methods-subtitle mt-1 text-[11px] leading-4 text-muted-foreground">Choose a provider or passwordless method</p>
                 </div>
-                <span className="shrink-0 rounded-full border border-border bg-muted/50 px-2.5 py-1 text-[10px] font-medium text-muted-foreground">10 methods</span>
+                <span className="aether-auth-methods-count shrink-0 rounded-full border border-emerald-700/15 bg-emerald-50/70 px-2.5 py-1 text-[10px] font-semibold tabular-nums text-emerald-800 dark:border-emerald-300/15 dark:bg-emerald-950/35 dark:text-emerald-200">10 methods</span>
               </div>
               <div className="space-y-4">
                 <div>
