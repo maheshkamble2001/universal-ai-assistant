@@ -2405,7 +2405,7 @@ export default function ChatPage() {
                               setSelectedInputOption(label);
                             }
                           }}
-                          className={`min-h-11 min-w-0 rounded-lg border px-3 py-2.5 text-left text-xs transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${selected ? "border-emerald-500 bg-emerald-950/40 text-emerald-200" : "border-gray-700 bg-gray-950/40 text-gray-300 hover:border-gray-500 hover:bg-gray-800"}`}>
+                          className={`chat-input-option-card min-h-11 min-w-0 rounded-lg border px-3 py-2.5 text-left text-xs transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${selected ? "is-selected border-emerald-500 bg-emerald-950/40 text-emerald-200" : "border-gray-700 bg-gray-950/40 text-gray-300 hover:border-gray-500 hover:bg-gray-800"}`}>
                           <span className="block truncate font-medium">{label}</span>
                           <span className="mt-0.5 block truncate text-[10px] text-gray-500">{description}</span>
                         </button>
