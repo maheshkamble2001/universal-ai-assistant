@@ -178,6 +178,8 @@ export default function ChatPage() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
 
   const [profiles, setProfiles] = useState([]);
+  const profilesRef = useRef(profiles);
+  profilesRef.current = profiles;
   const [selectedProfileId, setSelectedProfileId] = useState(preferredChatProfileId);
   const responseLanguage = userPreferences.responseLanguage || "auto";
   const [voiceListening, setVoiceListening] = useState(false);
@@ -196,7 +198,7 @@ export default function ChatPage() {
         const preferences = result.data.preferences;
         updateSettingsRef.current({ userPreferences: preferences });
         const savedProfileId = String(preferences.preferredChatProfileId || "");
-        setSelectedProfileId((currentId) => currentId || (profiles.some((profile) => String(profile.id) === savedProfileId) ? savedProfileId : ""));
+        setSelectedProfileId((currentId) => currentId || (profilesRef.current.some((profile) => String(profile.id) === savedProfileId) ? savedProfileId : ""));
         const savedName = typeof preferences.assistantName === "string" && preferences.assistantName.trim()
           ? preferences.assistantName.trim()
           : "Aether";
