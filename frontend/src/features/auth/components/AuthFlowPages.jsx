@@ -2,21 +2,28 @@ import { Link, useParams } from "react-router-dom";
 
 function AuthFrame({ eyebrow, title, description, children, footer }) {
   return (
-    <main className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-background px-5 py-10">
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-        <div className="absolute -left-32 -top-32 h-96 w-96 rounded-full bg-emerald-500/10 blur-3xl" />
-        <div className="absolute -bottom-40 -right-24 h-96 w-96 rounded-full bg-lime-500/10 blur-3xl" />
+    <main className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-background px-4 py-8 sm:px-6 sm:py-12">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div className="absolute -left-36 -top-36 h-[28rem] w-[28rem] rounded-full bg-emerald-500/[0.09] blur-3xl" />
+        <div className="absolute -bottom-44 -right-32 h-[30rem] w-[30rem] rounded-full bg-lime-500/[0.08] blur-3xl" />
+        <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-600/30 to-transparent" />
       </div>
-      <section className="relative z-10 w-full max-w-[440px] rounded-2xl border border-border bg-card/95 p-6 shadow-xl shadow-emerald-950/5 sm:p-9">
-        <Link to="/login" className="mb-8 inline-flex items-center gap-3">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white p-2 shadow-sm ring-1 ring-border"><img src="/aether-mark.svg" alt="" className="h-full w-full object-contain" /></span>
-          <span className="text-lg font-semibold tracking-tight text-foreground">Aether</span>
-        </Link>
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-700 dark:text-emerald-300">{eyebrow}</p>
-        <h1 className="mt-3 text-3xl font-semibold tracking-tight text-foreground">{title}</h1>
-        <p className="mt-2 text-sm leading-6 text-muted-foreground">{description}</p>
-        <div className="mt-7">{children}</div>
-        {footer ? <div className="mt-7 border-t border-border pt-5 text-center text-sm text-muted-foreground">{footer}</div> : null}
+      <section className="relative z-10 w-full max-w-[460px] overflow-hidden rounded-[1.65rem] border border-border bg-card shadow-[0_24px_80px_-38px_rgba(6,46,30,.28)]">
+        <div className="h-1 w-full bg-gradient-to-r from-emerald-800 via-emerald-500 to-lime-400" />
+        <div className="p-6 sm:p-9">
+          <div className="mb-8 flex items-center justify-between gap-4">
+            <Link to="/login" className="inline-flex items-center gap-3 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-emerald-700/40">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white p-2 shadow-sm ring-1 ring-border"><img src="/aether-mark.svg" alt="" className="h-full w-full object-contain" /></span>
+              <span className="text-lg font-semibold tracking-tight text-foreground">Aether</span>
+            </Link>
+            <Link to="/login" className="text-xs font-semibold text-muted-foreground transition hover:text-emerald-700 dark:hover:text-emerald-300">Back to login</Link>
+          </div>
+          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-700 dark:text-emerald-300">{eyebrow}</p>
+          <h1 className="mt-2.5 text-[1.7rem] font-semibold leading-tight tracking-tight text-foreground sm:text-3xl">{title}</h1>
+          <p className="mt-2.5 text-sm leading-6 text-muted-foreground">{description}</p>
+          <div className="mt-7">{children}</div>
+          {footer ? <div className="mt-7 border-t border-border pt-5 text-center text-sm leading-6 text-muted-foreground">{footer}</div> : null}
+        </div>
       </section>
     </main>
   );
@@ -73,19 +80,45 @@ export function AlternativeSignInPage() {
   const { method } = useParams();
   const detail = signInMethodDetails[method];
   if (!detail) return <AuthFrame eyebrow="Sign-in method" title="Method not found" description="Choose a supported sign-in method from the Aether login page." footer={<Link to="/login" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Back to sign in</Link>}><Link to="/login" className="text-sm font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Return to login</Link></AuthFrame>;
-  return <AuthFrame eyebrow={detail.label} title={detail.title} description={detail.description} footer={<>Want to use another method? <Link to="/login" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Back to all sign-in options</Link></>}>
+  const isPasskey = method === "passkey";
+  const isSecurityKey = method === "security-key";
+  const isOtp = method === "email-otp" || method === "phone-otp";
+  return <AuthFrame eyebrow={detail.label} title={detail.title} description={detail.description} footer={<>Want to use another method? <Link to="/login" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">View all sign-in options</Link></>}>
     <div className="space-y-5">
-      <div className="flex items-center gap-3 rounded-xl border border-border bg-background p-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-muted text-lg font-semibold text-foreground">{detail.icon}</span><div><p className="text-sm font-semibold text-foreground">{detail.label}</p><p className="text-xs text-muted-foreground">UI preview · Setup required</p></div></div>
-      <label className="block space-y-2"><span className="text-sm font-medium text-foreground">{detail.field}</span><input type={method === "phone-otp" ? "tel" : "text"} placeholder={detail.placeholder} autoComplete="username" className="h-12 w-full rounded-xl border border-border bg-background px-4 text-sm text-foreground outline-none transition focus:border-emerald-700 focus:ring-4 focus:ring-emerald-700/10" /></label>
-      {method === "passkey" ? (
-        <div className="rounded-xl border border-dashed border-border bg-background p-4 text-center"><p className="text-sm font-medium text-foreground">Your device will request biometric or PIN confirmation</p><p className="mt-1 text-xs text-muted-foreground">This is a visual preview. No device prompt will be opened.</p></div>
-      ) : method === "security-key" ? (
-        <div className="rounded-xl border border-dashed border-border bg-background p-4 text-center"><p className="text-sm font-medium text-foreground">Insert or connect your security key</p><p className="mt-1 text-xs text-muted-foreground">Hardware key detection is not connected.</p></div>
+      <div className="flex items-center gap-3 rounded-2xl border border-emerald-800/15 bg-emerald-50/65 p-4 dark:border-emerald-400/15 dark:bg-emerald-950/20">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-emerald-800/10 bg-white text-lg font-bold text-emerald-800 shadow-sm dark:border-emerald-300/10 dark:bg-emerald-900/40 dark:text-emerald-100">{detail.icon}</span>
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-semibold text-foreground">{detail.label}</p>
+          <p className="mt-0.5 text-xs text-muted-foreground">{isOtp ? "One-time verification" : isPasskey || isSecurityKey ? "Device-based authentication" : "External account provider"}</p>
+        </div>
+        <span className="shrink-0 rounded-full border border-amber-500/20 bg-amber-50 px-2.5 py-1 text-[9px] font-semibold text-amber-700 dark:border-amber-400/20 dark:bg-amber-950/40 dark:text-amber-300">Not connected</span>
+      </div>
+      {!isPasskey && !isSecurityKey ? (
+        <label className="block space-y-2">
+          <span className="text-sm font-semibold text-foreground">{detail.field}</span>
+          <input type={method === "phone-otp" ? "tel" : "text"} placeholder={detail.placeholder} autoComplete="username" className="h-12 w-full rounded-xl border border-border bg-background px-4 text-sm text-foreground outline-none transition placeholder:text-muted-foreground/65 focus:border-emerald-700 focus:ring-4 focus:ring-emerald-700/10" />
+        </label>
+      ) : null}
+      {isPasskey ? (
+        <div className="rounded-2xl border border-dashed border-emerald-700/30 bg-muted/30 p-5 text-center">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-emerald-700/15 bg-card text-2xl text-emerald-700 shadow-sm dark:text-emerald-300">◉</div>
+          <p className="mt-4 text-sm font-semibold text-foreground">Use your device to verify it’s you</p>
+          <p className="mx-auto mt-1.5 max-w-xs text-xs leading-5 text-muted-foreground">Your device may use Face ID, fingerprint, screen lock or a PIN when passkey support is connected.</p>
+          <div className="mt-4 flex flex-wrap justify-center gap-2"><span className="rounded-full bg-card px-2.5 py-1 text-[10px] text-muted-foreground ring-1 ring-border">Biometrics</span><span className="rounded-full bg-card px-2.5 py-1 text-[10px] text-muted-foreground ring-1 ring-border">Screen lock</span><span className="rounded-full bg-card px-2.5 py-1 text-[10px] text-muted-foreground ring-1 ring-border">PIN</span></div>
+        </div>
+      ) : isSecurityKey ? (
+        <div className="rounded-2xl border border-dashed border-emerald-700/30 bg-muted/30 p-5 text-center">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-emerald-700/15 bg-card text-2xl text-emerald-700 shadow-sm dark:text-emerald-300">⚿</div>
+          <p className="mt-4 text-sm font-semibold text-foreground">Connect your security key</p>
+          <p className="mx-auto mt-1.5 max-w-xs text-xs leading-5 text-muted-foreground">A registered USB, NFC or Bluetooth security key can be used after device registration is enabled.</p>
+        </div>
       ) : (
-        <div className="rounded-xl border border-border bg-background p-3 text-xs leading-5 text-muted-foreground">The next verification or provider authorization step will appear here after setup.</div>
+        <div className="rounded-xl border border-border bg-muted/30 px-3.5 py-3 text-xs leading-5 text-muted-foreground">
+          {isOtp ? "After setup, Aether will send a one-time code and ask you to verify it before signing in." : "You’ll be redirected to the provider to approve access. Aether will receive the verified sign-in response after setup."}
+        </div>
       )}
-      <button type="button" disabled title="This sign-in method will be enabled in the authentication functionality phase" className="h-12 w-full cursor-not-allowed rounded-xl bg-[#08734b] px-4 text-sm font-semibold text-white opacity-70">{detail.action} · Coming soon</button>
-      <p className="text-center text-[11px] text-muted-foreground">No credentials are submitted or stored on this preview page.</p>
+      <button type="button" disabled title="This sign-in method will be enabled in the authentication functionality phase" className="flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] px-4 text-sm font-semibold text-white shadow-sm opacity-65"> {detail.action} <span className="ml-2 text-xs font-medium text-white/75">· Coming soon</span></button>
+      <p className="text-center text-[11px] leading-5 text-muted-foreground">Preview only. No credentials are submitted or stored on this page.</p>
     </div>
   </AuthFrame>;
 }
