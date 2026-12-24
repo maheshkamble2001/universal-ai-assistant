@@ -1851,7 +1851,7 @@ export default function ChatPage() {
 
       {/* Main Chat */}
       <main
-        className="relative flex min-h-0 min-w-0 flex-1 flex-col"
+        className="chat-main-surface relative isolate flex min-h-0 min-w-0 flex-1 flex-col"
         onDragEnter={(event) => { if (Array.from(event.dataTransfer?.types || []).includes("Files")) { event.preventDefault(); setImageDragActive(true); } }}
         onDragOver={(event) => { if (Array.from(event.dataTransfer?.types || []).includes("Files")) { event.preventDefault(); event.dataTransfer.dropEffect = "copy"; setImageDragActive(true); } }}
         onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setImageDragActive(false); }}
