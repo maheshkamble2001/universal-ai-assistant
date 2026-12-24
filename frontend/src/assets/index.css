@@ -6888,3 +6888,70 @@ html[data-theme] :is(input, select, textarea) { color-scheme: inherit; }
     filter: drop-shadow(0 0 9px #fef08a80);
   }
 }
+
+
+/* Chat composer icon controls: consistent sizing, alignment and accessible states. */
+.chat-shell .chat-composer-wrap .chat-composer-action {
+  display: inline-flex;
+  width: 2.75rem;
+  min-width: 2.75rem;
+  height: 2.75rem;
+  min-height: 2.75rem;
+  flex: 0 0 2.75rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid var(--chat-border);
+  border-radius: 0.9rem;
+  background: color-mix(in srgb, var(--chat-card) 82%, var(--chat-primary) 8%);
+  color: var(--foreground);
+  line-height: 1;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 8%);
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
+}
+.chat-shell .chat-composer-wrap .chat-composer-action:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--chat-primary) 62%, var(--chat-border));
+  background: color-mix(in srgb, var(--chat-primary) 13%, var(--chat-card));
+  color: var(--chat-primary);
+}
+.chat-shell .chat-composer-wrap .chat-composer-action:focus-visible {
+  outline: 2px solid var(--chat-primary);
+  outline-offset: 2px;
+}
+.chat-shell .chat-composer-wrap .chat-composer-action.is-listening {
+  border-color: #ef4444;
+  background: color-mix(in srgb, #ef4444 14%, var(--chat-card));
+  color: #f87171;
+  box-shadow: 0 0 0 3px rgb(239 68 68 / 10%);
+}
+.chat-shell .chat-composer-wrap .chat-send-button {
+  display: inline-flex;
+  min-height: 2.75rem;
+  min-width: 5.25rem;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid color-mix(in srgb, var(--chat-primary) 45%, transparent);
+  border-radius: 0.9rem;
+  background: var(--chat-primary);
+  color: #fff;
+  box-shadow: 0 3px 10px color-mix(in srgb, var(--chat-primary) 18%, transparent);
+}
+.chat-shell .chat-composer-wrap .chat-send-button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--chat-primary) 88%, white);
+  box-shadow: 0 5px 14px color-mix(in srgb, var(--chat-primary) 24%, transparent);
+}
+.chat-shell .chat-composer-wrap .chat-send-button:disabled {
+  box-shadow: none;
+}
+@media (max-width: 480px) {
+  .chat-shell .chat-composer-wrap .chat-send-button {
+    min-width: 2.75rem;
+    padding-inline: 0.75rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chat-shell .chat-composer-wrap .chat-composer-action,
+  .chat-shell .chat-composer-wrap .chat-send-button {
+    transition: none;
+  }
+}
