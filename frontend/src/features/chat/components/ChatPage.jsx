@@ -1937,12 +1937,12 @@ export default function ChatPage() {
             {messages.map((message, index) => (
               <div
                 key={`${index}-${message.role}`}
-                className={`chat-message-row flex min-w-0 gap-3 ${
+                className={`chat-message-row flex min-w-0 items-start gap-2.5 sm:gap-3 ${
                   message.role === "user" ? "justify-end" : "justify-start"
                 }`}
               >
                 {message.role !== "user" && (
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-emerald-50 p-1 ring-1 ring-emerald-700/15 dark:bg-emerald-950" title={assistantName} aria-label={assistantName}>
+                  <div className="mt-1 flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-emerald-50 p-1 ring-1 ring-emerald-700/15 shadow-sm dark:bg-emerald-950" title={assistantName} aria-label={assistantName}>
                     <img src="/aether-mark.svg" alt="" className="h-full w-full object-contain" />
                   </div>
                 )}
@@ -1950,16 +1950,16 @@ export default function ChatPage() {
                 <div
                   role="group"
                   aria-label={message.role === "user" ? "Your message" : `${assistantName} response`}
-                  className={`chat-message-bubble min-w-0 max-w-[92%] whitespace-pre-wrap break-words rounded-2xl px-3 py-3 text-sm leading-7 sm:max-w-[85%] sm:px-4 md:max-w-[80%] ${
+                  className={`chat-message-bubble min-w-0 max-w-[calc(100%-2.75rem)] whitespace-pre-wrap break-words rounded-2xl px-3.5 py-3 text-sm leading-7 shadow-sm [overflow-wrap:anywhere] sm:max-w-[88%] sm:px-4 md:max-w-[84%] ${
                     message.role === "user"
                       ? "chat-message-user rounded-br-md bg-primary text-white"
-                      : "chat-message-assistant rounded-bl-md border border-gray-800 bg-gray-900 text-gray-100"
+                      : "chat-message-assistant rounded-bl-md border border-gray-800 bg-gray-900 text-gray-100 shadow-black/5"
                   }`}
                 >
-                  {Array.isArray(message.imagePreviews) && message.imagePreviews.map((src, imageIndex) => <img key={imageIndex} src={src} alt={`Attached image ${imageIndex + 1}`} className="mb-2 mr-2 inline-block max-h-40 max-w-[45%] rounded-lg object-contain" />)}
+                  {Array.isArray(message.imagePreviews) && message.imagePreviews.map((src, imageIndex) => <img key={imageIndex} src={src} alt={`Attached image ${imageIndex + 1}`} className="mb-2 mr-1 inline-block max-h-40 max-w-[48%] rounded-lg object-contain sm:mr-2" />)}
                   {message.content && (message.role === "assistant" ? <MarkdownMessage content={message.content} /> : <p>{message.content}</p>)}
                   {message.role === "user" && message.processingStatus && <p role="status" className="mt-1 text-[10px] opacity-75">{message.processingStatus === "pending" ? "Processing…" : message.processingStatus === "failed" ? `Failed: ${message.processingError || "AI request failed. Retry is available."}` : "Completed"}</p>}
-                  {Array.isArray(message.attachmentNames) && message.attachmentNames.length > 0 && <div className="mt-2 flex flex-wrap gap-1.5">{message.attachmentNames.map((name, attachmentIndex) => <span key={`${name}-${attachmentIndex}`} className="rounded-md border border-white/15 bg-black/10 px-2 py-1 text-[10px]">{name}</span>)}</div>}
+                  {Array.isArray(message.attachmentNames) && message.attachmentNames.length > 0 && <div className="mt-3 flex min-w-0 flex-wrap gap-1.5">{message.attachmentNames.map((name, attachmentIndex) => <span key={`${name}-${attachmentIndex}`} className="max-w-full break-all rounded-md border border-white/15 bg-black/10 px-2 py-1 text-[10px]">{name}</span>)}</div>}
                   {message.role === "user" && Array.isArray(message.serverStorageAttachments) && message.serverStorageAttachments.length > 0 && <div className="mt-2 space-y-2">{message.serverStorageAttachments.map((attachment) => <div key={attachment.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-white/15 bg-black/10 px-2 py-2 text-[11px]"><span className="min-w-0 flex-1 truncate">📎 {attachment.fileName}{attachment.versionGroupId && attachment.versionNumber ? " · v" + attachment.versionNumber : ""}</span><button type="button" disabled={Boolean(storageFileBusy)} onClick={() => void openServerStorageAttachment(attachment, "preview")} className="rounded-md border border-white/20 px-2 py-1 disabled:opacity-40">{storageFileBusy === attachment.id ? "Loading…" : "Preview"}</button><button type="button" disabled={Boolean(storageFileBusy)} onClick={() => void openServerStorageAttachment(attachment, "download")} className="rounded-md border border-white/20 px-2 py-1 disabled:opacity-40">Download</button></div>)}</div>}
                   {Array.isArray(message.generatedFiles) && message.generatedFiles.length > 0 && <div className="mt-3 space-y-2 rounded-xl border border-emerald-700/40 bg-emerald-950/20 p-3"><p className="text-[11px] font-semibold text-emerald-300">AI generated files</p>{message.generatedFiles.map((file) => <div key={file.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-white/10 bg-black/10 px-2 py-2 text-[11px]"><span className="min-w-0 flex-1 truncate">✨ {file.fileName} · {Number(file.size || 0).toLocaleString()} bytes</span><button type="button" disabled={Boolean(storageFileBusy)} onClick={() => void openServerStorageAttachment(file, "preview")} className="rounded-md border border-white/20 px-2 py-1 disabled:opacity-40">Preview</button><button type="button" disabled={Boolean(storageFileBusy)} onClick={() => void openServerStorageAttachment(file, "download")} className="rounded-md border border-white/20 px-2 py-1 disabled:opacity-40">Download</button></div>)}</div>}
                   {message.markdownAttachment && <details className="mt-2 rounded-lg border border-white/15 bg-black/10 p-2"><summary className="cursor-pointer text-[11px] font-medium">{message.markdownAttachment.fileName} · Markdown preview</summary><pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap break-words text-[11px] leading-5">{message.markdownAttachment.textContent}</pre><div className="mt-2 flex gap-2"><button type="button" onClick={() => void copyChatMessage(message.markdownAttachment.textContent)} className="rounded-md border border-white/15 px-2 py-1 text-[10px]">Copy Markdown</button><button type="button" onClick={() => { const blob = new Blob([message.markdownAttachment.textContent], { type: "text/markdown;charset=utf-8" }); const url = URL.createObjectURL(blob); const anchor = document.createElement("a"); anchor.href = url; anchor.download = message.markdownAttachment.fileName || "document.md"; anchor.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1000); }} className="rounded-md border border-white/15 px-2 py-1 text-[10px]">Download Markdown</button></div></details>}
@@ -1988,7 +1988,7 @@ export default function ChatPage() {
                 )}
 
                 {message.role === "user" && (
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gray-700">
+                  <div className="mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gray-700 text-xs font-semibold shadow-sm">
                     U
                   </div>
                 )}
@@ -1996,12 +1996,12 @@ export default function ChatPage() {
             ))}
 
             {loading && (
-              <div className="flex items-center gap-3">
-                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary font-semibold">
+              <div className="flex min-w-0 items-start gap-3">
+                <div className="mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary font-semibold shadow-sm">
                   AI
                 </div>
 
-                <div className="chat-thinking w-full max-w-sm rounded-2xl border border-gray-800 bg-gray-900 px-4 py-3">
+                <div className="chat-thinking min-w-0 w-full max-w-sm rounded-2xl border border-gray-800 bg-gray-900 px-3 py-3 shadow-sm sm:px-4">
                   <LoadingProgress label="AI is preparing your response" estimateSeconds={15} tone="dark" progress={aiProgress?.progress ?? null} stage={aiProgress?.stage ?? ""} remainingSeconds={aiProgress?.remainingSeconds ?? null} />
                 </div>
               </div>
