@@ -7371,59 +7371,59 @@ html[data-theme] :is(input, select, textarea) { color-scheme: inherit; }
 
 
 /* Aether input picker: clearer hierarchy, tactile category tabs and tool cards. */
-.chat-shell .chat-input-modal-overlay {
+.chat-input-modal-overlay {
   background: rgb(2 8 5 / 78%) !important;
   backdrop-filter: blur(14px) saturate(115%);
   -webkit-backdrop-filter: blur(14px) saturate(115%);
 }
-.chat-shell .chat-input-modal-panel {
+.chat-input-modal-panel {
   border-color: color-mix(in srgb, var(--chat-primary, #10b981) 34%, var(--chat-border, #334155)) !important;
   border-radius: 1.2rem !important;
   background: var(--chat-card, #101b18) !important;
   color: var(--foreground) !important;
   box-shadow: 0 28px 90px rgb(0 0 0 / 46%), inset 0 1px 0 rgb(255 255 255 / 6%) !important;
 }
-.chat-shell .chat-input-modal-header {
+.chat-input-modal .chat-input-modal-header {
   padding: .95rem 1.15rem !important;
   border-bottom-color: var(--chat-border, #334155) !important;
   background: linear-gradient(115deg,
     color-mix(in srgb, var(--chat-primary, #10b981) 13%, var(--chat-card, #101b18)),
     var(--chat-card, #101b18)) !important;
 }
-.chat-shell #chat-input-modal-title {
+.chat-input-modal #chat-input-modal-title {
   color: var(--foreground) !important;
   font-weight: 700;
   letter-spacing: -.015em;
 }
-.chat-shell .chat-input-modal-header p + p {
+.chat-input-modal .chat-input-modal-header p + p {
   color: var(--muted-foreground, #94a3b8) !important;
 }
-.chat-shell .chat-input-modal-header button {
+.chat-input-modal .chat-input-modal-header button {
   border-color: var(--chat-border, #334155) !important;
   background: color-mix(in srgb, var(--chat-background, #07130e) 55%, var(--chat-card, #101b18));
   transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease;
 }
-.chat-shell .chat-input-modal-header button:hover {
+.chat-input-modal .chat-input-modal-header button:hover {
   border-color: color-mix(in srgb, var(--chat-primary, #10b981) 55%, var(--chat-border, #334155)) !important;
   background: color-mix(in srgb, var(--chat-primary, #10b981) 13%, var(--chat-card, #101b18));
   color: var(--chat-primary, #10b981) !important;
 }
-.chat-shell .chat-input-modal-body {
+.chat-input-modal .chat-input-modal-body {
   padding: 1rem 1.15rem 1.2rem !important;
   scrollbar-width: thin;
   scrollbar-color: color-mix(in srgb, var(--chat-primary, #10b981) 40%, var(--chat-border, #334155)) transparent;
 }
-.chat-shell .chat-input-section-label {
+.chat-input-modal .chat-input-section-label {
   margin: .1rem 0 .55rem !important;
   color: var(--chat-primary, #10b981) !important;
   letter-spacing: .13em !important;
 }
-.chat-shell .chat-quick-actions {
+.chat-input-modal .chat-quick-actions {
   gap: .55rem !important;
   padding-bottom: 1rem !important;
   border-bottom-color: var(--chat-border, #334155) !important;
 }
-.chat-shell .chat-quick-actions button {
+.chat-input-modal .chat-quick-actions button {
   min-height: 2.55rem;
   border-color: color-mix(in srgb, var(--chat-primary, #10b981) 28%, var(--chat-border, #334155)) !important;
   border-radius: .75rem !important;
@@ -7431,17 +7431,17 @@ html[data-theme] :is(input, select, textarea) { color-scheme: inherit; }
   color: var(--foreground) !important;
   transition: transform 150ms ease, border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
 }
-.chat-shell .chat-quick-actions button:hover {
+.chat-input-modal .chat-quick-actions button:hover {
   transform: translateY(-1px);
   border-color: color-mix(in srgb, var(--chat-primary, #10b981) 62%, var(--chat-border, #334155)) !important;
   background: color-mix(in srgb, var(--chat-primary, #10b981) 15%, var(--chat-card, #101b18));
   box-shadow: 0 5px 14px rgb(0 0 0 / 13%);
 }
-.chat-shell .chat-input-category-tabs {
+.chat-input-modal .chat-input-category-tabs {
   gap: .45rem !important;
   margin: .2rem 0 .7rem;
 }
-.chat-shell .chat-input-category-tab {
+.chat-input-modal .chat-input-category-tab {
   min-height: 2.35rem;
   border: 1px solid var(--chat-border, #334155);
   border-radius: .7rem !important;
@@ -7449,13 +7449,13 @@ html[data-theme] :is(input, select, textarea) { color-scheme: inherit; }
   color: var(--muted-foreground, #94a3b8) !important;
   transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
 }
-.chat-shell .chat-input-category-tab[aria-pressed="true"] {
+.chat-input-modal .chat-input-category-tab[aria-pressed="true"] {
   border-color: color-mix(in srgb, var(--chat-primary, #10b981) 72%, var(--chat-border, #334155)) !important;
   background: color-mix(in srgb, var(--chat-primary, #10b981) 19%, var(--chat-card, #101b18)) !important;
   color: var(--chat-primary, #10b981) !important;
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--chat-primary, #10b981) 14%, transparent);
 }
-.chat-shell .chat-input-search {
+.chat-input-modal .chat-input-search {
   min-height: 2.75rem;
   margin-bottom: .85rem;
   border-color: var(--chat-border, #334155) !important;
@@ -7463,17 +7463,17 @@ html[data-theme] :is(input, select, textarea) { color-scheme: inherit; }
   background: color-mix(in srgb, var(--chat-background, #07130e) 60%, var(--chat-card, #101b18)) !important;
   transition: border-color 150ms ease, box-shadow 150ms ease;
 }
-.chat-shell .chat-input-search:focus-within {
+.chat-input-modal .chat-input-search:focus-within {
   border-color: color-mix(in srgb, var(--chat-primary, #10b981) 70%, var(--chat-border, #334155)) !important;
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--chat-primary, #10b981) 12%, transparent);
 }
-.chat-shell .chat-input-search-field {
+.chat-input-modal .chat-input-search-field {
   color: var(--foreground) !important;
 }
-.chat-shell .chat-input-option-grid {
+.chat-input-modal .chat-input-option-grid {
   gap: .65rem !important;
 }
-.chat-shell .chat-input-option-card {
+.chat-input-modal .chat-input-option-card {
   position: relative;
   min-height: 4.15rem;
   padding: .8rem .85rem !important;
@@ -7484,72 +7484,72 @@ html[data-theme] :is(input, select, textarea) { color-scheme: inherit; }
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 3%);
   transition: transform 150ms ease, border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
 }
-.chat-shell .chat-input-option-card:hover {
+.chat-input-modal .chat-input-option-card:hover {
   transform: translateY(-2px);
   border-color: color-mix(in srgb, var(--chat-primary, #10b981) 54%, var(--chat-border, #334155)) !important;
   background: color-mix(in srgb, var(--chat-primary, #10b981) 8%, var(--chat-card, #101b18)) !important;
   box-shadow: 0 7px 18px rgb(0 0 0 / 14%), inset 0 1px 0 rgb(255 255 255 / 5%);
 }
-.chat-shell .chat-input-option-card.is-selected,
-.chat-shell .chat-input-option-card[aria-pressed="true"] {
+.chat-input-modal .chat-input-option-card.is-selected,
+.chat-input-modal .chat-input-option-card[aria-pressed="true"] {
   border-color: color-mix(in srgb, var(--chat-primary, #10b981) 75%, var(--chat-border, #334155)) !important;
   background: color-mix(in srgb, var(--chat-primary, #10b981) 16%, var(--chat-card, #101b18)) !important;
   color: var(--chat-primary, #10b981) !important;
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--chat-primary, #10b981) 18%, transparent), 0 5px 15px rgb(0 0 0 / 10%);
 }
-.chat-shell .chat-input-option-card > span:first-child {
+.chat-input-modal .chat-input-option-card > span:first-child {
   color: var(--foreground);
   font-size: .76rem;
   letter-spacing: .005em;
 }
-.chat-shell .chat-input-option-card > span + span {
+.chat-input-modal .chat-input-option-card > span + span {
   color: var(--muted-foreground, #94a3b8) !important;
   line-height: 1.45;
 }
-.chat-shell .chat-input-option-card:focus-visible,
-.chat-shell .chat-input-category-tab:focus-visible,
-.chat-shell .chat-input-modal-header button:focus-visible,
-.chat-shell .chat-quick-actions button:focus-visible {
+.chat-input-modal .chat-input-option-card:focus-visible,
+.chat-input-modal .chat-input-category-tab:focus-visible,
+.chat-input-modal .chat-input-modal-header button:focus-visible,
+.chat-input-modal .chat-quick-actions button:focus-visible {
   outline: 2px solid var(--chat-primary, #10b981);
   outline-offset: 2px;
 }
 @media (max-width: 640px) {
-  .chat-shell .chat-input-modal-panel {
+  .chat-input-modal-panel {
     max-height: 94dvh !important;
     border-radius: .95rem !important;
   }
-  .chat-shell .chat-input-modal-header {
+  .chat-input-modal .chat-input-modal-header {
     padding: .75rem .85rem !important;
   }
-  .chat-shell .chat-input-modal-body {
+  .chat-input-modal .chat-input-modal-body {
     padding: .8rem !important;
   }
-  .chat-shell .chat-input-category-tabs {
+  .chat-input-modal .chat-input-category-tabs {
     flex-wrap: nowrap !important;
     overflow-x: auto;
     padding: .15rem .05rem .45rem;
     scrollbar-width: none;
   }
-  .chat-shell .chat-input-category-tabs::-webkit-scrollbar { display: none; }
-  .chat-shell .chat-input-category-tab {
+  .chat-input-modal .chat-input-category-tabs::-webkit-scrollbar { display: none; }
+  .chat-input-modal .chat-input-category-tab {
     flex: 0 0 auto;
     padding-inline: .8rem !important;
   }
-  .chat-shell .chat-input-option-grid {
+  .chat-input-modal .chat-input-option-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: .5rem !important;
   }
-  .chat-shell .chat-input-option-card {
+  .chat-input-modal .chat-input-option-card {
     min-height: 4rem;
     padding: .7rem !important;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .chat-shell .chat-quick-actions button,
-  .chat-shell .chat-input-category-tab,
-  .chat-shell .chat-input-option-card,
-  .chat-shell .chat-input-search,
-  .chat-shell .chat-input-modal-header button {
+  .chat-input-modal .chat-quick-actions button,
+  .chat-input-modal .chat-input-category-tab,
+  .chat-input-modal .chat-input-option-card,
+  .chat-input-modal .chat-input-search,
+  .chat-input-modal .chat-input-modal-header button {
     transition: none !important;
     transform: none !important;
   }
