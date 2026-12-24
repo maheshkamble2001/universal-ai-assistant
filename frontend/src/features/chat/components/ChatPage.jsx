@@ -1670,7 +1670,7 @@ export default function ChatPage() {
     <div data-experience="aether-ai" className="aether-ai-shell chat-shell chat-workspace flex h-[100dvh] min-h-0 w-full min-w-0 overflow-hidden" data-design-template={settings.designTemplate} data-user-dashboard-design={settings.userDashboardDesign || "cards"} style={{ "--chat-primary": settings.primary, "--chat-accent": settings.accent, "--chat-background": settings.background, "--chat-card": settings.card || "var(--card)", "--chat-border": settings.border || "var(--border)" }}>
       {/* Sidebar */}
       <aside
-        className={`chat-sidebar relative z-20 min-h-0 shrink-0 flex-col border-r border-gray-800 shadow-none transition-[width,transform] duration-300 ease-out ${sidebarOpen ? "flex w-[min(18rem,88vw)] translate-x-0" : "flex w-0 -translate-x-full overflow-hidden"} md:relative md:z-auto md:w-72 md:translate-x-0 md:overflow-visible md:shadow-none md:flex`}
+        className={`chat-sidebar relative z-20 min-h-0 shrink-0 flex-col border-r border-gray-800 shadow-none transition-[width,transform] duration-300 ease-out ${sidebarOpen ? "flex w-[min(18rem,88vw)] md:w-72 translate-x-0" : "flex w-0 -translate-x-full overflow-hidden"} md:relative md:z-auto`}
       >
         <div className="chat-divider shrink-0 border-b p-4">
           <div className="mb-5 flex min-w-0 items-center justify-between gap-3">
@@ -1682,7 +1682,7 @@ export default function ChatPage() {
               <div className="flex items-center gap-2"><img src="/aether-mark.svg" alt="" className="h-7 w-7 object-contain" /><h1 className="font-semibold">Aether</h1></div>
               <p className="text-xs text-gray-400">AI Assistant</p>
             </div>
-            <button type="button" onClick={() => setSidebarOpen(false)} aria-label="Close chat sidebar" className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-gray-400 hover:bg-gray-800 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary md:hidden">×</button>
+            <button type="button" onClick={() => setSidebarOpen(false)} aria-label="Close chat sidebar" aria-expanded={sidebarOpen} className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-gray-400 hover:bg-gray-800 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">×</button>
           </div>
 
           <button
@@ -1814,7 +1814,7 @@ export default function ChatPage() {
         onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setImageDragActive(false); }}
         onDrop={handleImageDrop}
       >
-        {!sidebarOpen && <button type="button" onClick={() => setSidebarOpen(true)} aria-label="Open chat sidebar" className="absolute left-2 top-2 z-30 inline-flex h-9 w-9 items-center justify-center rounded-lg border border-gray-700 bg-gray-950/90 text-gray-200 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary md:hidden">☰</button>}
+        {!sidebarOpen && <button type="button" onClick={() => setSidebarOpen(true)} aria-label="Open chat sidebar" aria-expanded={sidebarOpen} className="absolute left-2 top-2 z-30 inline-flex h-9 w-9 items-center justify-center rounded-lg border border-gray-700 bg-gray-950/90 text-gray-200 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">☰</button>}
         {imageDragActive && (
           <div className="pointer-events-none absolute inset-3 z-20 flex items-center justify-center rounded-2xl border-2 border-dashed border-primary bg-primary/20 text-center text-lg font-semibold text-white">
             Drop supported attachments here
