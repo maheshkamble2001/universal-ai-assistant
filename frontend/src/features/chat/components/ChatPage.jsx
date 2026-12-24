@@ -93,6 +93,7 @@ export default function ChatPage() {
   const attachmentPreviewDialogRef = useRef(null);
   const attachmentPreviewCloseButtonRef = useRef(null);
   const attachmentPreviewReturnFocusRef = useRef(null);
+  const attachmentPreviewFullscreenRef = useRef(false);
   useEffect(() => () => {
     for (const url of restoredAttachmentUrlsRef.current) URL.revokeObjectURL(url);
     restoredAttachmentUrlsRef.current.clear();
@@ -1353,6 +1354,20 @@ export default function ChatPage() {
     return Boolean(message && message.role === "user" && (!message.hasAttachments || hasRestorableStorageAttachments) && (String(message.content || "").trim() || hasRestorableStorageAttachments));
   }
 
+  function requestAttachmentPreviewFullscreen() {
+    if (typeof document === "undefined" || document.fullscreenElement || typeof document.documentElement?.requestFullscreen !== "function") return;
+    document.documentElement.requestFullscreen().then(() => {
+      attachmentPreviewFullscreenRef.current = true;
+    }).catch(() => {
+      // Browser policy or device support may prevent native fullscreen; the full-viewport preview remains available.
+    });
+  }
+
+  function openAttachmentPreview(preview) {
+    requestAttachmentPreviewFullscreen();
+    setSelectedAttachmentPreview(preview);
+  }
+
   function closeSelectedAttachmentPreview() {
     attachmentPreviewRequestRef.current += 1;
     versionActionRequestRef.current += 1;
@@ -1370,6 +1385,10 @@ export default function ChatPage() {
     }
     // The selected-preview effect owns object URL cleanup after this state change commits.
     setSelectedAttachmentPreview(null);
+    if (attachmentPreviewFullscreenRef.current && document.fullscreenElement && typeof document.exitFullscreen === "function") {
+      attachmentPreviewFullscreenRef.current = false;
+      document.exitFullscreen().catch(() => {});
+    }
   }
 
   async function restoreStoredFileVersion(version) {
@@ -1480,6 +1499,7 @@ export default function ChatPage() {
   async function openServerStorageAttachment(attachment, mode = "preview") {
     if (!attachment?.id || storageFileBusy) return;
     const isPreviewRequest = mode === "preview";
+    if (isPreviewRequest) requestAttachmentPreviewFullscreen();
     const requestId = isPreviewRequest ? ++attachmentPreviewRequestRef.current : null;
     if (isPreviewRequest) versionActionRequestRef.current += 1;
     if (isPreviewRequest) attachmentPreviewBusyIdRef.current = attachment.id;
@@ -2033,7 +2053,7 @@ export default function ChatPage() {
                       : "chat-message-assistant translate-z-0 rounded-bl-md border border-gray-800 bg-gray-900 text-gray-100 shadow-black/5"
                   }`}
                 >
-                  {Array.isArray(message.imagePreviews) && message.imagePreviews.map((src, imageIndex) => <button key={imageIndex} type="button" onClick={() => setSelectedAttachmentPreview({ fileName: `Attached image ${imageIndex + 1}`, mimeType: String(src).match(/^data:([^;,]+)/)?.[1] || "image/png", sizeBytes: 0, dataUrl: src })} aria-label={`Open attached image ${imageIndex + 1} in full-screen preview`} className="chat-message-image-preview mb-2 mr-1 inline-flex max-w-[48%] cursor-zoom-in overflow-hidden rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:mr-2"><img src={src} alt={`Attached image ${imageIndex + 1}`} className="max-h-40 max-w-full object-contain" /></button>)}
+                  {Array.isArray(message.imagePreviews) && message.imagePreviews.map((src, imageIndex) => <button key={imageIndex} type="button" onClick={() => openAttachmentPreview({ fileName: `Attached image ${imageIndex + 1}`, mimeType: String(src).match(/^data:([^;,]+)/)?.[1] || "image/png", sizeBytes: 0, dataUrl: src })} aria-label={`Open attached image ${imageIndex + 1} in full-screen preview`} className="chat-message-image-preview mb-2 mr-1 inline-flex max-w-[48%] cursor-zoom-in overflow-hidden rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:mr-2"><img src={src} alt={`Attached image ${imageIndex + 1}`} className="max-h-40 max-w-full object-contain" /></button>)}
                   {message.content && (message.role === "assistant" ? <MarkdownMessage content={message.content} /> : <p>{message.content}</p>)}
                   {message.role === "user" && message.processingStatus && <p role="status" className="mt-1 text-[10px] opacity-75">{message.processingStatus === "pending" ? "Processing…" : message.processingStatus === "failed" ? `Failed: ${message.processingError || "AI request failed. Retry is available."}` : "Completed"}</p>}
                   {Array.isArray(message.attachmentNames) && message.attachmentNames.length > 0 && <div className="mt-3 flex min-w-0 flex-wrap gap-1.5">{message.attachmentNames.map((name, attachmentIndex) => <span key={`${name}-${attachmentIndex}`} className="max-w-full break-all rounded-md border border-white/15 bg-black/10 px-2 py-1 text-[10px]">{name}</span>)}</div>}
@@ -2124,7 +2144,7 @@ export default function ChatPage() {
           {selectedVideo && (
             <div className="mx-auto mb-3 flex max-w-3xl items-center justify-between gap-3 rounded-xl border border-violet-700/60 bg-violet-950/20 p-3 text-sm text-violet-200">
               <span className="truncate">🎬 {selectedVideo.fileName} · {(selectedVideo.sizeBytes / (1024 * 1024)).toFixed(1)} MB</span>
-              <InputAttachmentActions item={selectedVideo} onPreview={setSelectedAttachmentPreview} onRemove={() => setSelectedVideo(null)} disabled={loading} />
+              <InputAttachmentActions item={selectedVideo} onPreview={openAttachmentPreview} onRemove={() => setSelectedVideo(null)} disabled={loading} />
             </div>
           )}
           {selectedAudio && (
