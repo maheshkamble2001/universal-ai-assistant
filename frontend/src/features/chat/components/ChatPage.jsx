@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { secureApiRequest, secureApiBlobRequest } from "../../../lib/secureTransport.js";
+import { secureApiRequest, secureApiBlobRequest, resetSecureTransportSession } from "../../../lib/secureTransport.js";
 import { persistChatAttachmentsToLocalStorage } from "../../storage/application/localStorageAdapter.js";
 import { uploadChatAttachmentsToServerStorage } from "../../storage/application/serverStorageUpload.js";
 import useTheme from "../../../hooks/useTheme";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { translate } from "../../../i18n/translations";
 import LoadingProgress from "../../../components/common/LoadingProgress";
 import { extractPdfText } from "../../../utils/pdfTextExtractor.js";
@@ -70,6 +70,7 @@ function ChatFeatureModal({ children, onClose, label }) {
 export default function ChatPage() {
   const { settings, updateSettings } = useTheme("aether");
   const location = useLocation();
+  const navigate = useNavigate();
   const updateSettingsRef = useRef(updateSettings);
   updateSettingsRef.current = updateSettings;
   const userPreferences = settings.userPreferences || {};
@@ -218,6 +219,20 @@ export default function ChatPage() {
   const [historyExpanded, setHistoryExpanded] = useState(true);
   const [workspaceExpanded, setWorkspaceExpanded] = useState(false);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
+
+  const handleProfileLogout = async () => {
+    try {
+      await secureApiRequest("/auth/logout", { method: "POST", token: getToken() });
+    } catch (logoutError) {
+      console.error("Logout API failed:", logoutError);
+    } finally {
+      sessionStorage.removeItem("accessToken");
+      sessionStorage.removeItem("user");
+      resetSecureTransportSession();
+      setProfileModalOpen(false);
+      navigate("/login", { replace: true });
+    }
+  };
 
   const [profiles, setProfiles] = useState([]);
   const profilesRef = useRef(profiles);
@@ -1871,6 +1886,7 @@ export default function ChatPage() {
           <div className="flex flex-wrap items-center justify-between gap-3 p-5">
             <p className="text-sm text-gray-400">Manage your account details and preferences in settings.</p>
             <div className="flex gap-2">
+              <button type="button" onClick={handleProfileLogout} className="min-h-10 rounded-lg border border-red-500/40 px-4 py-2 text-sm font-medium text-red-300 transition hover:border-red-400 hover:bg-red-950/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500">Log out</button>
               <button type="button" onClick={() => setProfileModalOpen(false)} className="min-h-10 rounded-lg border border-gray-700 px-4 py-2 text-sm text-gray-300 transition hover:bg-gray-800">Close</button>
               <Link to="/settings" onClick={() => setProfileModalOpen(false)} className="inline-flex min-h-10 items-center rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-600">Open settings</Link>
             </div>
