@@ -151,8 +151,27 @@ export default function ScreenInputEnvironment({ onCapture, onClose }) {
     onClose?.();
   }
 
+  useEffect(() => {
+    const handleEscape = (event) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeEnvironment();
+      }
+    };
+    window.addEventListener("keydown", handleEscape);
+    return () => window.removeEventListener("keydown", handleEscape);
+  }, [onClose]);
+
   return (
-    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/80 p-3 sm:p-6" role="dialog" aria-modal="true" aria-label="Screen input environment">
+    <div
+      className="fixed inset-0 z-[120] flex items-center justify-center bg-black/80 p-3 backdrop-blur-sm sm:p-6"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Screen input environment"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) closeEnvironment();
+      }}
+    >
       <section className="w-full max-w-4xl overflow-hidden rounded-2xl border border-gray-700 bg-gray-950 text-gray-100 shadow-2xl">
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-800 bg-gray-900 p-4">
           <div>
