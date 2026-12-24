@@ -5711,3 +5711,24 @@ html[data-theme] :is(input, select, textarea) { color-scheme: inherit; }
     transform: none !important;
   }
 }
+
+
+/* Keep the shared background animation isolated from message and input content. */
+.chat-shell .chat-main-surface > .chat-messages,
+.chat-shell .chat-main-surface > .chat-footer {
+  animation: none !important;
+  transform: none !important;
+  filter: none !important;
+}
+.chat-shell .chat-main-surface > .chat-messages *,
+.chat-shell .chat-main-surface > .chat-footer .chat-composer-wrap,
+.chat-shell .chat-main-surface > .chat-footer .chat-composer-wrap * {
+  animation: none !important;
+  transform: none !important;
+  filter: none !important;
+}
+.chat-shell .chat-main-surface > .chat-messages *,
+.chat-shell .chat-main-surface > .chat-footer .chat-composer-wrap * {
+  perspective: none !important;
+  transform-style: flat !important;
+}
