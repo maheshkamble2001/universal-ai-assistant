@@ -168,7 +168,6 @@ export default function ChatPage() {
   const storageUploadControllerRef = useRef(null);
   const [storageFileBusy, setStorageFileBusy] = useState("");
   const [error, setError] = useState("");
-  const [providerInfo, setProviderInfo] = useState(null);
 
   const [conversationId, setConversationId] = useState(null);
   const [conversations, setConversations] = useState([]);
@@ -176,7 +175,6 @@ export default function ChatPage() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
 
   const [profiles, setProfiles] = useState([]);
-  const [profilesLoading, setProfilesLoading] = useState(false);
   const [selectedProfileId, setSelectedProfileId] = useState(String(userPreferences.preferredChatProfileId || ""));
   const responseLanguage = userPreferences.responseLanguage || "auto";
   const [voiceListening, setVoiceListening] = useState(false);
@@ -228,8 +226,6 @@ export default function ChatPage() {
   const loadProfiles = useCallback(async () => {
     const token = getToken();
 
-    setProfilesLoading(true);
-
     try {
       const result = await secureApiRequest("/ai/profiles", { token });
       if (result?.success !== true) {
@@ -255,8 +251,6 @@ export default function ChatPage() {
     } catch (err) {
       console.error("AI Profiles error:", err);
       setError(err.message || "Unable to load AI Profiles.");
-    } finally {
-      setProfilesLoading(false);
     }
   }, []);
 
@@ -363,7 +357,6 @@ export default function ChatPage() {
 
     setLoading(true);
     setError("");
-    setProviderInfo(null);
     const previousRestoredAttachmentUrls = new Set(restoredAttachmentUrlsRef.current);
 
     try {
@@ -1239,11 +1232,6 @@ export default function ChatPage() {
         },
       ]);
 
-      setProviderInfo({
-        provider: result.data.provider,
-        model: result.data.model,
-      });
-
       if (activeConversationId) await loadConversations();
     } catch (err) {
       setMessages((previous) => previous.map((item) => item.id === outgoingMessageId ? { ...item, processingStatus: "failed", processingError: err.message || "AI request failed." } : item));
@@ -1610,7 +1598,6 @@ export default function ChatPage() {
         knowledgeSources: Array.isArray(result.data.knowledgeSources) ? result.data.knowledgeSources : [],
         generatedFiles: Array.isArray(result.data.generatedFiles) ? result.data.generatedFiles : [],
       }]);
-      setProviderInfo({ provider: result.data.provider, model: result.data.model });
     } catch (retryError) {
       setMessages((previous) => previous.map((item) => item.id === userMessage.id ? { ...item, processingStatus: "failed", processingError: retryError.message || "Unable to retry this message." } : item));
       setError(retryError.message || "Unable to retry this message.");
