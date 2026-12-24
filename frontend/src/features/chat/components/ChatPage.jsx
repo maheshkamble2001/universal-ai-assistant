@@ -214,6 +214,8 @@ export default function ChatPage() {
   const [conversations, setConversations] = useState([]);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [historyExpanded, setHistoryExpanded] = useState(true);
+  const [workspaceExpanded, setWorkspaceExpanded] = useState(true);
 
   const [profiles, setProfiles] = useState([]);
   const profilesRef = useRef(profiles);
@@ -1693,11 +1695,19 @@ export default function ChatPage() {
           </button>
         </div>
 
-        <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain border-b border-gray-800 p-3">
-          <div className="mb-3 px-2 text-xs font-semibold uppercase tracking-wider text-gray-500">
-            {t("chat-history")}
-          </div>
+        <div className={`min-h-0 min-w-0 border-b border-gray-800 transition-[flex] duration-300 ${historyExpanded ? "flex flex-1 flex-col" : "shrink-0"}`}>
+          <button
+            type="button"
+            onClick={() => setHistoryExpanded((expanded) => !expanded)}
+            aria-expanded={historyExpanded}
+            aria-controls="aether-chat-history-content"
+            className="flex min-h-11 w-full items-center justify-between gap-3 px-5 py-3 text-left text-xs font-semibold uppercase tracking-[0.16em] text-gray-400 transition hover:bg-white/[0.035] hover:text-emerald-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-500"
+          >
+            <span>{t("chat-history")}</span>
+            <span aria-hidden="true" className={`text-base leading-none transition-transform duration-300 ${historyExpanded ? "rotate-180" : ""}`}>⌄</span>
+          </button>
 
+          <div id="aether-chat-history-content" hidden={!historyExpanded} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3">
           {!loggedIn ? (
             <div className="rounded-lg p-3 text-sm text-gray-400">
               {t("chat-login-save")}
@@ -1762,12 +1772,22 @@ export default function ChatPage() {
               })}
             </div>
           )}
+          </div>
         </div>
 
 
-        <div className="shrink-0 border-b border-gray-800 p-3">
-          <p className="mb-2 px-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-gray-500">Workspace</p>
-          <nav aria-label="Workspace navigation" className="space-y-1">
+        <div className={`min-h-0 min-w-0 border-b border-gray-800 transition-[flex] duration-300 ${workspaceExpanded ? "flex flex-1 flex-col" : "shrink-0"}`}>
+          <button
+            type="button"
+            onClick={() => setWorkspaceExpanded((expanded) => !expanded)}
+            aria-expanded={workspaceExpanded}
+            aria-controls="aether-workspace-navigation"
+            className="flex min-h-11 w-full items-center justify-between gap-3 px-5 py-3 text-left text-xs font-semibold uppercase tracking-[0.16em] text-gray-400 transition hover:bg-white/[0.035] hover:text-emerald-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-500"
+          >
+            <span>Workspace</span>
+            <span aria-hidden="true" className={`text-base leading-none transition-transform duration-300 ${workspaceExpanded ? "rotate-180" : ""}`}>⌄</span>
+          </button>
+          <nav id="aether-workspace-navigation" hidden={!workspaceExpanded} aria-label="Workspace navigation" className="min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain px-3 pb-3">
             <Link to="/chat" aria-current={location.pathname === "/chat" ? "page" : undefined} className={`flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition ${location.pathname === "/chat" ? "bg-primary/15 font-semibold text-primary" : "text-gray-300 hover:bg-gray-800"}`}>
               <span aria-hidden="true">✦</span><span>AI Assistant</span>
             </Link>
