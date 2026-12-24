@@ -5440,3 +5440,18 @@ html[data-theme] :is(input, select, textarea) { color-scheme: inherit; }
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+
+/* Visually join the conversation stream and composer; keep all send controls intact. */
+.chat-shell .chat-footer {
+  border-top: 0 !important;
+  box-shadow: none !important;
+  background: linear-gradient(180deg, rgb(4 20 16 / 0%), rgb(4 20 16 / 88%) 24%);
+  padding-top: 0.5rem;
+}
+.chat-shell .chat-messages {
+  border: 0 !important;
+}
+.chat-shell .chat-footer .chat-composer-wrap {
+  margin-top: 0;
+}
