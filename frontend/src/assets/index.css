@@ -6523,7 +6523,6 @@ html[data-theme] :is(input, select, textarea) { color-scheme: inherit; }
 
   /* Keep every actual chat control and message above the decorative scene. */
   .chat-shell .chat-main-surface[data-element-theme] > :not(.aether-color-customizer) {
-    position: relative;
     z-index: 1;
   }
   .chat-shell .chat-main-surface[data-element-theme] > .aether-color-customizer {
@@ -6556,7 +6555,6 @@ html[data-theme] :is(input, select, textarea) { color-scheme: inherit; }
       radial-gradient(ellipse at 86% 18%, #38bdf825, transparent 38%),
       linear-gradient(160deg, #06131d, #07131a 55%, #08202a);
     background-size: 220% 220%, 180% 180%, 100% 100%;
-    animation: aether-ocean-current 22s ease-in-out infinite !important;
   }
   .chat-shell .chat-main-surface[data-element-theme="ocean"]::before {
     background-image:
@@ -6621,7 +6619,6 @@ html[data-theme] :is(input, select, textarea) { color-scheme: inherit; }
       radial-gradient(ellipse at 82% 78%, #c084fc25, transparent 40%),
       linear-gradient(145deg, #0d0920, #0a0b1c 56%, #130b25);
     background-size: 220% 220%, 180% 180%, 100% 100%;
-    animation: aether-cosmic-nebula 28s ease-in-out infinite !important;
   }
   .chat-shell .chat-main-surface[data-element-theme="cosmic"]::before {
     background-image:
@@ -6666,5 +6663,34 @@ html[data-theme] :is(input, select, textarea) { color-scheme: inherit; }
   .chat-shell .chat-main-surface[data-element-theme]::before,
   .chat-shell .chat-main-surface[data-element-theme]::after {
     animation: none !important;
+  }
+}
+
+
+/* Decorative elemental objects stay strictly behind the UI.
+   Animate only the pseudo-element background layers, never the content surface. */
+@media (prefers-reduced-motion: no-preference) {
+  .chat-shell .chat-main-surface[data-element-theme] {
+    animation: none !important;
+    transform: none !important;
+    filter: none !important;
+  }
+  .chat-shell .chat-main-surface[data-element-theme]::before,
+  .chat-shell .chat-main-surface[data-element-theme]::after {
+    z-index: 0 !important;
+    pointer-events: none !important;
+  }
+  .chat-shell .chat-main-surface[data-element-theme] > * {
+    z-index: 1;
+  }
+  .chat-shell .chat-main-surface[data-element-theme] > .aether-color-customizer {
+    z-index: 70 !important;
+  }
+  .chat-shell .chat-main-surface[data-element-theme] .chat-messages,
+  .chat-shell .chat-main-surface[data-element-theme] .chat-message-row,
+  .chat-shell .chat-main-surface[data-element-theme] .chat-message-bubble,
+  .chat-shell .chat-main-surface[data-element-theme] .chat-composer-wrap {
+    filter: none !important;
+    mix-blend-mode: normal !important;
   }
 }
