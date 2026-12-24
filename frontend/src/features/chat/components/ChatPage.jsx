@@ -1693,36 +1693,6 @@ export default function ChatPage() {
           </button>
         </div>
 
-        <div className="shrink-0 border-b border-gray-800 p-3">
-          <p className="mb-2 px-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-gray-500">Workspace</p>
-          <nav aria-label="Workspace navigation" className="space-y-1">
-            <Link to="/chat" aria-current={location.pathname === "/chat" ? "page" : undefined} className={`flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition ${location.pathname === "/chat" ? "bg-primary/15 font-semibold text-primary" : "text-gray-300 hover:bg-gray-800"}`}>
-              <span aria-hidden="true">✦</span><span>AI Assistant</span>
-            </Link>
-            {isMasterAdmin && (
-              <Link to="/admin" className="flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-gray-300 transition hover:bg-gray-800">
-                <span aria-hidden="true">⌘</span><span>Master Admin Console</span>
-              </Link>
-            )}
-            <Link to="/settings?section=ai" className="flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-gray-300 transition hover:bg-gray-800">
-              <span aria-hidden="true">◈</span><span>AI Preferences</span>
-            </Link>
-            <Link to="/storage" className={`flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition ${location.pathname === "/storage" ? "bg-primary/15 font-semibold text-primary" : "text-gray-300 hover:bg-gray-800"}`}><span aria-hidden="true">▣</span><span>Storage Manager</span></Link>
-            <Link to="/settings?section=voice" className="flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-gray-300 transition hover:bg-gray-800">
-              <span aria-hidden="true">♫</span><span>Voice & Language</span>
-            </Link>
-            {loggedIn ? (
-              <Link to="/settings" className="flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-gray-300 transition hover:bg-gray-800">
-                <span aria-hidden="true">⚙</span><span>User Settings</span>
-              </Link>
-            ) : (
-              <Link to="/login" className="flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-gray-300 transition hover:bg-gray-800">
-                <span aria-hidden="true">↪</span><span>Sign in for Settings</span>
-              </Link>
-            )}
-          </nav>
-        </div>
-
         <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain p-3">
           <div className="mb-3 px-2 text-xs font-semibold uppercase tracking-wider text-gray-500">
             {t("chat-history")}
@@ -1792,6 +1762,37 @@ export default function ChatPage() {
               })}
             </div>
           )}
+        </div>
+
+
+        <div className="shrink-0 border-b border-gray-800 p-3">
+          <p className="mb-2 px-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-gray-500">Workspace</p>
+          <nav aria-label="Workspace navigation" className="space-y-1">
+            <Link to="/chat" aria-current={location.pathname === "/chat" ? "page" : undefined} className={`flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition ${location.pathname === "/chat" ? "bg-primary/15 font-semibold text-primary" : "text-gray-300 hover:bg-gray-800"}`}>
+              <span aria-hidden="true">✦</span><span>AI Assistant</span>
+            </Link>
+            {isMasterAdmin && (
+              <Link to="/admin" className="flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-gray-300 transition hover:bg-gray-800">
+                <span aria-hidden="true">⌘</span><span>Master Admin Console</span>
+              </Link>
+            )}
+            <Link to="/settings?section=ai" className="flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-gray-300 transition hover:bg-gray-800">
+              <span aria-hidden="true">◈</span><span>AI Preferences</span>
+            </Link>
+            <Link to="/storage" className={`flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition ${location.pathname === "/storage" ? "bg-primary/15 font-semibold text-primary" : "text-gray-300 hover:bg-gray-800"}`}><span aria-hidden="true">▣</span><span>Storage Manager</span></Link>
+            <Link to="/settings?section=voice" className="flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-gray-300 transition hover:bg-gray-800">
+              <span aria-hidden="true">♫</span><span>Voice & Language</span>
+            </Link>
+            {loggedIn ? (
+              <Link to="/settings" className="flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-gray-300 transition hover:bg-gray-800">
+                <span aria-hidden="true">⚙</span><span>User Settings</span>
+              </Link>
+            ) : (
+              <Link to="/login" className="flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-gray-300 transition hover:bg-gray-800">
+                <span aria-hidden="true">↪</span><span>Sign in for Settings</span>
+              </Link>
+            )}
+          </nav>
         </div>
 
         <div className="chat-divider shrink-0 border-t p-4">
