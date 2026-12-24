@@ -5525,53 +5525,60 @@ html[data-theme] :is(input, select, textarea) { color-scheme: inherit; }
 }
 
 
-/* Calm, uplifting aurora ambience behind the conversation only. */
+/* Visible but gentle animated aurora behind the conversation only. */
 .chat-shell .chat-messages {
   position: relative;
   isolation: isolate;
+  background: transparent !important;
 }
-.chat-shell .chat-messages::before {
+.chat-shell .chat-messages::before,
+.chat-shell .chat-messages::after {
   content: "";
   position: absolute;
-  inset: 0;
+  inset: -12% -8%;
   z-index: 0;
+  display: block;
   pointer-events: none;
-  opacity: .62;
+  border-radius: 50%;
+  filter: blur(34px);
+  will-change: transform, background-position;
+}
+.chat-shell .chat-messages::before {
+  opacity: .9;
   background:
-    radial-gradient(ellipse at 12% 18%, rgb(52 211 153 / 12%), transparent 38%),
-    radial-gradient(ellipse at 86% 26%, rgb(45 212 191 / 10%), transparent 36%),
-    radial-gradient(ellipse at 54% 88%, rgb(134 239 172 / 9%), transparent 42%),
-    radial-gradient(ellipse at 72% 62%, rgb(125 211 252 / 6%), transparent 34%);
-  background-size: 150% 150%;
-  background-position: 0% 20%;
-  animation: aether-chat-aurora 24s ease-in-out infinite alternate;
+    radial-gradient(ellipse at 18% 22%, rgb(16 185 129 / 30%), transparent 43%),
+    radial-gradient(ellipse at 82% 32%, rgb(45 212 191 / 25%), transparent 42%),
+    radial-gradient(ellipse at 52% 82%, rgb(134 239 172 / 21%), transparent 44%);
+  background-size: 180% 180%;
+  animation: aether-chat-aurora 16s ease-in-out infinite alternate;
+}
+.chat-shell .chat-messages::after {
+  opacity: .58;
+  background:
+    radial-gradient(ellipse at 70% 18%, rgb(56 189 248 / 16%), transparent 38%),
+    radial-gradient(ellipse at 25% 76%, rgb(74 222 128 / 18%), transparent 42%);
+  animation: aether-chat-glow 22s ease-in-out infinite alternate;
 }
 .chat-shell .chat-messages > div {
   position: relative;
   z-index: 1;
 }
 @keyframes aether-chat-aurora {
-  0% {
-    background-position: 0% 20%;
-    transform: translate3d(-1%, 0, 0) scale(1);
-  }
-  50% {
-    background-position: 100% 60%;
-    transform: translate3d(1%, .5%, 0) scale(1.025);
-  }
-  100% {
-    background-position: 35% 100%;
-    transform: translate3d(0, -0.5%, 0) scale(1.01);
-  }
+  0% { transform: translate3d(-4%, -2%, 0) scale(.96); background-position: 0% 30%; }
+  50% { transform: translate3d(3%, 2%, 0) scale(1.04); background-position: 100% 70%; }
+  100% { transform: translate3d(-1%, 4%, 0) scale(1); background-position: 35% 100%; }
+}
+@keyframes aether-chat-glow {
+  0% { transform: translate3d(4%, 2%, 0) scale(1.04); }
+  100% { transform: translate3d(-5%, -3%, 0) scale(.94); }
 }
 @media (max-width: 767px) {
-  .chat-shell .chat-messages::before {
-    opacity: .42;
-    animation-duration: 30s;
-  }
+  .chat-shell .chat-messages::before { opacity: .68; filter: blur(26px); }
+  .chat-shell .chat-messages::after { opacity: .42; filter: blur(24px); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .chat-shell .chat-messages::before {
+  .chat-shell .chat-messages::before,
+  .chat-shell .chat-messages::after {
     animation: none !important;
     transform: none !important;
   }
