@@ -288,10 +288,10 @@ export default function Login() {
             </div>
             <form id="password-login" className="space-y-5" onSubmit={handleSubmit} noValidate>
               <div className="space-y-2">
-                <label htmlFor="email" className="block text-sm font-medium text-foreground">Email address</label>
-                <div className="aether-auth-field flex items-center gap-3 rounded-xl border px-4">
+                <label htmlFor="email" className="block text-[13px] font-semibold tracking-tight text-foreground">Email address</label>
+                <div className="aether-auth-field flex items-center gap-2.5 rounded-xl border px-3.5">
                   <span className="aether-auth-field-icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                    <svg viewBox="0 0 24 24" className="h-[19px] w-[19px]" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
                       <rect x="3" y="5" width="18" height="14" rx="2.5" />
                       <path d="m4 7 8 6 8-6" />
                     </svg>
@@ -306,7 +306,7 @@ export default function Login() {
                     onBlur={() => setFocused(null)}
                     required
                     placeholder="Enter your email"
-                    className="h-[50px] w-full border-0 bg-transparent text-[14px] font-medium tracking-[0.01em] text-foreground outline-none placeholder:font-normal placeholder:tracking-normal placeholder:text-muted-foreground/65"
+                    className="h-[52px] w-full border-0 bg-transparent text-[14px] font-medium tracking-[0.01em] text-foreground outline-none placeholder:font-normal placeholder:tracking-normal placeholder:text-muted-foreground/65"
                   />
                 </div>
               </div>
