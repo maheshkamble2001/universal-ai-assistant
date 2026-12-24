@@ -2167,3 +2167,88 @@ html[data-theme] :is(input, select, textarea) { color-scheme: inherit; }
 .admin-workspace :is(.text-indigo-600, .text-violet-600) { color: var(--primary); }
 .admin-workspace :is(.border-indigo-500, .border-violet-500, .border-indigo-600, .border-violet-600) { border-color: var(--primary); }
 .admin-workspace :is(.hover\\:bg-indigo-700:hover, .hover\\:bg-violet-700:hover) { background-color: color-mix(in srgb, var(--primary) 86%, black); }
+
+
+/* Aether UI enhancement — responsive touch targets and pointer-only 3D depth.
+   This layer is presentation-only: no application state or behavior is changed. */
+
+@media (max-width: 767px) {
+  .admin-sidebar nav a,
+  .admin-sidebar nav button,
+  .admin-top-navigation a,
+  .admin-top-navigation summary,
+  .chat-shell button,
+  .chat-shell [role="button"] {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .admin-workspace,
+  .chat-shell,
+  .chat-shell > main {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .admin-workspace :is(table, pre),
+  .chat-shell :is(table, pre) {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  .admin-workspace :is(input, select, textarea),
+  .chat-shell :is(input, select, textarea) {
+    max-width: 100%;
+  }
+
+  .admin-workspace :is(.page-heading, .section-heading, .users-heading) {
+    flex-wrap: wrap;
+  }
+}
+
+@media (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .module-card,
+  .users-count-card,
+  .users-table-card,
+  .session-panel,
+  .welcome-panel,
+  .login-card,
+  .chat-source-card,
+  .chat-message-assistant {
+    transform-style: preserve-3d;
+    transition:
+      transform 220ms ease,
+      box-shadow 220ms ease,
+      border-color 220ms ease;
+    will-change: transform;
+  }
+
+  .module-card:hover,
+  .users-count-card:hover,
+  .users-table-card:hover,
+  .session-panel:hover,
+  .welcome-panel:hover,
+  .login-card:hover,
+  .chat-source-card:hover,
+  .chat-message-assistant:hover {
+    transform: perspective(1000px) translateY(-3px) rotateX(1deg);
+    box-shadow:
+      0 16px 32px color-mix(in srgb, var(--foreground) 10%, transparent),
+      0 3px 8px color-mix(in srgb, var(--primary) 12%, transparent);
+  }
+}
+
+@media (pointer: coarse), (prefers-reduced-motion: reduce) {
+  .module-card,
+  .users-count-card,
+  .users-table-card,
+  .session-panel,
+  .welcome-panel,
+  .login-card,
+  .chat-source-card,
+  .chat-message-assistant {
+    transform: none;
+    transition: none;
+    will-change: auto;
+  }
+}
