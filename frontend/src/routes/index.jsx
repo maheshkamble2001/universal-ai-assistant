@@ -6,6 +6,7 @@ import MasterAdminRoute from "./MasterAdminRoute";
 
 const Login = lazy(() => import("../features/auth"));
 const PasswordLoginPage = lazy(() => import("../features/auth/components/LoginPage.jsx").then((module) => ({ default: module.PasswordLoginPage })));
+const SignInMethodSelectionPage = lazy(() => import("../features/auth/components/LoginPage.jsx").then((module) => ({ default: module.SignInMethodSelectionPage })));
 const SignInMethodsPage = lazy(() => import("../features/auth/components/LoginPage.jsx").then((module) => ({ default: module.SignInMethodsPage })));
 const SignupPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.SignupPage })));
 const ForgotPasswordPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.ForgotPasswordPage })));
@@ -74,6 +75,7 @@ export default function AppRoutes() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
+      <Route path="/login/continue" element={<SignInMethodSelectionPage />} />
       <Route path="/login/password" element={<PasswordLoginPage />} />
       <Route path="/login/methods" element={<SignInMethodsPage />} />
       <Route path="/signup" element={<SignupPage />} />
