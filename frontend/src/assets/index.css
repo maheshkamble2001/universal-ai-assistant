@@ -3284,3 +3284,70 @@ html[data-theme] :is(input, select, textarea) { color-scheme: inherit; }
     transition: none;
   }
 }
+
+
+/* Message timeline refinement — visual-only; message rendering and actions stay intact. */
+.chat-shell .chat-messages > div {
+  isolation: isolate;
+}
+.chat-shell .chat-message-row {
+  align-items: flex-start;
+  column-gap: clamp(0.55rem, 1.2vw, 0.85rem);
+}
+.chat-shell .chat-message-row > div:first-child:not(.chat-message-bubble) {
+  border: 1px solid color-mix(in srgb, var(--primary) 20%, var(--border));
+  box-shadow: 0 5px 14px color-mix(in srgb, var(--primary) 9%, transparent);
+}
+.chat-shell .chat-message-bubble {
+  min-width: 0;
+  line-height: 1.72;
+  overflow-wrap: anywhere;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+.chat-shell .chat-message-assistant {
+  background:
+    linear-gradient(145deg, color-mix(in srgb, var(--primary) 3%, var(--card)), var(--card) 68%);
+}
+.chat-shell .chat-message-user {
+  background-image: linear-gradient(145deg, color-mix(in srgb, white 10%, var(--primary)), var(--primary));
+}
+.chat-shell .chat-message-bubble > img {
+  border: 1px solid color-mix(in srgb, var(--primary) 18%, var(--border));
+  background: color-mix(in srgb, var(--background) 80%, var(--card));
+}
+.chat-shell .chat-source-card {
+  margin-inline-start: 0.25rem;
+  background: color-mix(in srgb, var(--primary) 4%, var(--card));
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--foreground) 4%, transparent);
+}
+.chat-shell .chat-thinking {
+  background:
+    linear-gradient(145deg, color-mix(in srgb, var(--primary) 7%, var(--card)), var(--card));
+}
+@media (max-width: 767px) {
+  .chat-shell .chat-message-row {
+    column-gap: 0.5rem;
+  }
+  .chat-shell .chat-message-row > div:first-child:not(.chat-message-bubble) {
+    width: 2.15rem;
+    height: 2.15rem;
+  }
+  .chat-shell .chat-message-bubble {
+    max-width: calc(100% - 2.65rem);
+    padding: 0.75rem 0.85rem;
+    border-radius: 1rem;
+    font-size: 0.875rem;
+    line-height: 1.65;
+  }
+  .chat-shell .chat-source-card {
+    margin-inline-start: 0;
+    max-width: calc(100% - 2.65rem);
+  }
+}
+@media (prefers-reduced-motion: reduce), (pointer: coarse) {
+  .chat-shell .chat-message-bubble {
+    -webkit-backface-visibility: visible;
+    backface-visibility: visible;
+  }
+}
