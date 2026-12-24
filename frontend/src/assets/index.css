@@ -6349,3 +6349,108 @@ html[data-theme] :is(input, select, textarea) { color-scheme: inherit; }
 .chat-shell:has(.chat-main-surface[data-element-theme]) .chat-messages {
   scrollbar-color: var(--aether-element-primary) transparent;
 }
+
+
+/* Element-wise motion: independent, subtle interactions for each Aether chat surface.
+   Sidebar motion and conversation motion are intentionally separate. */
+@keyframes aether-sidebar-item-enter {
+  from { opacity: 0; transform: translate3d(-8px, 0, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes aether-message-enter {
+  from { opacity: 0; transform: translate3d(0, 10px, 0) scale(.992); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes aether-composer-enter {
+  from { opacity: 0; transform: translate3d(0, 8px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes aether-element-glint {
+  0%, 100% { box-shadow: 0 0 0 color-mix(in srgb, var(--aether-element-primary, var(--chat-primary, #10b981)) 0%, transparent); }
+  50% { box-shadow: 0 0 16px color-mix(in srgb, var(--aether-element-primary, var(--chat-primary, #10b981)) 16%, transparent); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Sidebar: its own staggered entrance and local hover feedback. */
+  .chat-shell > .chat-sidebar .aether-sidebar-header,
+  .chat-shell > .chat-sidebar .aether-sidebar-profile,
+  .chat-shell > .chat-sidebar .aether-sidebar-new-chat,
+  .chat-shell > .chat-sidebar .aether-sidebar-section-toggle,
+  .chat-shell > .chat-sidebar #aether-workspace-navigation a,
+  .chat-shell > .chat-sidebar #aether-chat-history-content button {
+    animation: aether-sidebar-item-enter 420ms cubic-bezier(.2,.75,.25,1) both !important;
+    transition: transform 180ms ease, background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease !important;
+  }
+  .chat-shell > .chat-sidebar .aether-sidebar-new-chat:hover,
+  .chat-shell > .chat-sidebar .aether-sidebar-section-toggle:hover,
+  .chat-shell > .chat-sidebar #aether-workspace-navigation a:hover,
+  .chat-shell > .chat-sidebar #aether-chat-history-content button:hover {
+    transform: translate3d(3px, 0, 0) !important;
+    box-shadow: 0 5px 14px color-mix(in srgb, var(--aether-element-primary, var(--chat-primary, #10b981)) 16%, transparent) !important;
+  }
+  .chat-shell > .chat-sidebar .aether-sidebar-section-toggle { animation-delay: 55ms !important; }
+  .chat-shell > .chat-sidebar #aether-workspace-navigation a:nth-child(1) { animation-delay: 80ms !important; }
+  .chat-shell > .chat-sidebar #aether-workspace-navigation a:nth-child(2) { animation-delay: 115ms !important; }
+  .chat-shell > .chat-sidebar #aether-chat-history-content button:nth-child(1) { animation-delay: 90ms !important; }
+  .chat-shell > .chat-sidebar #aether-chat-history-content button:nth-child(2) { animation-delay: 125ms !important; }
+
+  /* Conversation: each incoming/outgoing row animates independently, never the sidebar. */
+  .chat-shell .chat-messages .chat-message-row,
+  .chat-shell .chat-messages .chat-message-bubble,
+  .chat-shell .chat-messages .chat-source-card,
+  .chat-shell .chat-messages .chat-thinking {
+    animation: aether-message-enter 360ms cubic-bezier(.2,.75,.25,1) both !important;
+  }
+  .chat-shell .chat-messages .chat-message-bubble {
+    transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease !important;
+  }
+  .chat-shell .chat-messages .chat-message-bubble:hover {
+    transform: translate3d(0, -2px, 0) !important;
+    box-shadow: 0 9px 22px color-mix(in srgb, var(--aether-element-primary, var(--chat-primary, #10b981)) 13%, transparent) !important;
+  }
+
+  /* Composer and each control get their own restrained feedback. */
+  .chat-shell .chat-composer-wrap {
+    animation: aether-composer-enter 420ms ease-out both !important;
+    transition: border-color 180ms ease, box-shadow 180ms ease !important;
+  }
+  .chat-shell .chat-composer-wrap:focus-within {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--aether-element-primary, var(--chat-primary, #10b981)) 13%, transparent) !important;
+  }
+  .chat-shell .chat-composer-wrap button,
+  .chat-shell .chat-composer-wrap [role="button"] {
+    transition: transform 150ms ease, background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease !important;
+  }
+  .chat-shell .chat-composer-wrap button:hover:not(:disabled),
+  .chat-shell .chat-composer-wrap [role="button"]:hover:not([aria-disabled="true"]) {
+    transform: translate3d(0, -2px, 0) !important;
+  }
+  .chat-shell .chat-composer-wrap .chat-send-button:hover:not(:disabled) {
+    box-shadow: 0 7px 20px color-mix(in srgb, var(--aether-element-primary, var(--chat-primary, #10b981)) 32%, transparent) !important;
+  }
+
+  /* Small UI elements respond locally; no shared animation across major panels. */
+  .chat-shell :is(.aether-sidebar-brand-mark, .chat-header button, .chat-header select, .aether-color-customizer button) {
+    transition: transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease !important;
+  }
+  .chat-shell :is(.chat-header button, .aether-color-customizer button):hover:not(:disabled) {
+    transform: translate3d(0, -2px, 0) !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce), (pointer: coarse) {
+  .chat-shell,
+  .chat-shell *,
+  .chat-shell *::before,
+  .chat-shell *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+  .chat-shell .chat-messages .chat-message-bubble:hover,
+  .chat-shell > .chat-sidebar :is(.aether-sidebar-new-chat, .aether-sidebar-section-toggle, #aether-workspace-navigation a, #aether-chat-history-content button):hover,
+  .chat-shell .chat-composer-wrap button:hover {
+    transform: none !important;
+    box-shadow: none !important;
+  }
+}
