@@ -1693,7 +1693,7 @@ export default function ChatPage() {
           </button>
         </div>
 
-        <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain p-3">
+        <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain border-b border-gray-800 p-3">
           <div className="mb-3 px-2 text-xs font-semibold uppercase tracking-wider text-gray-500">
             {t("chat-history")}
           </div>
@@ -1795,7 +1795,7 @@ export default function ChatPage() {
           </nav>
         </div>
 
-        <div className="chat-divider shrink-0 border-t border-gray-800 p-3">
+        <div className="chat-divider shrink-0 p-3">
           <Link
             to={loggedIn ? "/settings" : "/login"}
             aria-label={loggedIn ? "Open user profile and settings" : "Sign in"}
