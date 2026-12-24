@@ -5216,3 +5216,153 @@ html[data-theme] :is(input, select, textarea) { color-scheme: inherit; }
     transition: none;
   }
 }
+
+
+/* Aether composer — interactive 3D surface, with all input behavior untouched. */
+.chat-shell .chat-composer-wrap {
+  position: relative;
+  isolation: isolate;
+  overflow: visible;
+  border: 1px solid rgb(74 222 128 / 25%);
+  border-radius: 1.15rem;
+  background:
+    radial-gradient(ellipse at 12% 0%, rgb(34 197 94 / 9%), transparent 48%),
+    linear-gradient(145deg, color-mix(in srgb, var(--card) 94%, #123b27), var(--card) 68%);
+  box-shadow:
+    0 10px 26px rgb(0 0 0 / 17%),
+    0 2px 0 rgb(255 255 255 / 4%) inset,
+    0 -1px 0 rgb(0 0 0 / 18%) inset;
+  transform: perspective(1400px) translate3d(0, 0, 0) rotateX(0deg);
+  transform-origin: center bottom;
+  transition:
+    transform 320ms cubic-bezier(.2,.8,.2,1),
+    border-color 260ms ease,
+    box-shadow 320ms ease,
+    background 260ms ease;
+}
+.chat-shell .chat-composer-wrap::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  background: linear-gradient(115deg, transparent 12%, rgb(74 222 128 / 12%) 42%, rgb(167 243 208 / 24%) 50%, rgb(74 222 128 / 10%) 58%, transparent 88%);
+  background-size: 220% 100%;
+  opacity: .38;
+  transition: opacity 260ms ease;
+}
+.chat-shell .chat-composer-wrap:focus-within {
+  border-color: rgb(74 222 128 / 68%);
+  background:
+    radial-gradient(ellipse at 12% 0%, rgb(34 197 94 / 13%), transparent 52%),
+    linear-gradient(145deg, color-mix(in srgb, var(--card) 90%, #123b27), var(--card) 72%);
+  box-shadow:
+    0 14px 34px rgb(0 0 0 / 23%),
+    0 0 0 1px rgb(74 222 128 / 14%),
+    0 0 25px rgb(34 197 94 / 11%),
+    inset 0 1px 0 rgb(255 255 255 / 8%);
+  transform: perspective(1400px) translate3d(0, -2px, 8px) rotateX(.35deg);
+}
+.chat-shell .chat-composer-wrap:focus-within::before {
+  opacity: .9;
+  animation: aether-composer-shimmer 3.2s ease-in-out infinite;
+}
+.chat-shell .chat-composer-wrap .chat-composer {
+  position: relative;
+  border: 1px solid transparent;
+  border-radius: .8rem;
+  background: linear-gradient(115deg, rgb(255 255 255 / 2.2%), transparent 68%);
+  transform: translateZ(3px);
+  transform-origin: center;
+  transition: background 220ms ease, border-color 220ms ease, box-shadow 220ms ease, transform 220ms ease;
+}
+.chat-shell .chat-composer-wrap:focus-within .chat-composer {
+  border-color: rgb(74 222 128 / 11%);
+  background: linear-gradient(115deg, rgb(34 197 94 / 5%), rgb(255 255 255 / 1.5%) 68%);
+  box-shadow: inset 0 1px 8px rgb(0 0 0 / 10%);
+  transform: translate3d(0, 0, 7px);
+}
+.chat-shell .chat-composer-wrap > div.flex.w-full.min-w-0.flex-wrap.items-center {
+  position: relative;
+  transform: translateZ(5px);
+}
+.chat-shell .chat-composer-wrap > div.flex.w-full.min-w-0.flex-wrap.items-center button {
+  position: relative;
+  transform: perspective(650px) translate3d(0, 0, 0) rotateX(0deg);
+  transform-style: preserve-3d;
+  border: 1px solid rgb(148 163 184 / 18%);
+  box-shadow: 0 3px 8px rgb(0 0 0 / 13%), inset 0 1px 0 rgb(255 255 255 / 6%);
+  transition:
+    transform 220ms cubic-bezier(.2,.8,.2,1),
+    border-color 220ms ease,
+    background-color 220ms ease,
+    box-shadow 220ms ease,
+    color 180ms ease;
+}
+.chat-shell .chat-composer-wrap > div.flex.w-full.min-w-0.flex-wrap.items-center button:disabled {
+  transform: none;
+  box-shadow: none;
+}
+.chat-shell .chat-composer-wrap .chat-send-button {
+  border-color: rgb(134 239 172 / 28%);
+  background: linear-gradient(145deg, color-mix(in srgb, var(--primary) 88%, #86efac), color-mix(in srgb, var(--primary) 78%, #064e3b));
+  box-shadow: 0 5px 12px rgb(5 46 22 / 28%), inset 0 1px 0 rgb(255 255 255 / 18%);
+}
+.chat-shell .chat-composer-wrap button:focus-visible {
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px rgb(74 222 128 / 18%), 0 5px 12px rgb(0 0 0 / 18%);
+}
+@media (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .chat-shell .chat-composer-wrap:hover {
+    border-color: rgb(74 222 128 / 43%);
+    box-shadow: 0 13px 30px rgb(0 0 0 / 21%), 0 2px 0 rgb(255 255 255 / 5%) inset;
+    transform: perspective(1400px) translate3d(0, -2px, 5px) rotateX(.25deg);
+  }
+  .chat-shell .chat-composer-wrap:hover::before {
+    opacity: .72;
+    background-position: -100% 0;
+    transition: background-position 900ms ease, opacity 260ms ease;
+  }
+  .chat-shell .chat-composer-wrap > div.flex.w-full.min-w-0.flex-wrap.items-center button:hover:not(:disabled) {
+    z-index: 1;
+    border-color: rgb(74 222 128 / 42%);
+    background-color: rgb(22 101 52 / 22%);
+    box-shadow: 0 8px 16px rgb(0 0 0 / 22%), inset 0 1px 0 rgb(255 255 255 / 12%);
+    transform: perspective(650px) translate3d(0, -2px, 9px) rotateX(3deg);
+  }
+  .chat-shell .chat-composer-wrap .chat-send-button:hover:not(:disabled) {
+    border-color: rgb(167 243 208 / 65%);
+    background: linear-gradient(145deg, #22c55e, #047857);
+    box-shadow: 0 10px 20px rgb(5 46 22 / 38%), inset 0 1px 0 rgb(255 255 255 / 22%);
+    transform: perspective(650px) translate3d(0, -3px, 12px) rotateX(4deg);
+  }
+  .chat-shell .chat-composer-wrap > div.flex.w-full.min-w-0.flex-wrap.items-center button:active:not(:disabled) {
+    transform: perspective(650px) translate3d(0, 1px, -3px) scale(.96);
+    box-shadow: inset 0 2px 7px rgb(0 0 0 / 24%);
+  }
+}
+@keyframes aether-composer-shimmer {
+  0%, 100% { background-position: 100% 0; }
+  50% { background-position: 0 0; }
+}
+@media (max-width: 767px) {
+  .chat-shell .chat-composer-wrap,
+  .chat-shell .chat-composer-wrap:focus-within,
+  .chat-shell .chat-composer-wrap:hover {
+    transform: none;
+  }
+  .chat-shell .chat-composer-wrap::before {
+    opacity: .28;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chat-shell .chat-composer-wrap,
+  .chat-shell .chat-composer-wrap::before,
+  .chat-shell .chat-composer-wrap .chat-composer,
+  .chat-shell .chat-composer-wrap > div.flex.w-full.min-w-0.flex-wrap.items-center button {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+}
