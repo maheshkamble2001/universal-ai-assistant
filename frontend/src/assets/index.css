@@ -3564,3 +3564,42 @@ html[data-theme] :is(input, select, textarea) { color-scheme: inherit; }
     margin-bottom: 0.35rem;
   }
 }
+
+
+/* Quick Actions toolbar — compact single-row layout on every viewport. */
+.chat-shell .chat-quick-actions {
+  min-width: 0;
+  max-width: 100%;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-inline: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--primary) 28%, var(--border)) transparent;
+  -webkit-overflow-scrolling: touch;
+}
+.chat-shell .chat-quick-actions > button {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  scroll-snap-align: start;
+  min-height: 2.15rem;
+  padding-inline: 0.75rem;
+  font-size: 0.72rem;
+  line-height: 1.2;
+}
+.chat-shell .chat-quick-actions > button:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+@media (min-width: 768px) {
+  .chat-shell .chat-quick-actions {
+    padding-bottom: 0.5rem;
+  }
+}
+@media (prefers-reduced-motion: reduce), (pointer: coarse) {
+  .chat-shell .chat-quick-actions > button {
+    scroll-behavior: auto;
+    transition: none;
+  }
+}
