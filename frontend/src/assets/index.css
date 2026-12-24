@@ -2651,3 +2651,153 @@ html[data-theme] :is(input, select, textarea) { color-scheme: inherit; }
     transition: none;
   }
 }
+
+
+/* Composer + attachment picker polish — CSS only, no event or state changes. */
+.chat-shell .chat-composer-wrap {
+  position: relative;
+  isolation: isolate;
+  gap: 0.65rem;
+  border-color: color-mix(in srgb, var(--primary) 25%, var(--border));
+  background:
+    radial-gradient(ellipse at 12% 0%, color-mix(in srgb, var(--primary) 7%, transparent), transparent 48%),
+    color-mix(in srgb, var(--card) 97%, var(--background));
+}
+.chat-shell .chat-composer-wrap > textarea,
+.chat-shell .chat-composer-wrap textarea,
+.chat-shell .chat-composer-wrap [contenteditable="true"] {
+  min-height: 3.25rem;
+  border: 1px solid transparent;
+  border-radius: 0.9rem;
+  background: color-mix(in srgb, var(--background) 60%, transparent);
+  color: var(--foreground);
+  padding: 0.8rem 0.9rem;
+  line-height: 1.65;
+  transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+.chat-shell .chat-composer-wrap textarea:focus,
+.chat-shell .chat-composer-wrap [contenteditable="true"]:focus {
+  border-color: color-mix(in srgb, var(--primary) 32%, transparent);
+  background: color-mix(in srgb, var(--background) 82%, var(--card));
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 9%, transparent);
+}
+.chat-shell .chat-composer-wrap > div.flex.w-full.min-w-0.flex-wrap.items-center {
+  border-color: color-mix(in srgb, var(--primary) 12%, var(--border));
+  padding-top: 0.65rem;
+}
+.chat-shell .chat-composer-wrap > div.flex.w-full.min-w-0.flex-wrap.items-center button {
+  border-color: color-mix(in srgb, var(--primary) 24%, var(--border));
+  background: color-mix(in srgb, var(--card) 90%, var(--background));
+  color: var(--foreground);
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--foreground) 4%, transparent);
+}
+.chat-shell .chat-composer-wrap > div.flex.w-full.min-w-0.flex-wrap.items-center button:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--primary) 55%, var(--border));
+  background: color-mix(in srgb, var(--primary) 10%, var(--card));
+}
+.chat-shell .chat-composer-wrap .chat-send-button {
+  min-width: 5.5rem;
+  border-color: color-mix(in srgb, var(--primary) 65%, transparent);
+  background: linear-gradient(135deg, var(--primary), color-mix(in srgb, var(--primary) 78%, black));
+  color: var(--primary-foreground);
+  box-shadow:
+    0 7px 18px color-mix(in srgb, var(--primary) 24%, transparent),
+    inset 0 1px 0 rgb(255 255 255 / 18%);
+}
+.chat-shell .chat-composer-wrap .chat-send-button:hover:not(:disabled) {
+  filter: brightness(1.08);
+  box-shadow: 0 10px 24px color-mix(in srgb, var(--primary) 30%, transparent);
+}
+.chat-shell .chat-composer-wrap .chat-send-button:disabled {
+  filter: saturate(0.45);
+  box-shadow: none;
+}
+.chat-shell #chat-input-options {
+  border-color: color-mix(in srgb, var(--primary) 24%, var(--border));
+  background:
+    radial-gradient(ellipse at 0% 0%, color-mix(in srgb, var(--primary) 8%, transparent), transparent 52%),
+    color-mix(in srgb, var(--card) 98%, var(--background));
+  box-shadow:
+    0 18px 42px color-mix(in srgb, var(--foreground) 10%, transparent),
+    0 3px 12px color-mix(in srgb, var(--primary) 7%, transparent);
+  backdrop-filter: blur(18px);
+}
+.chat-shell #chat-input-options [role="group"] button[aria-pressed="true"] {
+  border: 1px solid color-mix(in srgb, var(--primary) 58%, var(--border));
+  background: color-mix(in srgb, var(--primary) 16%, var(--card));
+  color: var(--primary);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 8%);
+}
+.chat-shell #chat-input-options .grid > button {
+  min-height: 3.6rem;
+  border-color: var(--border);
+  border-radius: 0.8rem;
+  background: color-mix(in srgb, var(--background) 70%, var(--card));
+  color: var(--foreground);
+  transition: transform 180ms ease, border-color 180ms ease, background-color 180ms ease, box-shadow 180ms ease;
+}
+.chat-shell #chat-input-options .grid > button:hover {
+  border-color: color-mix(in srgb, var(--primary) 45%, var(--border));
+  background: color-mix(in srgb, var(--primary) 7%, var(--card));
+}
+.chat-shell #chat-input-options input[type="search"] {
+  color: var(--foreground);
+}
+.chat-shell #chat-input-options input[type="search"]::placeholder {
+  color: var(--muted-foreground);
+}
+.chat-shell .chat-composer-wrap [class*="rounded-xl"][class*="border"],
+.chat-shell .chat-composer-wrap [class*="rounded-lg"][class*="bg-gray-900"] {
+  border-color: color-mix(in srgb, var(--primary) 18%, var(--border));
+}
+@media (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .chat-shell #chat-input-options .grid > button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 18px color-mix(in srgb, var(--foreground) 7%, transparent);
+  }
+  .chat-shell .chat-composer-wrap > div.flex.w-full.min-w-0.flex-wrap.items-center button:hover:not(:disabled) {
+    transform: translateY(-1px);
+  }
+  .chat-shell .chat-composer-wrap .chat-send-button:hover:not(:disabled) {
+    transform: translateY(-2px) scale(1.015);
+  }
+}
+@media (max-width: 767px) {
+  .chat-shell .chat-composer-wrap {
+    gap: 0.55rem;
+    padding: 0.55rem;
+    border-radius: 1.1rem;
+  }
+  .chat-shell .chat-composer-wrap textarea,
+  .chat-shell .chat-composer-wrap [contenteditable="true"] {
+    min-height: 3rem;
+    padding: 0.7rem;
+    font-size: 16px;
+  }
+  .chat-shell .chat-composer-wrap > div.flex.w-full.min-w-0.flex-wrap.items-center {
+    gap: 0.4rem;
+  }
+  .chat-shell .chat-composer-wrap > div.flex.w-full.min-w-0.flex-wrap.items-center button {
+    min-height: 2.75rem;
+  }
+  .chat-shell .chat-composer-wrap > div.flex.w-full.min-w-0.flex-wrap.items-center button span {
+    white-space: nowrap;
+  }
+  .chat-shell .chat-composer-wrap .chat-send-button {
+    min-width: 4.5rem;
+    padding-inline: 0.9rem;
+  }
+  .chat-shell #chat-input-options {
+    max-height: min(55dvh, 34rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+@media (prefers-reduced-motion: reduce), (pointer: coarse) {
+  .chat-shell #chat-input-options .grid > button,
+  .chat-shell .chat-composer-wrap > div.flex.w-full.min-w-0.flex-wrap.items-center button {
+    transition: none;
+    transform: none;
+  }
+}
