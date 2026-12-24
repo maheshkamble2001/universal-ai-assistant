@@ -1897,8 +1897,8 @@ export default function ChatPage() {
         {storageUploadProgress && !storageUploadProgress.error && <div className="mx-3 mb-2 w-auto min-w-0 rounded-xl border border-emerald-700/40 bg-emerald-950/30 px-3 py-3 text-xs text-emerald-100 sm:mx-auto sm:max-w-3xl sm:px-4"><div className="flex min-w-0 flex-wrap items-center justify-between gap-2 sm:gap-3"><span className="min-w-0 flex-1 truncate">Saving attachment: {storageUploadProgress.fileName || "File"}</span><div className="flex shrink-0 items-center gap-2 sm:gap-3"><span>{storageUploadProgress.totalBytes ? Math.round((storageUploadProgress.completedBytes / storageUploadProgress.totalBytes) * 100) : 0}%</span><button type="button" onClick={() => storageUploadControllerRef.current?.abort()} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-emerald-600/50 px-3 py-2 hover:bg-emerald-900/60">Cancel</button></div></div><div className="mt-2 h-1.5 overflow-hidden rounded-full bg-gray-800"><div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${storageUploadProgress.totalBytes ? Math.min(100, (storageUploadProgress.completedBytes / storageUploadProgress.totalBytes) * 100) : 3}%` }} /></div></div>}
         {storageUploadProgress?.error && <p role="status" className="mx-3 mb-2 rounded-lg border border-amber-700/40 bg-amber-950/20 px-3 py-2 text-xs text-amber-200 sm:mx-auto sm:max-w-3xl">Server Storage upload unavailable. Using the existing attachment transfer path. {storageUploadProgress.error}</p>}
         {/* Messages */}
-        <section className="chat-messages min-h-0 min-w-0 flex-1 overscroll-contain overflow-y-auto px-3 py-4 sm:px-4 sm:py-6 md:px-8">
-          <div className="mx-auto w-full max-w-3xl space-y-5 sm:space-y-6">
+        <section className="chat-messages min-h-0 min-w-0 flex-1 overscroll-contain overflow-y-auto px-3 pt-8 pb-5 sm:px-5 sm:pt-10 sm:pb-6 md:px-8">
+          <div className="mx-auto w-full max-w-5xl space-y-5 sm:space-y-6">
             {messages.map((message, index) => (
               <div
                 key={`${index}-${message.role}`}
@@ -1998,7 +1998,7 @@ export default function ChatPage() {
         )}
 
         {/* Input */}
-        <footer className="chat-divider chat-footer sticky bottom-0 z-20 min-w-0 border-t px-3 pt-3 pb-[env(safe-area-inset-bottom)] sm:p-4 md:static md:px-8">
+        <footer className="chat-divider chat-footer sticky bottom-0 z-20 min-w-0 border-t px-3 pt-5 pb-[env(safe-area-inset-bottom)] sm:px-5 sm:pt-6 sm:pb-4 md:px-8">
           {selectedAttachmentCount > 0 && (
             <div className="mx-auto mb-3 flex w-full max-w-3xl flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-800/60 bg-emerald-950/20 px-3 py-2.5">
               <div className="flex min-w-0 items-center gap-2 text-xs text-emerald-100">
@@ -2353,7 +2353,7 @@ export default function ChatPage() {
           {selfImprovementPanelOpen && <ChatFeatureModal label="Aether evolution" onClose={() => setSelfImprovementPanelOpen(false)}><SelfImprovementPanel onClose={() => setSelfImprovementPanelOpen(false)} /></ChatFeatureModal>}
           <form
             onSubmit={handleSendMessage}
-            className="chat-composer-wrap mx-auto flex w-full min-w-0 max-w-3xl flex-col gap-2 rounded-2xl border p-2 shadow-lg transition focus-within:border-emerald-600/70 focus-within:ring-2 focus-within:ring-emerald-500/10 sm:gap-1 sm:p-3"
+            className="chat-composer-wrap mx-auto flex w-full min-w-0 max-w-5xl flex-col gap-2 rounded-2xl border p-2 shadow-lg transition focus-within:border-emerald-600/70 focus-within:ring-2 focus-within:ring-emerald-500/10 sm:gap-1 sm:p-3"
           >
             <input ref={imageInputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple onChange={handleImageSelection} className="hidden" aria-label="Choose images" />
             <input ref={outlookMsgInputRef} type="file" accept=".msg,application/vnd.ms-outlook" onChange={handleOutlookMsgSelection} className="hidden" aria-label="Choose Outlook MSG email" />
