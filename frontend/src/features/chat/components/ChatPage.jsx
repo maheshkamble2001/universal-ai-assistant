@@ -1795,11 +1795,31 @@ export default function ChatPage() {
           </nav>
         </div>
 
-        <div className="chat-divider shrink-0 border-t p-4">
-          <p className="text-xs text-gray-500">
-            {loggedIn
-              ? t("chat-saved")
-              : t("chat-public")}
+        <div className="chat-divider shrink-0 border-t border-gray-800 p-3">
+          <Link
+            to={loggedIn ? "/settings" : "/login"}
+            aria-label={loggedIn ? "Open user profile and settings" : "Sign in"}
+            className="group flex min-w-0 items-center gap-3 rounded-xl border border-transparent p-2 transition duration-300 hover:border-emerald-500/25 hover:bg-emerald-950/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+          >
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-emerald-500/30 bg-gradient-to-br from-emerald-500/25 to-gray-900 text-sm font-bold text-emerald-200 shadow-inner">
+              {loggedIn
+                ? String(currentUser?.name || currentUser?.fullName || currentUser?.username || currentUser?.email || "U").trim().charAt(0).toUpperCase()
+                : "?"}
+            </span>
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="truncate text-sm font-semibold text-gray-100 group-hover:text-emerald-200">
+                {loggedIn
+                  ? currentUser?.name || currentUser?.fullName || currentUser?.username || currentUser?.email?.split("@")[0] || "User"
+                  : "Sign in"}
+              </span>
+              <span className="truncate text-xs text-gray-500">
+                {loggedIn ? currentUser?.email || "View profile & settings" : "Access your profile"}
+              </span>
+            </span>
+            <span aria-hidden="true" className="shrink-0 text-gray-500 transition group-hover:translate-x-0.5 group-hover:text-emerald-300">›</span>
+          </Link>
+          <p className="px-2 pt-1 text-[10px] text-gray-600">
+            {loggedIn ? t("chat-saved") : t("chat-public")}
           </p>
         </div>
       </aside>
