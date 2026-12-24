@@ -4265,3 +4265,81 @@ html[data-theme] :is(input, select, textarea) { color-scheme: inherit; }
     padding: 0.45rem;
   }
 }
+
+
+/* Compact chat message timeline — presentation only; preserve message behavior. */
+.chat-shell .chat-messages {
+  padding-block: 0.65rem 0.9rem;
+  padding-inline: 0.85rem;
+}
+.chat-shell .chat-messages > div {
+  max-width: 860px;
+}
+.chat-shell .chat-messages > div > .chat-message-row {
+  margin-block-start: 0.8rem;
+}
+.chat-shell .chat-messages > div > .chat-message-row:first-child {
+  margin-block-start: 0;
+}
+.chat-shell .chat-message-row {
+  column-gap: 0.55rem;
+}
+.chat-shell .chat-message-row > div:first-child:not(.chat-message-bubble) {
+  width: 2.15rem;
+  height: 2.15rem;
+  margin-top: 0.1rem;
+  padding: 0.3rem;
+}
+.chat-shell .chat-message-bubble {
+  padding: 0.65rem 0.85rem;
+  line-height: 1.55;
+  border-radius: 1rem;
+}
+.chat-shell .chat-message-bubble :is(p, ul, ol, blockquote, pre, table) {
+  margin-block: 0.45rem;
+}
+.chat-shell .chat-message-bubble :is(p:first-child, ul:first-child, ol:first-child, blockquote:first-child, pre:first-child, table:first-child) {
+  margin-top: 0;
+}
+.chat-shell .chat-message-bubble :is(p:last-child, ul:last-child, ol:last-child, blockquote:last-child, pre:last-child, table:last-child) {
+  margin-bottom: 0;
+}
+.chat-shell .chat-source-card {
+  margin-top: 0.45rem;
+  padding: 0.65rem 0.8rem;
+}
+@media (max-width: 767px) {
+  .chat-shell .chat-messages {
+    padding: 0.55rem 0.65rem 0.75rem;
+  }
+  .chat-shell .chat-messages > div > .chat-message-row {
+    margin-block-start: 0.7rem;
+  }
+  .chat-shell .chat-message-row {
+    column-gap: 0.4rem;
+  }
+  .chat-shell .chat-message-row > div:first-child:not(.chat-message-bubble) {
+    width: 1.9rem;
+    height: 1.9rem;
+    padding: 0.25rem;
+  }
+  .chat-shell .chat-message-bubble {
+    max-width: calc(100% - 2.3rem);
+    padding: 0.6rem 0.75rem;
+    font-size: 0.85rem;
+    line-height: 1.55;
+  }
+  .chat-shell .chat-source-card {
+    max-width: calc(100% - 2.3rem);
+    padding: 0.55rem 0.7rem;
+  }
+}
+@media (max-width: 380px) {
+  .chat-shell .chat-messages {
+    padding-inline: 0.5rem;
+  }
+  .chat-shell .chat-message-bubble {
+    max-width: calc(100% - 2.1rem);
+    padding: 0.55rem 0.65rem;
+  }
+}
