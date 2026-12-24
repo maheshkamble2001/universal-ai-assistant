@@ -3224,3 +3224,63 @@ html[data-theme] :is(input, select, textarea) { color-scheme: inherit; }
     transition: none;
   }
 }
+
+
+/* Header interaction and compact responsive toolbar finishing. */
+.chat-shell .chat-header > div:first-child > button[aria-label="Toggle sidebar"] {
+  border: 1px solid color-mix(in srgb, var(--primary) 28%, var(--border));
+  border-radius: 0.85rem;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--primary) 12%, var(--card)), var(--card));
+  color: var(--primary);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--foreground) 5%, transparent), inset 0 1px 0 rgb(255 255 255 / 9%);
+  transition: transform 180ms ease, border-color 180ms ease, background-color 180ms ease, box-shadow 180ms ease;
+}
+.chat-shell .chat-header > div:first-child > button[aria-label="Toggle sidebar"]:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+.chat-shell .chat-header > div:first-child > button[aria-label="Toggle sidebar"]:active {
+  transform: scale(0.96);
+}
+.chat-shell .chat-header > div:nth-child(2),
+.chat-shell .chat-header > div:nth-child(3) {
+  min-width: 0;
+}
+.chat-shell .chat-header select option {
+  background: var(--card);
+  color: var(--foreground);
+}
+@media (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .chat-shell .chat-header > div:first-child > button[aria-label="Toggle sidebar"]:hover {
+    transform: translateY(-2px);
+    border-color: color-mix(in srgb, var(--primary) 65%, var(--border));
+    box-shadow: 0 8px 18px color-mix(in srgb, var(--primary) 13%, transparent);
+  }
+}
+@media (max-width: 767px) {
+  .chat-shell .chat-header > div:first-child {
+    align-items: center;
+  }
+  .chat-shell .chat-header > div:first-child > button[aria-label="Toggle sidebar"] {
+    flex: 0 0 2.85rem;
+    width: 2.85rem;
+    height: 2.85rem;
+    padding: 0;
+    font-size: 1.15rem;
+  }
+  .chat-shell .chat-header > div:first-child > div {
+    min-width: 0;
+  }
+  .chat-shell .chat-header > div:first-child h2 {
+    overflow-wrap: anywhere;
+  }
+  .chat-shell .chat-header > div:nth-child(2),
+  .chat-shell .chat-header > div:nth-child(3) {
+    border-radius: 0.85rem;
+  }
+}
+@media (prefers-reduced-motion: reduce), (pointer: coarse) {
+  .chat-shell .chat-header > div:first-child > button[aria-label="Toggle sidebar"] {
+    transition: none;
+  }
+}
