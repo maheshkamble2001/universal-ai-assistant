@@ -109,6 +109,20 @@ export default function ChatPage() {
   const [communicationPanelOpen, setCommunicationPanelOpen] = useState(false);
   const [toolUsagePanelOpen, setToolUsagePanelOpen] = useState(false);
   const [selfImprovementPanelOpen, setSelfImprovementPanelOpen] = useState(false);
+  const openFeatureModal = (setOpen) => {
+    setInputPickerOpen(false);
+    setKnowledgePanelOpen(false);
+    setIdeaPanelOpen(false);
+    setProblemSolvingPanelOpen(false);
+    setResearchPanelOpen(false);
+    setDecisionPanelOpen(false);
+    setGoalPlanningPanelOpen(false);
+    setProgressTrackingPanelOpen(false);
+    setCommunicationPanelOpen(false);
+    setToolUsagePanelOpen(false);
+    setSelfImprovementPanelOpen(false);
+    setOpen(true);
+  };
   const [activeInputCategory, setActiveInputCategory] = useState("media");
   const [selectedInputOption, setSelectedInputOption] = useState(null);
   const [inputOptionSearch, setInputOptionSearch] = useState("");
@@ -2114,17 +2128,17 @@ export default function ChatPage() {
               <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 sm:p-5">
               <div className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-gray-500">Aether tools</div>
           <div className="chat-quick-actions mb-3 grid grid-cols-2 gap-1.5 border-b border-gray-800 pb-3 sm:grid-cols-3">
-            <button type="button" onClick={() => { setKnowledgePanelOpen((open) => !open); setIdeaPanelOpen(false); }} className="rounded-lg border border-emerald-800/70 px-2.5 py-2 text-left text-xs text-emerald-200 hover:bg-emerald-950/40">
+            <button type="button" onClick={() => openFeatureModal(setKnowledgePanelOpen)} className="rounded-lg border border-emerald-800/70 px-2.5 py-2 text-left text-xs text-emerald-200 hover:bg-emerald-950/40">
               {knowledgePanelOpen ? "Close Knowledge" : "Structure Knowledge"}
             </button>
-            <button type="button" onClick={() => { setGoalPlanningPanelOpen((open) => !open); setKnowledgePanelOpen(false); }} className="rounded-lg border border-emerald-800/70 px-2.5 py-2 text-left text-xs text-emerald-200 hover:bg-emerald-950/40">{goalPlanningPanelOpen ? "Close Plan" : "Plan Goal"}</button>
-            <button type="button" onClick={() => { setProgressTrackingPanelOpen((open) => !open); setKnowledgePanelOpen(false); }} className="rounded-lg border border-emerald-800/70 px-2.5 py-2 text-left text-xs text-emerald-200 hover:bg-emerald-950/40">{progressTrackingPanelOpen ? "Close Progress" : "Track Progress"}</button>
-            <button type="button" onClick={() => { setCommunicationPanelOpen((open) => !open); setKnowledgePanelOpen(false); }} className="rounded-lg border border-emerald-800/70 px-2.5 py-2 text-left text-xs text-emerald-200 hover:bg-emerald-950/40">{communicationPanelOpen ? "Close Communication" : "Communication"}</button>
-            <button type="button" onClick={() => { setToolUsagePanelOpen((open) => !open); setKnowledgePanelOpen(false); }} className="rounded-lg border border-emerald-800/70 px-2.5 py-2 text-left text-xs text-emerald-200 hover:bg-emerald-950/40">{toolUsagePanelOpen ? "Close Tools" : "Use Tools"}</button>
-            <button type="button" onClick={() => { setSelfImprovementPanelOpen((open) => !open); setKnowledgePanelOpen(false); }} className="rounded-lg border border-emerald-800/70 px-2.5 py-2 text-left text-xs text-emerald-200 hover:bg-emerald-950/40">{selfImprovementPanelOpen ? "Close Evolution" : "Evolve Aether"}</button>
-            <button type="button" onClick={() => { setDecisionPanelOpen((open) => !open); setKnowledgePanelOpen(false); }} className="rounded-lg border border-emerald-800/70 px-2.5 py-2 text-left text-xs text-emerald-200 hover:bg-emerald-950/40">{decisionPanelOpen ? "Close Decision" : "Decision"}</button>
-            <button type="button" onClick={() => { setResearchPanelOpen((open) => !open); setKnowledgePanelOpen(false); }} className="rounded-lg border border-emerald-800/70 px-2.5 py-2 text-left text-xs text-emerald-200 hover:bg-emerald-950/40">{researchPanelOpen ? "Close Research" : "Research"}</button>
-            <button type="button" onClick={() => { setIdeaPanelOpen((open) => !open); setKnowledgePanelOpen(false); }} className="rounded-lg border border-emerald-800/70 px-2.5 py-2 text-left text-xs text-emerald-200 hover:bg-emerald-950/40">
+            <button type="button" onClick={() => openFeatureModal(setGoalPlanningPanelOpen)} className="rounded-lg border border-emerald-800/70 px-2.5 py-2 text-left text-xs text-emerald-200 hover:bg-emerald-950/40">{goalPlanningPanelOpen ? "Close Plan" : "Plan Goal"}</button>
+            <button type="button" onClick={() => openFeatureModal(setProgressTrackingPanelOpen)} className="rounded-lg border border-emerald-800/70 px-2.5 py-2 text-left text-xs text-emerald-200 hover:bg-emerald-950/40">{progressTrackingPanelOpen ? "Close Progress" : "Track Progress"}</button>
+            <button type="button" onClick={() => openFeatureModal(setCommunicationPanelOpen)} className="rounded-lg border border-emerald-800/70 px-2.5 py-2 text-left text-xs text-emerald-200 hover:bg-emerald-950/40">{communicationPanelOpen ? "Close Communication" : "Communication"}</button>
+            <button type="button" onClick={() => openFeatureModal(setToolUsagePanelOpen)} className="rounded-lg border border-emerald-800/70 px-2.5 py-2 text-left text-xs text-emerald-200 hover:bg-emerald-950/40">{toolUsagePanelOpen ? "Close Tools" : "Use Tools"}</button>
+            <button type="button" onClick={() => openFeatureModal(setSelfImprovementPanelOpen)} className="rounded-lg border border-emerald-800/70 px-2.5 py-2 text-left text-xs text-emerald-200 hover:bg-emerald-950/40">{selfImprovementPanelOpen ? "Close Evolution" : "Evolve Aether"}</button>
+            <button type="button" onClick={() => openFeatureModal(setDecisionPanelOpen)} className="rounded-lg border border-emerald-800/70 px-2.5 py-2 text-left text-xs text-emerald-200 hover:bg-emerald-950/40">{decisionPanelOpen ? "Close Decision" : "Decision"}</button>
+            <button type="button" onClick={() => openFeatureModal(setResearchPanelOpen)} className="rounded-lg border border-emerald-800/70 px-2.5 py-2 text-left text-xs text-emerald-200 hover:bg-emerald-950/40">{researchPanelOpen ? "Close Research" : "Research"}</button>
+            <button type="button" onClick={() => openFeatureModal(setIdeaPanelOpen)} className="rounded-lg border border-emerald-800/70 px-2.5 py-2 text-left text-xs text-emerald-200 hover:bg-emerald-950/40">
               {ideaPanelOpen ? "Close Ideas" : "Generate Ideas"}
             </button>
           </div>
