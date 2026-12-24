@@ -5,6 +5,8 @@ import ProtectedRoute from "./ProtectedRoute";
 import MasterAdminRoute from "./MasterAdminRoute";
 
 const Login = lazy(() => import("../features/auth"));
+const PasswordLoginPage = lazy(() => import("../features/auth/components/LoginPage.jsx").then((module) => ({ default: module.PasswordLoginPage })));
+const SignInMethodsPage = lazy(() => import("../features/auth/components/LoginPage.jsx").then((module) => ({ default: module.SignInMethodsPage })));
 const SignupPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.SignupPage })));
 const ForgotPasswordPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.ForgotPasswordPage })));
 const ResetPasswordPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.ResetPasswordPage })));
@@ -71,6 +73,8 @@ export default function AppRoutes() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
+      <Route path="/login/password" element={<PasswordLoginPage />} />
+      <Route path="/login/methods" element={<SignInMethodsPage />} />
       <Route path="/signup" element={<SignupPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
