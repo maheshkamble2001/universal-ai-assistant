@@ -2465,7 +2465,7 @@ export default function ChatPage() {
           {selfImprovementPanelOpen && <ChatFeatureModal label="Aether evolution" onClose={() => setSelfImprovementPanelOpen(false)}><SelfImprovementPanel onClose={() => setSelfImprovementPanelOpen(false)} /></ChatFeatureModal>}
           <form
             onSubmit={handleSendMessage}
-            className="chat-composer-wrap mx-auto flex w-full min-w-0 max-w-5xl flex-col gap-2 rounded-2xl border p-2 shadow-lg transition focus-within:border-emerald-600/70 focus-within:ring-2 focus-within:ring-emerald-500/10 sm:gap-1 sm:p-3"
+            className="chat-composer-wrap chat-composer-panel mx-auto flex w-full min-w-0 max-w-5xl flex-col gap-2 rounded-2xl border p-2 shadow-lg transition focus-within:border-emerald-600/70 focus-within:ring-2 focus-within:ring-emerald-500/10 sm:gap-1 sm:p-3"
           >
             <input ref={imageInputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple onChange={handleImageSelection} className="hidden" aria-label="Choose images" />
             <input ref={outlookMsgInputRef} type="file" accept=".msg,application/vnd.ms-outlook" onChange={handleOutlookMsgSelection} className="hidden" aria-label="Choose Outlook MSG email" />
@@ -2506,7 +2506,7 @@ export default function ChatPage() {
               disabled={loading}
               maxLength={4000}
             />
-            <div className="flex w-full min-w-0 flex-wrap items-center gap-2 border-t border-gray-700/60 pt-2">
+            <div className="chat-composer-toolbar flex w-full min-w-0 flex-wrap items-center gap-2 border-t border-gray-700/60 pt-2">
               <button type="button" onClick={() => setInputPickerOpen((open) => !open)} disabled={loading}
                 aria-expanded={inputPickerOpen} aria-controls="chat-input-options" title="Attach files and open more options"
                 aria-label={inputPickerOpen ? "Close file and tool options" : "Attach files or open tools"} className="chat-composer-action chat-composer-attach">
