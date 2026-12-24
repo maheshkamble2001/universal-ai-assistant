@@ -4488,3 +4488,39 @@ html[data-theme] :is(input, select, textarea) { color-scheme: inherit; }
     transform: none;
   }
 }
+
+
+/* Sidebar is an independent overlay: toggling it never resizes or animates the chat area. */
+.chat-shell {
+  position: relative;
+}
+.chat-shell > .chat-sidebar.aether-sidebar-3d {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  z-index: 40;
+  width: min(18rem, 88vw);
+  max-width: min(18rem, 88vw);
+  flex: none;
+}
+.chat-shell > .chat-sidebar.aether-sidebar-3d.aether-sidebar-open {
+  width: min(18rem, 88vw);
+  max-width: min(18rem, 88vw);
+  pointer-events: auto;
+}
+.chat-shell > .chat-sidebar.aether-sidebar-3d.aether-sidebar-closed {
+  width: 0 !important;
+  max-width: 0 !important;
+  pointer-events: none;
+}
+@media (min-width: 768px) {
+  .chat-shell > .chat-sidebar.aether-sidebar-3d,
+  .chat-shell > .chat-sidebar.aether-sidebar-3d.aether-sidebar-open {
+    width: 18rem;
+    max-width: 18rem;
+  }
+  .chat-shell > .chat-sidebar.aether-sidebar-3d.aether-sidebar-closed {
+    width: 0 !important;
+    max-width: 0 !important;
+  }
+}
