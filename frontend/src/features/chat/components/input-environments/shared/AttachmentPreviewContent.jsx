@@ -49,7 +49,7 @@ function formatStructuredPreview(source, extension) {
 }
 
 function FileDetails({ item, note }) {
-  return <div className="mx-auto max-w-xl rounded-xl border border-gray-700 bg-gray-900/70 p-5 text-sm">
+  return <div className="mx-auto w-full max-w-xl min-w-0 rounded-xl border border-gray-700 bg-gray-900/70 p-4 text-sm sm:p-5">
     <p className="font-semibold text-gray-100">{item.fileName || "Attachment"}</p>
     <dl className="mt-3 grid grid-cols-2 gap-2 text-xs text-gray-400">
       <dt>File type</dt><dd className="break-all text-gray-300">{item.mimeType || "Unknown"}</dd>
@@ -60,7 +60,7 @@ function FileDetails({ item, note }) {
 }
 
 function CompatibilityPreview({ item, format, limitation }) {
-  return <section className="mx-auto max-w-2xl rounded-xl border border-amber-800/60 bg-gray-950 p-5 text-gray-100">
+  return <section className="mx-auto w-full max-w-2xl min-w-0 rounded-xl border border-amber-800/60 bg-gray-950 p-4 text-gray-100 sm:p-5">
     <div className="flex items-start gap-3">
       <span aria-hidden="true" className="rounded-lg bg-amber-950/60 px-3 py-2 text-lg text-amber-300">!</span>
       <div className="min-w-0">
@@ -93,7 +93,7 @@ function Rar7zCompatibilityPreview({ item, format }) {
   const label = detected === "unknown" ? "Signature not recognized" :
     detected === "unavailable" ? "Signature unavailable" :
     detected === "RAR4" || detected === "RAR5" ? detected + " signature verified" : "7Z signature verified";
-  return <section className="mx-auto max-w-2xl rounded-xl border border-amber-800/60 bg-gray-950 p-5 text-gray-100">
+  return <section className="mx-auto w-full max-w-2xl min-w-0 rounded-xl border border-amber-800/60 bg-gray-950 p-4 text-gray-100 sm:p-5">
     <div className="flex items-start gap-3">
       <span aria-hidden="true" className="rounded-lg bg-amber-950/60 px-3 py-2 text-lg text-amber-300">!</span>
       <div className="min-w-0">
@@ -130,8 +130,8 @@ function PdfInputEnvironment({ item }) {
   };
 
   return (
-    <section className="overflow-hidden rounded-xl border border-gray-700 bg-gray-950">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-800 bg-gray-900 p-3">
+    <section className="w-full min-w-0 overflow-hidden rounded-xl border border-gray-700 bg-gray-950">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-800 bg-gray-900 p-2.5 sm:p-3">
         <div className="min-w-0">
           <p className="truncate text-xs font-semibold text-gray-100">{item.fileName || "PDF document"}</p>
           <p className="mt-1 text-[11px] text-gray-400">PDF preview · Native browser PDF viewer</p>
@@ -164,7 +164,7 @@ function PdfInputEnvironment({ item }) {
       </div>
       {pdfUrl ? (
         <iframe key={pdfUrl} title={item.fileName || "PDF preview"} src={pdfUrl}
-          className="h-[72vh] w-full bg-white" />
+          className="h-[min(72vh,52rem)] min-h-[22rem] w-full bg-white" />
       ) : (
         <div className="p-6"><FileDetails item={item} note="PDF preview cannot open because the file data is unavailable." /></div>
       )}
@@ -494,7 +494,7 @@ function MhtmlInputEnvironment({ source, fileName }) {
       {!content ? <div className="p-5 text-xs text-gray-400">No readable HTML or text part was found in this MHTML file.</div> : mode === "source" ? (
         <pre className="max-h-[72vh] overflow-auto whitespace-pre-wrap break-words p-4 text-xs text-gray-200">{content}</pre>
       ) : parsed.html ? (
-        previewHtml ? <iframe title={fileName || "MHTML preview"} srcDoc={previewHtml} sandbox="" referrerPolicy="no-referrer" className="h-[72vh] w-full bg-white" /> : <p role="status" className="p-6 text-center text-xs text-gray-400">Preparing embedded resources…</p>
+        previewHtml ? <iframe title={fileName || "MHTML preview"} srcDoc={previewHtml} sandbox="" referrerPolicy="no-referrer" className="h-[min(72vh,52rem)] min-h-[22rem] w-full bg-white" /> : <p role="status" className="p-6 text-center text-xs text-gray-400">Preparing embedded resources…</p>
       ) : <pre className="max-h-[72vh] overflow-auto whitespace-pre-wrap break-words p-4 text-sm text-gray-200">{parsed.plain}</pre>}
       <footer className="border-t border-gray-800 px-3 py-2 text-[10px] text-gray-500">
         {parsed.resources.length} embedded resource(s) · {resourceMap.byCid.size} Content-ID and {resourceMap.byLocation.size} Content-Location mappings · external resources disabled.
@@ -540,7 +540,7 @@ function HtmlDocumentEnvironment({ item, source, onReplace }) {
         <button type="button" onClick={() => void saveChanges()} disabled={!onReplace || saving || draft === source} className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-semibold text-white disabled:opacity-40">{saving ? "Saving…" : "Save changes to input"}</button>
       </div>
       {saveError && <p role="alert" className="mt-2 text-xs text-red-300">{saveError}</p>}
-    </div> : <iframe title={item.fileName || "HTML live preview"} srcDoc={draft} sandbox="" referrerPolicy="no-referrer" className="h-[72vh] w-full bg-white" />}
+    </div> : <iframe title={item.fileName || "HTML live preview"} srcDoc={draft} sandbox="" referrerPolicy="no-referrer" className="h-[min(72vh,52rem)] min-h-[22rem] w-full bg-white" />}
   </div>;
 }
 
@@ -604,6 +604,6 @@ export default function AttachmentPreviewContent({ item, onReplace }) {
   if (/\.rar$/i.test(name)) return <Rar7zCompatibilityPreview item={item} format="rar" />;
   if (/\.7z$/i.test(name)) return <Rar7zCompatibilityPreview item={item} format="7z" />;
   if (/\.(zip|tar|tgz|tar\.gz|gz)$/i.test(name)) return <ArchiveInputEnvironment item={item} />;
-  if (decoded) return <pre className="max-h-[72vh] overflow-auto whitespace-pre-wrap break-words rounded-lg bg-gray-950 p-4 font-mono text-xs text-gray-200">{decoded}</pre>;
+  if (decoded) return <pre className="max-h-[72vh] overflow-auto whitespace-pre-wrap break-words rounded-lg bg-gray-950 p-3 font-mono text-xs text-gray-200 sm:p-4">{decoded}</pre>;
   return <FileDetails item={item} note="A dedicated content preview is not available for this format yet. You can still download or share the original attachment." />;
 }
