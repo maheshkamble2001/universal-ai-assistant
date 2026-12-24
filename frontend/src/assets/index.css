@@ -5646,3 +5646,68 @@ html[data-theme] :is(input, select, textarea) { color-scheme: inherit; }
     animation: none !important;
   }
 }
+
+
+/* One continuous animated background spanning messages and composer together. */
+.chat-shell .chat-main-surface {
+  position: relative;
+  isolation: isolate;
+  background: var(--chat-background);
+}
+.chat-shell .chat-main-surface::before,
+.chat-shell .chat-main-surface::after {
+  content: "";
+  position: absolute;
+  inset: -10% -8%;
+  z-index: 0;
+  display: block;
+  pointer-events: none;
+  border-radius: 46%;
+  filter: blur(42px);
+  will-change: transform, background-position;
+}
+.chat-shell .chat-main-surface::before {
+  opacity: .88;
+  background:
+    radial-gradient(ellipse at 16% 24%, rgb(16 185 129 / 30%), transparent 43%),
+    radial-gradient(ellipse at 82% 34%, rgb(45 212 191 / 25%), transparent 42%),
+    radial-gradient(ellipse at 52% 84%, rgb(134 239 172 / 20%), transparent 44%);
+  background-size: 180% 180%;
+  animation: aether-chat-aurora 17s ease-in-out infinite alternate;
+}
+.chat-shell .chat-main-surface::after {
+  opacity: .58;
+  background:
+    radial-gradient(ellipse at 70% 18%, rgb(56 189 248 / 16%), transparent 38%),
+    radial-gradient(ellipse at 25% 76%, rgb(74 222 128 / 18%), transparent 42%);
+  animation: aether-chat-glow 23s ease-in-out infinite alternate;
+}
+/* Both content sections sit above the same shared animated layer. */
+.chat-shell .chat-main-surface > .chat-messages,
+.chat-shell .chat-main-surface > .chat-footer {
+  position: relative;
+  z-index: 1;
+  background: transparent !important;
+  background-image: none !important;
+}
+.chat-shell .chat-main-surface > .chat-messages::before,
+.chat-shell .chat-main-surface > .chat-messages::after,
+.chat-shell .chat-main-surface > .chat-footer::before,
+.chat-shell .chat-main-surface > .chat-footer::after {
+  content: none !important;
+  animation: none !important;
+}
+.chat-shell .chat-main-surface .chat-composer-wrap {
+  animation: none !important;
+}
+@media (max-width: 767px) {
+  .chat-shell .chat-main-surface::before { opacity: .68; filter: blur(30px); }
+  .chat-shell .chat-main-surface::after { opacity: .42; filter: blur(25px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chat-shell .chat-main-surface::before,
+  .chat-shell .chat-main-surface::after {
+    animation: none !important;
+    transform: none !important;
+  }
+}
