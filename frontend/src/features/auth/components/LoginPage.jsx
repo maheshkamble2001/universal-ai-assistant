@@ -378,7 +378,7 @@ export default function Login() {
               )}
 
               <button
-                className="aether-auth-submit flex min-h-11 w-full items-center justify-center rounded-lg bg-[#08734b] px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#075f3f] focus:outline-none focus:ring-2 focus:ring-emerald-600/40 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+                className="aether-auth-submit flex min-h-[52px] w-full items-center justify-center rounded-xl bg-[#08734b] px-4 py-3 text-[14px] font-semibold tracking-[0.01em] text-white shadow-[0_3px_8px_rgba(8,115,75,0.16)] hover:bg-[#075f3f] focus:outline-none focus:ring-2 focus:ring-emerald-600/40 focus:ring-offset-2 active:translate-y-0 active:shadow-sm disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0 disabled:hover:shadow-none"
                 type="submit"
                 disabled={loading}
               >
