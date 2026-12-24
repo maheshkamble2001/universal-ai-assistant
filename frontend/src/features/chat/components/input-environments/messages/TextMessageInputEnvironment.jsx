@@ -41,7 +41,7 @@ export default function TextMessageInputEnvironment({
               type="button"
               onClick={() => { onChange(""); setPreviewOpen(false); }}
               disabled={disabled}
-              className="min-h-11 rounded-md px-2 text-gray-400 transition hover:text-white disabled:opacity-40"
+              className="chat-composer-clear min-h-11 rounded-md px-2 text-gray-400 transition hover:text-white disabled:opacity-40"
             >
               Clear
             </button>
@@ -53,7 +53,7 @@ export default function TextMessageInputEnvironment({
             aria-expanded={previewOpen}
             aria-label={previewOpen ? "Close message preview" : "Preview text message"}
             title="Preview message"
-            className="min-h-11 rounded-md px-3 py-2 text-[10px] text-gray-400 transition hover:bg-gray-800 hover:text-emerald-300 disabled:cursor-not-allowed disabled:opacity-30"
+            className="chat-composer-preview-toggle min-h-11 rounded-md px-3 py-2 text-[10px] text-gray-400 transition hover:bg-gray-800 hover:text-emerald-300 disabled:cursor-not-allowed disabled:opacity-30"
           >
             {previewOpen ? "Hide preview" : "Preview"}
           </button>
@@ -61,24 +61,24 @@ export default function TextMessageInputEnvironment({
       </div>
 
       {previewOpen && message.trim() && (
-        <div className="absolute bottom-full left-0 right-0 z-30 mb-2 max-h-[min(60vh,28rem)] overflow-hidden rounded-xl border border-emerald-800/70 bg-gray-950 shadow-2xl">
-          <div className="flex items-center justify-between border-b border-gray-800 px-3 py-2">
+        <div className="chat-message-preview absolute bottom-full left-0 right-0 z-30 mb-2 max-h-[min(60vh,28rem)] overflow-hidden rounded-xl border border-emerald-800/70 bg-gray-950 shadow-2xl">
+          <div className="chat-message-preview-header flex items-center justify-between border-b border-gray-800 px-3 py-2">
             <div>
-              <p className="text-xs font-semibold text-emerald-200">Message Preview</p>
-              <p className="text-[10px] text-gray-500">Preview of the text that will be sent to AI</p>
+              <p className="chat-message-preview-title text-xs font-semibold text-emerald-200">Message Preview</p>
+              <p className="chat-message-preview-subtitle text-[10px] text-gray-500">Preview of the text that will be sent to AI</p>
             </div>
             <button
               type="button"
               onClick={() => setPreviewOpen(false)}
-              className="rounded-md px-2 py-1 text-xs text-gray-400 hover:bg-gray-800 hover:text-white"
+              className="chat-message-preview-close rounded-md px-2 py-1 text-xs text-gray-400 hover:bg-gray-800 hover:text-white"
             >
               Close ×
             </button>
           </div>
-          <div className="max-h-[min(42vh,20rem)] overflow-y-auto whitespace-pre-wrap break-words px-3 py-3 text-sm leading-relaxed text-gray-200">
+          <div className="chat-message-preview-body max-h-[min(42vh,20rem)] overflow-y-auto whitespace-pre-wrap break-words px-3 py-3 text-sm leading-relaxed text-gray-200">
             {message}
           </div>
-          <div className="border-t border-gray-800 px-3 py-1.5 text-right text-[10px] text-gray-500">
+          <div className="chat-message-preview-footer border-t border-gray-800 px-3 py-1.5 text-right text-[10px] text-gray-500">
             {wordCount} words · {characterCount} characters
           </div>
         </div>
