@@ -383,6 +383,7 @@ export function SignInMethodSelectionPage() {
   const methods = [
     { id: "password", title: "Continue with password", description: "Use your account password.", mark: "•••", available: true, action: () => navigate("/login/password", { state: { identifier } }) },
     ...(isEmail ? [{ id: "email-otp", title: "Continue with Email OTP", description: "Verify with a one-time code sent to your email.", mark: "✉", action: () => navigate("/sign-in/email-otp", { state: { identifier } }) }] : []),
+    { id: "phone-otp", title: "Continue with Phone OTP", description: "Enter your phone number and verify with a one-time code.", mark: "☎", action: () => navigate("/sign-in/phone-otp", { state: { identifier } }) },
     { id: "passkey", title: "Continue with Passkey", description: "Use your device biometrics, screen lock or PIN.", mark: "◉", action: () => navigate("/sign-in/passkey", { state: { identifier } }) },
     { id: "security-key", title: "Continue with Security Key", description: "Use a registered hardware security key.", mark: "⚿", action: () => navigate("/sign-in/security-key", { state: { identifier } }) },
   ];
