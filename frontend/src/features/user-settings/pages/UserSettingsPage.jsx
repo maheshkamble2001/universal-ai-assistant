@@ -503,6 +503,29 @@ export default function UserSettingsPage() {
               <h3 className="font-semibold">Security & Privacy</h3><p className="mt-1 text-sm text-muted-foreground">Review the controls that protect your account.</p>
               <div className="mt-4 space-y-3">
                 <div className="rounded-xl border border-border bg-background p-3"><p className="text-sm font-medium">Authentication & sessions</p><p className="mt-1 text-xs leading-5 text-muted-foreground">Review your active sign-in sessions and revoke other sessions while keeping this device signed in.</p></div>
+                <div className="mt-4 rounded-xl border border-border bg-background p-4">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div><p className="text-sm font-semibold">Sign-in methods</p><p className="mt-1 text-xs leading-5 text-muted-foreground">Choose the identity providers you may want to connect to your Aether account. Provider linking becomes available after each service is configured.</p></div>
+                    <span className="rounded-full border border-border px-2 py-1 text-[10px] font-semibold text-muted-foreground">Provider setup required</span>
+                  </div>
+                  <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                    {[
+                      { name: "Google", detail: "Google account" },
+                      { name: "Microsoft", detail: "Outlook and work accounts" },
+                      { name: "Apple", detail: "Apple ID" },
+                      { name: "GitHub", detail: "Developer account" },
+                      { name: "Facebook", detail: "Facebook account" },
+                      { name: "LinkedIn", detail: "Professional account" },
+                      { name: "Phone OTP", detail: "Mobile number verification" },
+                      { name: "Email OTP", detail: "Passwordless email verification" },
+                      { name: "Passkey", detail: "Device biometrics or security key" },
+                    ].map((provider) => <div key={provider.name} className="flex items-center justify-between gap-2 rounded-lg border border-border/80 px-3 py-2.5">
+                      <div className="min-w-0"><p className="text-xs font-semibold">{provider.name}</p><p className="mt-0.5 text-[10px] text-muted-foreground">{provider.detail}</p></div>
+                      <span className="shrink-0 rounded-full bg-muted px-2 py-1 text-[9px] font-medium text-muted-foreground">Not connected</span>
+                    </div>)}
+                  </div>
+                  <p className="mt-3 text-[11px] leading-5 text-muted-foreground">These are setup placeholders only. No provider is connected or enabled by this screen yet.</p>
+                </div>
                 <div className="rounded-xl border border-border bg-background p-3"><p className="text-sm font-medium">Data access</p><p className="mt-1 text-xs leading-5 text-muted-foreground">You cannot use personal settings to bypass role permissions or access another user's data.</p></div>
               </div>
               <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
