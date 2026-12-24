@@ -2252,3 +2252,18 @@ html[data-theme] :is(input, select, textarea) { color-scheme: inherit; }
     will-change: auto;
   }
 }
+
+
+/* Aether chat thinking indicator — reduced-motion aware via motion-safe:animate-float. */
+@theme {
+  --animate-float: float 3s ease-in-out infinite;
+
+  @keyframes float {
+    0%, 100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-4px);
+    }
+  }
+}
