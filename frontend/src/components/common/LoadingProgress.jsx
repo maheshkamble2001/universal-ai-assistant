@@ -37,22 +37,22 @@ export default function LoadingProgress({
   const fill = isDark ? "bg-emerald-400" : "bg-emerald-600";
 
   return (
-    <div className={compact ? "w-full space-y-1.5" : "w-full max-w-md space-y-2"}>
-      <div className="flex items-center justify-between gap-3 text-xs">
-        <span className={isDark ? "font-medium text-gray-200" : "font-medium text-foreground"}>{stage || label}</span>
-        <span className={muted + " tabular-nums"}>{percentage}%</span>
+    <div className={`aether-loading-progress ${compact ? "is-compact w-full space-y-1.5" : "w-full max-w-md space-y-2"}`}>
+      <div className="aether-loading-progress-heading flex items-center justify-between gap-3 text-xs">
+        <span className={"aether-loading-progress-label " + (isDark ? "font-medium text-gray-200" : "font-medium text-foreground")}>{stage || label}</span>
+        <span className={"aether-loading-progress-percent " + muted + " tabular-nums"}>{percentage}%</span>
       </div>
       <div
-        className={track + " h-1.5 w-full overflow-hidden rounded-full"}
+        className={"aether-loading-progress-track " + track + " h-1.5 w-full overflow-hidden rounded-full"}
         role="progressbar"
         aria-label={`${label} ${hasReportedProgress ? "server-reported" : "estimated"} progress`}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={percentage}
       >
-        <div className={fill + " h-full rounded-full transition-[width] duration-700 ease-out"} style={{ width: `${percentage}%` }} />
+        <div className={"aether-loading-progress-fill " + fill + " h-full rounded-full transition-[width] duration-700 ease-out"} style={{ width: `${percentage}%` }} />
       </div>
-      <div className={"flex items-center justify-between gap-2 text-[11px] " + muted}>
+      <div className={"aether-loading-progress-meta flex items-center justify-between gap-2 text-[11px] " + muted}>
         <span>Elapsed: {elapsedSeconds}s</span>
         <span className="text-right">
           {hasReportedProgress
@@ -60,7 +60,7 @@ export default function LoadingProgress({
             : elapsedSeconds >= estimate ? "Taking longer than usual…" : `Approx. ${remainingSeconds}s remaining`}
         </span>
       </div>
-      <p className={"text-[10px] " + muted}>
+      <p className={"aether-loading-progress-note text-[10px] " + muted}>
         {hasReportedProgress ? "Progress reported by the server." : "Estimated by elapsed time; actual completion may vary."}
       </p>
     </div>
