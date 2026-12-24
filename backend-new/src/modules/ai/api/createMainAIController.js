@@ -523,7 +523,6 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         emailAttachmentDocuments,
         emailAttachmentImages,
         emailAttachmentRecords,
-        emailAttachmentImageBytes,
         emailAttachmentTextCharacters,
       } = processedEmailAttachments;
       const rawImages = Array.isArray(req.body?.images) ? req.body.images : req.body?.image ? [req.body.image] : [];
