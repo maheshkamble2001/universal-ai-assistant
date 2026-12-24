@@ -1827,8 +1827,8 @@ export default function ChatPage() {
           />
         )}
         {cameraOpen && (
-          <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/80 p-4" role="dialog" aria-modal="true" aria-label="Camera capture">
-            <div className="w-full max-w-2xl rounded-2xl border border-gray-700 bg-gray-950 p-4 shadow-2xl">
+          <ChatFeatureModal label="Camera capture" onClose={closeCamera}>
+            <div className="w-full max-w-2xl p-4">
               <div className="mb-3 flex items-center justify-between">
                 <h3 className="font-semibold text-white">Take a photo</h3>
                 <button type="button" onClick={closeCamera} className="rounded-lg px-3 py-2 text-gray-300 hover:bg-gray-800" aria-label="Close camera">✕</button>
@@ -1844,7 +1844,7 @@ export default function ChatPage() {
                 {cameraError && <button type="button" onClick={openCamera} className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white hover:opacity-90">Try again</button>}
               </div>
             </div>
-          </div>
+          </ChatFeatureModal>
         )}
         
 
