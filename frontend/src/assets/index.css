@@ -6694,3 +6694,116 @@ html[data-theme] :is(input, select, textarea) { color-scheme: inherit; }
     mix-blend-mode: normal !important;
   }
 }
+
+
+/* Distinct, recognizable elemental objects in the background scene.
+   These remain on the isolated pseudo-element layers behind all chat UI. */
+@media (prefers-reduced-motion: no-preference) {
+  .chat-shell .chat-main-surface[data-element-theme="forest"]::before {
+    background-image:
+      radial-gradient(ellipse 13px 5px at 18% 24%, #6ee7b7b8 0 72%, transparent 76%),
+      radial-gradient(ellipse 12px 5px at 20% 26%, #34d399a8 0 72%, transparent 76%),
+      linear-gradient(115deg, transparent 49%, #a7f3d080 50%, transparent 52%),
+      radial-gradient(ellipse 16px 6px at 76% 68%, #10b981a0 0 70%, transparent 75%),
+      radial-gradient(ellipse 13px 5px at 78% 70%, #6ee7b7a0 0 70%, transparent 75%),
+      linear-gradient(25deg, transparent 49%, #a7f3d070 50%, transparent 52%),
+      radial-gradient(circle at 42% 78%, #a7f3d080 0 2px, transparent 3px),
+      radial-gradient(circle at 88% 22%, #34d399a0 0 3px, transparent 4px);
+    background-size: 260px 220px, 260px 220px, 260px 220px, 320px 280px, 320px 280px, 320px 280px, 100% 100%, 100% 100%;
+  }
+  .chat-shell .chat-main-surface[data-element-theme="forest"]::after {
+    background-image:
+      radial-gradient(circle, #a7f3d080 0 2px, transparent 3px),
+      radial-gradient(circle, #34d39980 0 1.5px, transparent 2.5px),
+      radial-gradient(ellipse 8px 3px, #6ee7b760 0 70%, transparent 76%);
+    background-size: 110px 130px, 170px 190px, 230px 180px;
+  }
+
+  .chat-shell .chat-main-surface[data-element-theme="ocean"]::before {
+    background-image:
+      radial-gradient(circle at 22% 30%, transparent 0 7px, #67e8f980 8px 9px, transparent 10px),
+      radial-gradient(circle at 22% 30%, #a5f3fc80 0 2px, transparent 3px),
+      radial-gradient(circle at 68% 64%, transparent 0 12px, #22d3ee70 13px 14px, transparent 15px),
+      radial-gradient(circle at 68% 64%, #cffafe80 0 3px, transparent 4px),
+      radial-gradient(circle at 86% 22%, transparent 0 5px, #7dd3fc90 6px 7px, transparent 8px),
+      radial-gradient(ellipse at 35% 88%, #0891b250 0 2px, transparent 3px);
+    background-size: 300px 260px, 300px 260px, 380px 340px, 380px 340px, 240px 220px, 100% 100%;
+  }
+  .chat-shell .chat-main-surface[data-element-theme="ocean"]::after {
+    background-image:
+      radial-gradient(circle, #a5f3fc70 0 2px, transparent 3px),
+      radial-gradient(circle, #38bdf780 0 3px, transparent 4px),
+      radial-gradient(ellipse at center, transparent 55%, #67e8f930 56% 57%, transparent 59%);
+    background-size: 90px 110px, 150px 170px, 280px 280px;
+  }
+
+  .chat-shell .chat-main-surface[data-element-theme="fire"]::before {
+    background-image:
+      radial-gradient(ellipse 13px 25px at 50% 75%, #fbbf24c0 0 38%, #f97316a0 62%, transparent 72%),
+      radial-gradient(ellipse 8px 19px at 50% 76%, #fff7adcc 0 30%, #fb923c 58%, transparent 72%),
+      radial-gradient(ellipse 17px 29px at 50% 80%, #ef444480 0 48%, transparent 72%),
+      radial-gradient(ellipse 10px 20px at 50% 76%, #fbbf24b0 0 40%, transparent 72%),
+      radial-gradient(circle at 18% 30%, #fde68a 0 2px, transparent 4px),
+      radial-gradient(circle at 82% 48%, #fb923c 0 2px, transparent 4px);
+    background-size: 150px 190px, 150px 190px, 230px 260px, 230px 260px, 100% 100%, 100% 100%;
+  }
+  .chat-shell .chat-main-surface[data-element-theme="fire"]::after {
+    background-image:
+      radial-gradient(circle, #fed7aa 0 1.5px, transparent 3px),
+      radial-gradient(circle, #fbbf24b0 0 2px, transparent 3.5px),
+      radial-gradient(ellipse 4px 9px, #f9731680 0 55%, transparent 75%);
+    background-size: 80px 100px, 130px 150px, 190px 210px;
+  }
+
+  .chat-shell .chat-main-surface[data-element-theme="ice"]::before {
+    background-image:
+      linear-gradient(30deg, transparent 47%, #e0f2feaa 48% 51%, transparent 52%),
+      linear-gradient(90deg, transparent 47%, #bae6fd99 48% 51%, transparent 52%),
+      linear-gradient(150deg, transparent 47%, #e0f2feaa 48% 51%, transparent 52%),
+      linear-gradient(0deg, transparent 47%, #7dd3fc88 48% 51%, transparent 52%),
+      radial-gradient(circle at 25% 28%, #ffffffb0 0 2px, transparent 4px),
+      radial-gradient(circle at 78% 72%, #bae6fdc0 0 3px, transparent 5px);
+    background-size: 54px 54px, 54px 54px, 54px 54px, 54px 54px, 100% 100%, 100% 100%;
+  }
+  .chat-shell .chat-main-surface[data-element-theme="ice"]::after {
+    background-image:
+      radial-gradient(circle, #ffffffb0 0 1.5px, transparent 3px),
+      radial-gradient(circle, #7dd3fc90 0 2px, transparent 3.5px),
+      linear-gradient(45deg, transparent 48%, #bae6fd30 49% 50%, transparent 52%);
+    background-size: 100px 120px, 160px 180px, 210px 210px;
+  }
+
+  .chat-shell .chat-main-surface[data-element-theme="cosmic"]::before {
+    background-image:
+      radial-gradient(circle at 50% 50%, #fff7ed 0 2px, #c4b5fd 3px 5px, #8b5cf6a0 6px 10px, transparent 11px),
+      radial-gradient(ellipse at 50% 50%, transparent 0 17px, #c4b5fd90 18px 20px, #8b5cf660 21px 23px, transparent 24px),
+      radial-gradient(circle at 50% 50%, #f5d0fe 0 3px, #a855f7a0 4px 7px, transparent 8px),
+      radial-gradient(circle at 50% 50%, #ffffff 0 1.5px, transparent 3px),
+      radial-gradient(circle at 50% 50%, #ddd6fe 0 2px, transparent 3.5px);
+    background-size: 220px 220px, 220px 220px, 330px 290px, 100px 120px, 170px 190px;
+  }
+  .chat-shell .chat-main-surface[data-element-theme="cosmic"]::after {
+    background-image:
+      radial-gradient(circle, #ffffffc0 0 1px, transparent 2px),
+      radial-gradient(circle, #c4b5fd 0 1.5px, transparent 3px),
+      radial-gradient(circle, #f0abfc90 0 2px, transparent 3px);
+    background-size: 70px 80px, 130px 150px, 210px 190px;
+  }
+
+  .chat-shell .chat-main-surface[data-element-theme="lightning"]::before {
+    background-image:
+      linear-gradient(118deg, transparent 0 43%, #fef08a 44% 46%, transparent 47% 100%),
+      linear-gradient(62deg, transparent 0 53%, #fde047d0 54% 56%, transparent 57% 100%),
+      linear-gradient(118deg, transparent 0 43%, #38bdf8c0 44% 45%, transparent 46% 100%),
+      radial-gradient(circle at 44% 48%, #fef08a 0 3px, transparent 6px),
+      radial-gradient(circle at 72% 26%, #7dd3fc 0 2px, transparent 5px);
+    background-size: 180px 260px, 180px 260px, 300px 320px, 100% 100%, 100% 100%;
+  }
+  .chat-shell .chat-main-surface[data-element-theme="lightning"]::after {
+    background-image:
+      radial-gradient(circle, #fef08a 0 1.5px, transparent 3px),
+      radial-gradient(circle, #7dd3fc 0 2px, transparent 4px),
+      linear-gradient(90deg, transparent 48%, #fef08a28 49% 50%, transparent 51%);
+    background-size: 90px 110px, 150px 170px, 240px 240px;
+  }
+}
