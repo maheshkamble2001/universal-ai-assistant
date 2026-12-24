@@ -2047,11 +2047,36 @@ export default function ChatPage() {
             </div>
           )}
           {inputPickerOpen && (
-            <section id="chat-input-options" className="mx-auto mb-2 w-full max-w-3xl rounded-xl border border-gray-700 bg-gray-900/95 p-2.5 shadow-lg sm:p-3">
-              <div className="mb-2 flex items-center justify-between gap-2">
-                <p className="text-xs font-semibold text-gray-300">Choose input type</p>
-                <button type="button" onClick={() => setInputPickerOpen(false)} className="rounded-md px-2 py-1 text-xs text-gray-400 hover:bg-gray-800 hover:text-white">Close ×</button>
+            <div
+              className="chat-input-modal fixed inset-0 z-[90] flex items-center justify-center bg-black/75 p-2 backdrop-blur-sm sm:p-4"
+              role="presentation"
+              onClick={(event) => {
+                if (event.target === event.currentTarget) setInputPickerOpen(false);
+              }}
+            >
+              <section
+                id="chat-input-options"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="chat-input-modal-title"
+                tabIndex={-1}
+                onClick={(event) => event.stopPropagation()}
+                onKeyDown={(event) => {
+                  if (event.key === "Escape") {
+                    event.preventDefault();
+                    setInputPickerOpen(false);
+                  }
+                }}
+                className="chat-input-modal-panel flex max-h-[92dvh] w-full max-w-5xl min-h-0 flex-col overflow-hidden rounded-2xl border border-gray-700 bg-gray-950 shadow-2xl outline-none sm:max-h-[88dvh]"
+              >
+              <div className="flex shrink-0 items-center justify-between gap-3 border-b border-gray-800 bg-gray-900/90 px-3 py-3 sm:px-5">
+                <div className="min-w-0">
+                  <p id="chat-input-modal-title" className="text-sm font-semibold text-gray-100 sm:text-base">Aether · Inputs & Tools</p>
+                  <p className="mt-0.5 text-[10px] text-gray-500 sm:text-xs">Choose files, connect sources, or open an AI tool.</p>
+                </div>
+                <button type="button" onClick={() => setInputPickerOpen(false)} aria-label="Close inputs and tools" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-gray-700 text-lg text-gray-400 transition hover:bg-gray-800 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500">×</button>
               </div>
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 sm:p-5">
               <div className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-gray-500">Aether tools</div>
           <div className="chat-quick-actions mb-3 grid grid-cols-2 gap-1.5 border-b border-gray-800 pb-3 sm:grid-cols-3">
             <button type="button" onClick={() => { setKnowledgePanelOpen((open) => !open); setIdeaPanelOpen(false); }} className="rounded-lg border border-emerald-800/70 px-2.5 py-2 text-left text-xs text-emerald-200 hover:bg-emerald-950/40">
@@ -2198,7 +2223,9 @@ export default function ChatPage() {
                   </>
                 );
               })()}
-            </section>
+              </div>
+              </section>
+            </div>
           )}
           {selectedInputOption === "TXT file" ? (
                 <TxtInputEnvironment value={selectedTxt} onChange={setSelectedTxt} disabled={loading} onError={setError} />
