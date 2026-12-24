@@ -6454,3 +6454,217 @@ html[data-theme] :is(input, select, textarea) { color-scheme: inherit; }
     box-shadow: none !important;
   }
 }
+
+
+/* Elemental scene objects: each selected element gets its own animated particles,
+   atmospheric lighting and environmental motion behind the chat content. */
+@keyframes aether-forest-drift {
+  0%, 100% { transform: translate3d(-2%, 1%, 0) rotate(-4deg) scale(1); background-position: 0% 0%, 100% 20%, 45% 100%; }
+  50% { transform: translate3d(2%, -2%, 0) rotate(5deg) scale(1.06); background-position: 18% 35%, 82% 65%, 60% 75%; }
+}
+@keyframes aether-ocean-current {
+  0%, 100% { transform: translate3d(-2%, 1%, 0) scale(1); background-position: 0% 50%, 100% 30%, 50% 100%; }
+  50% { transform: translate3d(2%, -1%, 0) scale(1.08); background-position: 100% 50%, 0% 70%, 50% 0%; }
+}
+@keyframes aether-fire-rise {
+  0% { transform: translate3d(0, 5%, 0) scale(.96); opacity: .28; }
+  45% { opacity: .62; }
+  100% { transform: translate3d(1%, -7%, 0) scale(1.08); opacity: .34; }
+}
+@keyframes aether-ice-shimmer {
+  0%, 100% { transform: translate3d(-1%, 0, 0) rotate(-2deg); opacity: .24; filter: blur(0); }
+  50% { transform: translate3d(1%, -1%, 0) rotate(2deg); opacity: .58; filter: blur(1px); }
+}
+@keyframes aether-cosmic-nebula {
+  0%, 100% { transform: translate3d(-2%, 1%, 0) rotate(0deg) scale(1); background-position: 0% 50%, 100% 40%, 50% 0%; }
+  50% { transform: translate3d(2%, -2%, 0) rotate(7deg) scale(1.1); background-position: 100% 50%, 0% 60%, 50% 100%; }
+}
+@keyframes aether-lightning-pulse {
+  0%, 86%, 100% { opacity: .18; filter: brightness(1); }
+  88% { opacity: .72; filter: brightness(1.8); }
+  90% { opacity: .26; }
+  93% { opacity: .62; filter: brightness(1.5); }
+  96% { opacity: .2; }
+}
+@keyframes aether-particle-twinkle {
+  0%, 100% { opacity: .2; }
+  50% { opacity: .72; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .chat-shell .chat-main-surface[data-element-theme] {
+    isolation: isolate;
+    background-repeat: no-repeat;
+    background-size: 220% 220%, 180% 180%, 100% 100%;
+    animation: aether-particle-twinkle 7s ease-in-out infinite !important;
+  }
+  .chat-shell .chat-main-surface[data-element-theme]::before,
+  .chat-shell .chat-main-surface[data-element-theme]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    border-radius: inherit;
+  }
+  .chat-shell .chat-main-surface[data-element-theme]::before {
+    opacity: .42;
+    background-repeat: no-repeat;
+    background-size: 160% 160%, 140% 140%, 180% 180%;
+    will-change: transform, opacity, background-position;
+  }
+  .chat-shell .chat-main-surface[data-element-theme]::after {
+    opacity: .22;
+    background-repeat: repeat;
+    background-size: 240px 240px, 320px 320px;
+    mix-blend-mode: screen;
+    will-change: opacity, background-position;
+  }
+
+  /* Keep every actual chat control and message above the decorative scene. */
+  .chat-shell .chat-main-surface[data-element-theme] > :not(.aether-color-customizer) {
+    position: relative;
+    z-index: 1;
+  }
+  .chat-shell .chat-main-surface[data-element-theme] > .aether-color-customizer {
+    z-index: 70;
+  }
+
+  .chat-shell .chat-main-surface[data-element-theme="forest"] {
+    background-image:
+      radial-gradient(ellipse at 12% 18%, color-mix(in srgb, #10b981 13%, transparent), transparent 42%),
+      radial-gradient(ellipse at 88% 82%, color-mix(in srgb, #34d399 10%, transparent), transparent 38%),
+      linear-gradient(145deg, #07130e, #080f0c 58%, #0a1711);
+  }
+  .chat-shell .chat-main-surface[data-element-theme="forest"]::before {
+    background-image:
+      radial-gradient(ellipse at 16% 28%, #34d39930 0 2px, transparent 3px),
+      radial-gradient(ellipse at 72% 66%, #6ee7b730 0 3px, transparent 4px),
+      radial-gradient(ellipse at 48% 12%, #10b98124 0 2px, transparent 3px);
+    animation: aether-forest-drift 18s ease-in-out infinite !important;
+  }
+  .chat-shell .chat-main-surface[data-element-theme="forest"]::after {
+    background-image:
+      radial-gradient(ellipse, #6ee7b72b 0 1px, transparent 2px),
+      radial-gradient(ellipse, #10b98120 0 1px, transparent 2px);
+    animation: aether-particle-twinkle 5.5s ease-in-out infinite !important;
+  }
+
+  .chat-shell .chat-main-surface[data-element-theme="ocean"] {
+    background-image:
+      radial-gradient(ellipse at 18% 78%, #06b6d425, transparent 42%),
+      radial-gradient(ellipse at 86% 18%, #38bdf825, transparent 38%),
+      linear-gradient(160deg, #06131d, #07131a 55%, #08202a);
+    background-size: 220% 220%, 180% 180%, 100% 100%;
+    animation: aether-ocean-current 22s ease-in-out infinite !important;
+  }
+  .chat-shell .chat-main-surface[data-element-theme="ocean"]::before {
+    background-image:
+      radial-gradient(ellipse at 18% 82%, #67e8f930 0 4px, transparent 5px),
+      radial-gradient(ellipse at 74% 54%, #22d3ee26 0 3px, transparent 4px),
+      radial-gradient(ellipse at 52% 16%, #38bdf72b 0 2px, transparent 3px);
+    animation: aether-ocean-current 16s ease-in-out infinite reverse !important;
+  }
+  .chat-shell .chat-main-surface[data-element-theme="ocean"]::after {
+    background-image:
+      radial-gradient(ellipse at center, transparent 55%, #67e8f912 56%, transparent 57%),
+      radial-gradient(ellipse at center, transparent 68%, #22d3ee12 69%, transparent 70%);
+    animation: aether-ocean-current 26s linear infinite !important;
+  }
+
+  .chat-shell .chat-main-surface[data-element-theme="fire"] {
+    background-image:
+      radial-gradient(ellipse at 50% 100%, #f9731628, transparent 48%),
+      radial-gradient(ellipse at 12% 80%, #ef44441a, transparent 34%),
+      linear-gradient(155deg, #190c08, #100b09 55%, #1b0c07);
+  }
+  .chat-shell .chat-main-surface[data-element-theme="fire"]::before {
+    background-image:
+      radial-gradient(ellipse at 14% 88%, #fb923c9c 0 2px, transparent 4px),
+      radial-gradient(ellipse at 36% 74%, #f9731680 0 3px, transparent 5px),
+      radial-gradient(ellipse at 62% 92%, #fbbf2480 0 2px, transparent 4px),
+      radial-gradient(ellipse at 86% 78%, #ef444470 0 3px, transparent 5px),
+      radial-gradient(ellipse at 72% 38%, #fb923c55 0 2px, transparent 4px);
+    animation: aether-fire-rise 9s ease-in-out infinite alternate !important;
+  }
+  .chat-shell .chat-main-surface[data-element-theme="fire"]::after {
+    background-image:
+      radial-gradient(ellipse, #fdba7428 0 1px, transparent 2px),
+      radial-gradient(ellipse, #f9731622 0 1px, transparent 2px);
+    animation: aether-particle-twinkle 3.4s ease-in-out infinite !important;
+  }
+
+  .chat-shell .chat-main-surface[data-element-theme="ice"] {
+    background-image:
+      radial-gradient(ellipse at 16% 20%, #38bdf82a, transparent 42%),
+      radial-gradient(ellipse at 84% 78%, #bae6fd20, transparent 38%),
+      linear-gradient(145deg, #071521, #091722 55%, #0a1d2a);
+  }
+  .chat-shell .chat-main-surface[data-element-theme="ice"]::before {
+    background-image:
+      linear-gradient(45deg, transparent 48%, #bae6fd20 49%, transparent 50%),
+      linear-gradient(-45deg, transparent 48%, #7dd3fc18 49%, transparent 50%),
+      radial-gradient(ellipse at 28% 32%, #e0f2fe70 0 2px, transparent 4px),
+      radial-gradient(ellipse at 78% 68%, #7dd3fc55 0 3px, transparent 5px);
+    animation: aether-ice-shimmer 8s ease-in-out infinite !important;
+  }
+  .chat-shell .chat-main-surface[data-element-theme="ice"]::after {
+    background-image:
+      radial-gradient(ellipse, #e0f2fe30 0 1px, transparent 2px),
+      radial-gradient(ellipse, #7dd3fc24 0 1px, transparent 2px);
+    animation: aether-particle-twinkle 6s ease-in-out infinite !important;
+  }
+
+  .chat-shell .chat-main-surface[data-element-theme="cosmic"] {
+    background-image:
+      radial-gradient(ellipse at 18% 22%, #8b5cf632, transparent 42%),
+      radial-gradient(ellipse at 82% 78%, #c084fc25, transparent 40%),
+      linear-gradient(145deg, #0d0920, #0a0b1c 56%, #130b25);
+    background-size: 220% 220%, 180% 180%, 100% 100%;
+    animation: aether-cosmic-nebula 28s ease-in-out infinite !important;
+  }
+  .chat-shell .chat-main-surface[data-element-theme="cosmic"]::before {
+    background-image:
+      radial-gradient(ellipse at 12% 18%, #ffffffa0 0 1px, transparent 2px),
+      radial-gradient(ellipse at 42% 64%, #ddd6fe90 0 1px, transparent 2px),
+      radial-gradient(ellipse at 76% 28%, #c4b5fd90 0 2px, transparent 3px),
+      radial-gradient(ellipse at 88% 82%, #ffffff80 0 1px, transparent 2px);
+    animation: aether-cosmic-nebula 36s ease-in-out infinite reverse !important;
+  }
+  .chat-shell .chat-main-surface[data-element-theme="cosmic"]::after {
+    background-image:
+      radial-gradient(ellipse, #e9d5ff24 0 1px, transparent 2px),
+      radial-gradient(ellipse, #ffffff18 0 1px, transparent 2px);
+    animation: aether-particle-twinkle 4.8s ease-in-out infinite !important;
+  }
+
+  .chat-shell .chat-main-surface[data-element-theme="lightning"] {
+    background-image:
+      radial-gradient(ellipse at 18% 24%, #facc1522, transparent 40%),
+      radial-gradient(ellipse at 86% 72%, #38bdf81b, transparent 38%),
+      linear-gradient(145deg, #11120b, #0c1018 55%, #171407);
+  }
+  .chat-shell .chat-main-surface[data-element-theme="lightning"]::before {
+    background-image:
+      linear-gradient(112deg, transparent 0 46%, #fef08a70 46.2%, transparent 46.7% 100%),
+      linear-gradient(72deg, transparent 0 61%, #38bdf850 61.2%, transparent 61.8% 100%),
+      radial-gradient(ellipse at 24% 30%, #fef08a90 0 2px, transparent 4px),
+      radial-gradient(ellipse at 76% 72%, #fde04770 0 2px, transparent 4px);
+    animation: aether-lightning-pulse 7s steps(1, end) infinite !important;
+  }
+  .chat-shell .chat-main-surface[data-element-theme="lightning"]::after {
+    background-image:
+      radial-gradient(ellipse, #fef08a40 0 1px, transparent 2px),
+      radial-gradient(ellipse, #7dd3fc30 0 1px, transparent 2px);
+    animation: aether-particle-twinkle 3.8s ease-in-out infinite !important;
+  }
+}
+
+/* Never animate the elemental scene when the visitor requests reduced motion. */
+@media (prefers-reduced-motion: reduce) {
+  .chat-shell .chat-main-surface[data-element-theme],
+  .chat-shell .chat-main-surface[data-element-theme]::before,
+  .chat-shell .chat-main-surface[data-element-theme]::after {
+    animation: none !important;
+  }
+}
