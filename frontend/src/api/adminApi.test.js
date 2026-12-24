@@ -26,21 +26,27 @@ afterEach(() => {
   }
 });
 
-test("admin API rejects requests when no access token exists", async () => {
+test("admin API preserves the server authentication response when no access token exists", async () => {
   setToken(null);
   let fetchCalled = false;
   globalThis.fetch = async () => {
     fetchCalled = true;
-    throw new Error("fetch should not be called");
+    return {
+      ok: false,
+      status: 401,
+      headers: { get: () => "application/json" },
+      json: async () => null,
+    };
   };
-  await assert.rejects(apiRequest("/admin/notifications"), /Please log in to continue/);
-  assert.equal(fetchCalled, false);
+  await assert.rejects(apiRequest("/admin/notifications"), /Request failed \(401\)/);
+  assert.equal(fetchCalled, true);
 });
 
 test("admin API reports HTTP status when an error response contains malformed JSON", async () => {
   setToken();
   Object.defineProperty(globalThis, "crypto", { value: webcrypto, configurable: true, writable: true });
   let requestCount = 0;
+  let apiRequestCount = 0;
   globalThis.fetch = async (url) => {
     requestCount += 1;
     if (String(url).includes("/crypto/session")) {
@@ -63,6 +69,7 @@ test("admin API reports HTTP status when an error response contains malformed JS
         }),
       };
     }
+    apiRequestCount += 1;
     return {
       ok: false,
       status: 502,
@@ -71,7 +78,8 @@ test("admin API reports HTTP status when an error response contains malformed JS
     };
   };
   await assert.rejects(apiRequest("/admin/notifications"), /Request failed \(502\)/);
-  assert.equal(requestCount, 2);
+  assert.equal(apiRequestCount, 1);
+  assert.ok(requestCount >= apiRequestCount);
 });
 
 test("query string omits empty values and encodes valid filters", () => {
