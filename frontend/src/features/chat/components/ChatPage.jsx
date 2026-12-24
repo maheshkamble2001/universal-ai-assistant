@@ -48,7 +48,7 @@ function ChatFeatureModal({ children, onClose, label }) {
   if (typeof document === "undefined") return null;
   return createPortal(
     <div
-      className="fixed inset-0 z-[110] flex items-center justify-center overflow-y-auto bg-black/75 p-2 backdrop-blur-sm sm:p-4"
+      className="fixed inset-0 z-[10000] flex items-center justify-center overflow-y-auto bg-black/75 p-2 backdrop-blur-sm sm:p-4"
       role="presentation"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
@@ -110,17 +110,6 @@ export default function ChatPage() {
   const [toolUsagePanelOpen, setToolUsagePanelOpen] = useState(false);
   const [selfImprovementPanelOpen, setSelfImprovementPanelOpen] = useState(false);
   const openFeatureModal = (setOpen) => {
-    setInputPickerOpen(false);
-    setKnowledgePanelOpen(false);
-    setIdeaPanelOpen(false);
-    setProblemSolvingPanelOpen(false);
-    setResearchPanelOpen(false);
-    setDecisionPanelOpen(false);
-    setGoalPlanningPanelOpen(false);
-    setProgressTrackingPanelOpen(false);
-    setCommunicationPanelOpen(false);
-    setToolUsagePanelOpen(false);
-    setSelfImprovementPanelOpen(false);
     setOpen(true);
   };
   const [activeInputCategory, setActiveInputCategory] = useState("media");
