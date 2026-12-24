@@ -2112,7 +2112,7 @@ export default function ChatPage() {
         {/* Input */}
         <footer className="chat-divider chat-footer sticky bottom-0 z-20 min-w-0 border-t px-3 pt-5 pb-[env(safe-area-inset-bottom)] sm:px-5 sm:pt-6 sm:pb-4 md:px-8">
           {selectedAttachmentCount > 0 && (
-            <div className="mx-auto mb-3 flex w-full max-w-3xl flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-800/60 bg-emerald-950/20 px-3 py-2.5">
+            <div className="chat-attachment-summary mx-auto mb-3 flex w-full max-w-3xl flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-800/60 bg-emerald-950/20 px-3 py-2.5">
               <div className="flex min-w-0 items-center gap-2 text-xs text-emerald-100">
                 <span aria-hidden="true" className="text-base">📎</span>
                 <span className="font-semibold">{selectedAttachmentCount} {selectedAttachmentCount === 1 ? "attachment" : "attachments"} ready</span>
@@ -2539,7 +2539,7 @@ export default function ChatPage() {
           </form>
 
           {selectedAttachmentPreview && (
-            <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 p-2 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="attachment-preview-title" onClick={(event) => { if (event.target === event.currentTarget) closeSelectedAttachmentPreview(); }}>
+            <div className="chat-attachment-preview-overlay fixed inset-0 z-[100] flex items-center justify-center bg-black/75 p-2 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="attachment-preview-title" onClick={(event) => { if (event.target === event.currentTarget) closeSelectedAttachmentPreview(); }}>
               <section
                 ref={attachmentPreviewDialogRef}
                 onKeyDown={(event) => {
@@ -2556,13 +2556,13 @@ export default function ChatPage() {
                     first.focus();
                   }
                 }}
-                className="flex max-h-[94dvh] min-h-0 w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-gray-700 bg-gray-950 shadow-2xl sm:max-h-[90vh]"
+                className="chat-attachment-preview-dialog flex max-h-[94dvh] min-h-0 w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-gray-700 bg-gray-950 shadow-2xl sm:max-h-[90vh]"
               >
-                <header className="flex min-w-0 shrink-0 items-center justify-between gap-2 border-b border-gray-800 p-3 sm:gap-3 sm:p-4">
+                <header className="chat-attachment-preview-header flex min-w-0 shrink-0 items-center justify-between gap-2 border-b border-gray-800 p-3 sm:gap-3 sm:p-4">
                   <h2 id="attachment-preview-title" className="min-w-0 truncate text-sm font-medium text-gray-200">{selectedAttachmentPreview.fileName || "Attachment preview"}</h2>
                   <button ref={attachmentPreviewCloseButtonRef} type="button" onClick={closeSelectedAttachmentPreview} aria-label="Close preview" className="inline-flex h-11 min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg px-3 py-2 text-lg leading-none text-gray-400 hover:bg-gray-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">×</button>
                 </header>
-                <div className="min-h-0 min-w-0 flex-1 overflow-auto overscroll-contain p-3 sm:p-4">
+                <div className="chat-attachment-preview-content min-h-0 min-w-0 flex-1 overflow-auto overscroll-contain p-3 sm:p-4">
                   {Array.isArray(selectedAttachmentPreview.availableVersions) && selectedAttachmentPreview.availableVersions.length > 1 && (
                     <section className="mb-3 rounded-xl border border-gray-800 bg-gray-900/70 p-3">
                       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
