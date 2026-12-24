@@ -214,6 +214,7 @@ export default function ChatPage() {
   const [conversations, setConversations] = useState([]);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [colorPickerOpen, setColorPickerOpen] = useState(false);
   const [historyExpanded, setHistoryExpanded] = useState(true);
   const [workspaceExpanded, setWorkspaceExpanded] = useState(false);
 
@@ -1857,6 +1858,50 @@ export default function ChatPage() {
         onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setImageDragActive(false); }}
         onDrop={handleImageDrop}
       >
+        <div className="aether-color-customizer absolute right-3 top-3 z-[70] sm:right-5 sm:top-4">
+          <button
+            type="button"
+            onClick={() => setColorPickerOpen((open) => !open)}
+            aria-expanded={colorPickerOpen}
+            aria-controls="aether-color-palette"
+            aria-label="Customize chat colors"
+            title="Customize chat colors"
+            className="inline-flex h-10 items-center gap-2 rounded-xl border border-[var(--primary)]/40 bg-[var(--card)]/95 px-3 text-sm font-medium text-[var(--foreground)] shadow-lg backdrop-blur-md transition hover:-translate-y-0.5 hover:border-[var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+          >
+            <span aria-hidden="true">🎨</span>
+            <span className="hidden sm:inline">Colors</span>
+          </button>
+          {colorPickerOpen && (
+            <div id="aether-color-palette" role="group" aria-label="Choose chat color palette" className="absolute right-0 mt-2 w-56 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-3 text-[var(--foreground)] shadow-2xl backdrop-blur-xl">
+              <p className="mb-2 text-xs font-semibold tracking-wide opacity-75">CHAT COLOR</p>
+              <div className="grid grid-cols-3 gap-2">
+                {[
+                  { name: "Emerald", primary: "#10b981", accent: "#064e3b" },
+                  { name: "Ocean", primary: "#0ea5e9", accent: "#0c4a6e" },
+                  { name: "Violet", primary: "#8b5cf6", accent: "#4c1d95" },
+                  { name: "Rose", primary: "#f43f5e", accent: "#881337" },
+                  { name: "Amber", primary: "#f59e0b", accent: "#78350f" },
+                  { name: "Blue", primary: "#3b82f6", accent: "#1e3a8a" },
+                ].map((palette) => (
+                  <button
+                    key={palette.name}
+                    type="button"
+                    onClick={() => {
+                      updateSettings({ primary: palette.primary, accent: palette.accent });
+                      setColorPickerOpen(false);
+                    }}
+                    aria-label={palette.name + " color"}
+                    title={palette.name}
+                    className={`group flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl border border-[var(--border)] p-2 transition hover:scale-105 hover:border-[var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] ${settings.primary === palette.primary ? "ring-2 ring-[var(--primary)]" : ""}`}
+                  >
+                    <span className="h-6 w-6 rounded-full shadow-inner" style={{ background: palette.primary, boxShadow: "inset 0 1px 2px rgb(255 255 255 / 30%), 0 2px 5px rgb(0 0 0 / 20%)" }} />
+                    <span className="text-[10px]">{palette.name}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
         {!sidebarOpen && <button type="button" onClick={() => setSidebarOpen(true)} aria-label="Open chat sidebar" aria-expanded={sidebarOpen} className="aether-sidebar-toggle aether-sidebar-open-trigger pointer-events-auto absolute left-2 top-2 z-[60] inline-flex h-10 w-10 items-center justify-center rounded-xl border border-green-500/30 bg-gray-950/90 text-gray-200 shadow-lg shadow-green-950/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"><span className="aether-sidebar-toggle-mark"><img src="/aether-mark.svg" alt="" aria-hidden="true" /></span></button>}
         {imageDragActive && (
           <div className="pointer-events-none absolute inset-3 z-20 flex items-center justify-center rounded-2xl border-2 border-dashed border-primary bg-primary/20 text-center text-lg font-semibold text-white">
