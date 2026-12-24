@@ -33,6 +33,40 @@ import CommunicationPanel from "./CommunicationPanel.jsx";
 import ToolUsagePanel from "./ToolUsagePanel.jsx";
 import SelfImprovementPanel from "./SelfImprovementPanel.jsx";
 
+function ChatFeatureModal({ children, onClose, label }) {
+  useEffect(() => {
+    const handleEscape = (event) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", handleEscape);
+    return () => window.removeEventListener("keydown", handleEscape);
+  }, [onClose]);
+
+  if (typeof document === "undefined") return null;
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[110] flex items-center justify-center overflow-y-auto bg-black/75 p-2 backdrop-blur-sm sm:p-4"
+      role="presentation"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <div
+        className="my-auto max-h-[92dvh] w-full max-w-3xl overflow-y-auto overscroll-contain rounded-2xl border border-emerald-700/50 bg-gray-950 shadow-2xl"
+        role="dialog"
+        aria-modal="true"
+        aria-label={label}
+      >
+        {children}
+      </div>
+    </div>,
+    document.body
+  );
+}
+
 export default function ChatPage() {
   const { settings, updateSettings } = useTheme("aether");
   const location = useLocation();
@@ -2261,16 +2295,16 @@ export default function ChatPage() {
                   {selectedInputOption} — its dedicated input and processing connection will be added in a later step.
                 </p>
               ) : null}
-          {knowledgePanelOpen && <KnowledgeStructuringPanel onClose={() => setKnowledgePanelOpen(false)} sources={knowledgeSources} />}
-          {ideaPanelOpen && <IdeaGenerationPanel onClose={() => setIdeaPanelOpen(false)} initialPrompt={input} />}
-          {problemSolvingPanelOpen && <ProblemSolvingPanel onClose={() => setProblemSolvingPanelOpen(false)} initialProblem={input} />}
-          {researchPanelOpen && <ResearchPanel onClose={() => setResearchPanelOpen(false)} initialQuestion={input} />}
-          {decisionPanelOpen && <DecisionPanel onClose={() => setDecisionPanelOpen(false)} initialQuestion={input} />}
-          {goalPlanningPanelOpen && <GoalPlanningPanel onClose={() => setGoalPlanningPanelOpen(false)} initialGoal={input} onPlanCreated={setActiveGoalPlan} />}
-          {progressTrackingPanelOpen && <ProgressTrackingPanel onClose={() => setProgressTrackingPanelOpen(false)} initialPlan={activeGoalPlan} />}
-          {communicationPanelOpen && <CommunicationPanel onClose={() => setCommunicationPanelOpen(false)} initialPurpose={input} />}
-          {toolUsagePanelOpen && <ToolUsagePanel onClose={() => setToolUsagePanelOpen(false)} initialTask={input} />}
-          {selfImprovementPanelOpen && <SelfImprovementPanel onClose={() => setSelfImprovementPanelOpen(false)} />}
+          {knowledgePanelOpen && <ChatFeatureModal label="Knowledge structuring" onClose={() => setKnowledgePanelOpen(false)}><KnowledgeStructuringPanel onClose={() => setKnowledgePanelOpen(false)} sources={knowledgeSources} /></ChatFeatureModal>}
+          {ideaPanelOpen && <ChatFeatureModal label="Idea generation" onClose={() => setIdeaPanelOpen(false)}><IdeaGenerationPanel onClose={() => setIdeaPanelOpen(false)} initialPrompt={input} /></ChatFeatureModal>}
+          {problemSolvingPanelOpen && <ChatFeatureModal label="Problem solving" onClose={() => setProblemSolvingPanelOpen(false)}><ProblemSolvingPanel onClose={() => setProblemSolvingPanelOpen(false)} initialProblem={input} /></ChatFeatureModal>}
+          {researchPanelOpen && <ChatFeatureModal label="Research" onClose={() => setResearchPanelOpen(false)}><ResearchPanel onClose={() => setResearchPanelOpen(false)} initialQuestion={input} /></ChatFeatureModal>}
+          {decisionPanelOpen && <ChatFeatureModal label="Decision support" onClose={() => setDecisionPanelOpen(false)}><DecisionPanel onClose={() => setDecisionPanelOpen(false)} initialQuestion={input} /></ChatFeatureModal>}
+          {goalPlanningPanelOpen && <ChatFeatureModal label="Goal planning" onClose={() => setGoalPlanningPanelOpen(false)}><GoalPlanningPanel onClose={() => setGoalPlanningPanelOpen(false)} initialGoal={input} onPlanCreated={setActiveGoalPlan} /></ChatFeatureModal>}
+          {progressTrackingPanelOpen && <ChatFeatureModal label="Progress tracking" onClose={() => setProgressTrackingPanelOpen(false)}><ProgressTrackingPanel onClose={() => setProgressTrackingPanelOpen(false)} initialPlan={activeGoalPlan} /></ChatFeatureModal>}
+          {communicationPanelOpen && <ChatFeatureModal label="Communication" onClose={() => setCommunicationPanelOpen(false)}><CommunicationPanel onClose={() => setCommunicationPanelOpen(false)} initialPurpose={input} /></ChatFeatureModal>}
+          {toolUsagePanelOpen && <ChatFeatureModal label="Tool usage" onClose={() => setToolUsagePanelOpen(false)}><ToolUsagePanel onClose={() => setToolUsagePanelOpen(false)} initialTask={input} /></ChatFeatureModal>}
+          {selfImprovementPanelOpen && <ChatFeatureModal label="Aether evolution" onClose={() => setSelfImprovementPanelOpen(false)}><SelfImprovementPanel onClose={() => setSelfImprovementPanelOpen(false)} /></ChatFeatureModal>}
           <form
             onSubmit={handleSendMessage}
             className="chat-composer-wrap mx-auto flex w-full min-w-0 max-w-3xl flex-col gap-2 rounded-2xl border p-2 shadow-lg transition focus-within:border-emerald-600/70 focus-within:ring-2 focus-within:ring-emerald-500/10 sm:gap-1 sm:p-3"
