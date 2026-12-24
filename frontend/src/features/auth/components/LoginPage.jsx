@@ -167,6 +167,13 @@ export default function Login() {
           line-height: 1.2;
           letter-spacing: 0.01em;
         }
+        .aether-auth-setup-label {
+          min-height: 20px;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          white-space: nowrap;
+        }
         @media (max-width: 380px) {
           .aether-auth-method { gap: .4rem; padding-inline: .55rem; }
           .aether-auth-method > span:last-child { font-size: 8px; }
@@ -294,7 +301,7 @@ export default function Login() {
                       <Link key={method} to={`/sign-in/${method}`} className="aether-auth-method aether-auth-social-card group flex min-h-[56px] min-w-0 items-center gap-2.5 rounded-xl border border-border bg-card px-3 py-2 transition hover:border-emerald-700/45 hover:bg-emerald-50/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700/30 dark:hover:bg-emerald-950/20">
                         <span className="aether-auth-social-mark flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-border bg-muted/70 text-[13px] font-bold text-foreground transition group-hover:border-emerald-700/20 group-hover:bg-emerald-100 group-hover:text-emerald-800 dark:group-hover:bg-emerald-900/50 dark:group-hover:text-emerald-200" aria-hidden="true">{mark}</span>
                         <span className="min-w-0 flex-1 truncate text-xs font-semibold text-foreground">{label}</span>
-                        <span className="shrink-0 text-[9px] font-medium text-muted-foreground">Setup</span>
+                        <span className="aether-auth-setup-label shrink-0 rounded-md border border-border/80 bg-muted/50 px-1.5 py-1 text-[9px] font-semibold leading-none tracking-[0.01em] text-muted-foreground">Setup</span>
                       </Link>
                     ))}
                   </div>
