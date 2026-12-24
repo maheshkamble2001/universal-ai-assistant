@@ -2052,6 +2052,22 @@ export default function ChatPage() {
                 <p className="text-xs font-semibold text-gray-300">Choose input type</p>
                 <button type="button" onClick={() => setInputPickerOpen(false)} className="rounded-md px-2 py-1 text-xs text-gray-400 hover:bg-gray-800 hover:text-white">Close ×</button>
               </div>
+              <div className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-gray-500">Aether tools</div>
+          <div className="chat-quick-actions mb-3 grid grid-cols-2 gap-1.5 border-b border-gray-800 pb-3 sm:grid-cols-3">
+            <button type="button" onClick={() => { setKnowledgePanelOpen((open) => !open); setIdeaPanelOpen(false); }} className="rounded-lg border border-emerald-800/70 px-2.5 py-2 text-left text-xs text-emerald-200 hover:bg-emerald-950/40">
+              {knowledgePanelOpen ? "Close Knowledge" : "Structure Knowledge"}
+            </button>
+            <button type="button" onClick={() => { setGoalPlanningPanelOpen((open) => !open); setKnowledgePanelOpen(false); }} className="rounded-lg border border-emerald-800/70 px-2.5 py-2 text-left text-xs text-emerald-200 hover:bg-emerald-950/40">{goalPlanningPanelOpen ? "Close Plan" : "Plan Goal"}</button>
+            <button type="button" onClick={() => { setProgressTrackingPanelOpen((open) => !open); setKnowledgePanelOpen(false); }} className="rounded-lg border border-emerald-800/70 px-2.5 py-2 text-left text-xs text-emerald-200 hover:bg-emerald-950/40">{progressTrackingPanelOpen ? "Close Progress" : "Track Progress"}</button>
+            <button type="button" onClick={() => { setCommunicationPanelOpen((open) => !open); setKnowledgePanelOpen(false); }} className="rounded-lg border border-emerald-800/70 px-2.5 py-2 text-left text-xs text-emerald-200 hover:bg-emerald-950/40">{communicationPanelOpen ? "Close Communication" : "Communication"}</button>
+            <button type="button" onClick={() => { setToolUsagePanelOpen((open) => !open); setKnowledgePanelOpen(false); }} className="rounded-lg border border-emerald-800/70 px-2.5 py-2 text-left text-xs text-emerald-200 hover:bg-emerald-950/40">{toolUsagePanelOpen ? "Close Tools" : "Use Tools"}</button>
+            <button type="button" onClick={() => { setSelfImprovementPanelOpen((open) => !open); setKnowledgePanelOpen(false); }} className="rounded-lg border border-emerald-800/70 px-2.5 py-2 text-left text-xs text-emerald-200 hover:bg-emerald-950/40">{selfImprovementPanelOpen ? "Close Evolution" : "Evolve Aether"}</button>
+            <button type="button" onClick={() => { setDecisionPanelOpen((open) => !open); setKnowledgePanelOpen(false); }} className="rounded-lg border border-emerald-800/70 px-2.5 py-2 text-left text-xs text-emerald-200 hover:bg-emerald-950/40">{decisionPanelOpen ? "Close Decision" : "Decision"}</button>
+            <button type="button" onClick={() => { setResearchPanelOpen((open) => !open); setKnowledgePanelOpen(false); }} className="rounded-lg border border-emerald-800/70 px-2.5 py-2 text-left text-xs text-emerald-200 hover:bg-emerald-950/40">{researchPanelOpen ? "Close Research" : "Research"}</button>
+            <button type="button" onClick={() => { setIdeaPanelOpen((open) => !open); setKnowledgePanelOpen(false); }} className="rounded-lg border border-emerald-800/70 px-2.5 py-2 text-left text-xs text-emerald-200 hover:bg-emerald-950/40">
+              {ideaPanelOpen ? "Close Ideas" : "Generate Ideas"}
+            </button>
+          </div>
               <div className="flex flex-wrap gap-1.5 pb-2" role="group" aria-label="Input categories">
                 {[
                   { id: "media", label: "Media" },
@@ -2217,21 +2233,6 @@ export default function ChatPage() {
                   {selectedInputOption} — its dedicated input and processing connection will be added in a later step.
                 </p>
               ) : null}
-          <div className="chat-quick-actions mx-auto mb-2 flex w-full max-w-3xl flex-wrap gap-2">
-            <button type="button" onClick={() => { setKnowledgePanelOpen((open) => !open); setIdeaPanelOpen(false); }} className="rounded-lg border border-emerald-800/70 px-3 py-1.5 text-xs text-emerald-200 hover:bg-emerald-950/40">
-              {knowledgePanelOpen ? "Close Knowledge" : "Structure Knowledge"}
-            </button>
-            <button type="button" onClick={() => { setGoalPlanningPanelOpen((open) => !open); setKnowledgePanelOpen(false); }} className="rounded-lg border border-emerald-800/70 px-3 py-1.5 text-xs text-emerald-200 hover:bg-emerald-950/40">{goalPlanningPanelOpen ? "Close Plan" : "Plan Goal"}</button>
-            <button type="button" onClick={() => { setProgressTrackingPanelOpen((open) => !open); setKnowledgePanelOpen(false); }} className="rounded-lg border border-emerald-800/70 px-3 py-1.5 text-xs text-emerald-200 hover:bg-emerald-950/40">{progressTrackingPanelOpen ? "Close Progress" : "Track Progress"}</button>
-            <button type="button" onClick={() => { setCommunicationPanelOpen((open) => !open); setKnowledgePanelOpen(false); }} className="rounded-lg border border-emerald-800/70 px-3 py-1.5 text-xs text-emerald-200 hover:bg-emerald-950/40">{communicationPanelOpen ? "Close Communication" : "Communication"}</button>
-            <button type="button" onClick={() => { setToolUsagePanelOpen((open) => !open); setKnowledgePanelOpen(false); }} className="rounded-lg border border-emerald-800/70 px-3 py-1.5 text-xs text-emerald-200 hover:bg-emerald-950/40">{toolUsagePanelOpen ? "Close Tools" : "Use Tools"}</button>
-            <button type="button" onClick={() => { setSelfImprovementPanelOpen((open) => !open); setKnowledgePanelOpen(false); }} className="rounded-lg border border-emerald-800/70 px-3 py-1.5 text-xs text-emerald-200 hover:bg-emerald-950/40">{selfImprovementPanelOpen ? "Close Evolution" : "Evolve Aether"}</button>
-            <button type="button" onClick={() => { setDecisionPanelOpen((open) => !open); setKnowledgePanelOpen(false); }} className="rounded-lg border border-emerald-800/70 px-3 py-1.5 text-xs text-emerald-200 hover:bg-emerald-950/40">{decisionPanelOpen ? "Close Decision" : "Decision"}</button>
-            <button type="button" onClick={() => { setResearchPanelOpen((open) => !open); setKnowledgePanelOpen(false); }} className="rounded-lg border border-emerald-800/70 px-3 py-1.5 text-xs text-emerald-200 hover:bg-emerald-950/40">{researchPanelOpen ? "Close Research" : "Research"}</button>
-            <button type="button" onClick={() => { setIdeaPanelOpen((open) => !open); setKnowledgePanelOpen(false); }} className="rounded-lg border border-emerald-800/70 px-3 py-1.5 text-xs text-emerald-200 hover:bg-emerald-950/40">
-              {ideaPanelOpen ? "Close Ideas" : "Generate Ideas"}
-            </button>
-          </div>
           {knowledgePanelOpen && <KnowledgeStructuringPanel onClose={() => setKnowledgePanelOpen(false)} sources={knowledgeSources} />}
           {ideaPanelOpen && <IdeaGenerationPanel onClose={() => setIdeaPanelOpen(false)} initialPrompt={input} />}
           {problemSolvingPanelOpen && <ProblemSolvingPanel onClose={() => setProblemSolvingPanelOpen(false)} initialProblem={input} />}
@@ -2291,8 +2292,6 @@ export default function ChatPage() {
                 aria-label={inputPickerOpen ? "Close input options" : "Add an input"} className="flex h-10 min-h-11 min-w-11 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-700/70 text-lg text-emerald-300 transition hover:bg-emerald-950/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 disabled:opacity-40">
                 {inputPickerOpen ? "×" : "+"}
               </button>
-              <button type="button" onClick={() => setKnowledgePanelOpen((open) => !open)} disabled={loading} aria-expanded={knowledgePanelOpen} aria-label="Structure knowledge from source text" title="Structure knowledge" className="flex h-10 min-h-11 items-center gap-2 rounded-xl border border-emerald-700/70 px-3 text-xs font-medium text-emerald-300 transition hover:bg-emerald-950/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 disabled:opacity-40">✧ <span>Knowledge</span></button>
-              <button type="button" onClick={() => setProblemSolvingPanelOpen((open) => !open)} disabled={loading} aria-expanded={problemSolvingPanelOpen} aria-label="Analyze a problem" title="Problem solving" className="flex h-10 min-h-11 items-center gap-2 rounded-xl border border-emerald-700/70 px-3 text-xs font-medium text-emerald-300 transition hover:bg-emerald-950/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 disabled:opacity-40">⚙ <span>Problem</span></button>
               <div className="ml-auto flex items-center gap-2">
                 <button
                   type="button"
