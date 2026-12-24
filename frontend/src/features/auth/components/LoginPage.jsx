@@ -131,6 +131,23 @@ export default function Login() {
           box-shadow: 0 0 0 4px color-mix(in srgb, var(--login-primary) 10%, transparent), 0 10px 24px rgba(16,185,129,.08);
           border-color: color-mix(in srgb, var(--login-primary) 48%, var(--border));
         }
+        .login-floating-label {
+          top: 50%;
+          transform: translateY(-50%);
+          pointer-events: none;
+        }
+        .login-floating-label-raised {
+          top: 8px;
+          transform: translateY(0) scale(.92);
+          color: color-mix(in srgb, var(--login-primary) 78%, currentColor);
+        }
+        .login-input-shell input {
+          min-height: 3.45rem;
+          outline: none;
+        }
+        .login-input-shell input:focus-visible {
+          outline: none;
+        }
         @media (max-width: 640px) {
           .login-depth-orb-one { width: 125px; height: 125px; right: -28px; top: 12%; }
           .login-depth-orb-two { width: 58px; height: 58px; left: -12px; bottom: 10%; }
@@ -291,20 +308,22 @@ export default function Login() {
           </div>
 
           {/* === Email === */}
-          <div className="login-fade-enter space-y-2">
-            <label
-              htmlFor="email"
-              className="block text-xs font-semibold tracking-wide text-foreground/80"
-            >
-              Email address
-            </label>
+          <div className="login-fade-enter">
             <div
-              className={`login-input-shell relative min-h-12 rounded-2xl border border-border/50 bg-background/45 transition-all duration-200 ${
+              className={`login-input-shell relative min-h-14 rounded-2xl border border-border/50 bg-background/45 transition-all duration-200 ${
                 focused === "email"
                   ? "ring-2 ring-accent/30"
                   : "ring-1 ring-border/70"
               }`}
             >
+              <label
+                htmlFor="email"
+                className={`login-floating-label absolute left-11 z-10 origin-left text-[10px] font-semibold tracking-wide text-muted-foreground/75 transition-all duration-200 ${
+                  focused === "email" || email ? "login-floating-label-raised" : ""
+                }`}
+              >
+                Email address
+              </label>
               <span
                 aria-hidden="true"
                 className={`pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 transition-colors duration-200 ${
@@ -326,26 +345,28 @@ export default function Login() {
                 onBlur={() => setFocused(null)}
                 required
                 placeholder="you@example.com"
-                className="w-full rounded-2xl border-0 bg-transparent py-3 pl-11 pr-4 text-sm text-foreground placeholder:text-muted-foreground/50 focus:outline-none"
+                className="w-full rounded-2xl border-0 bg-transparent px-4 pb-2 pt-6 pl-11 text-sm text-foreground placeholder:text-transparent focus:outline-none"
               />
             </div>
           </div>
 
           {/* === Password === */}
-          <div className="login-fade-enter mt-5 space-y-2">
-            <label
-              htmlFor="password"
-              className="block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground"
-            >
-              Password
-            </label>
+          <div className="login-fade-enter mt-4">
             <div
-              className={`login-input-shell relative min-h-12 rounded-2xl border border-border/50 bg-background/45 transition-all duration-200 ${
+              className={`login-input-shell relative min-h-14 rounded-2xl border border-border/50 bg-background/45 transition-all duration-200 ${
                 focused === "password"
                   ? "ring-2 ring-accent/30"
                   : "ring-1 ring-border/70"
               }`}
             >
+              <label
+                htmlFor="password"
+                className={`login-floating-label absolute left-11 z-10 origin-left text-[10px] font-semibold tracking-wide text-muted-foreground/75 transition-all duration-200 ${
+                  focused === "password" || password ? "login-floating-label-raised" : ""
+                }`}
+              >
+                Password
+              </label>
               <span
                 aria-hidden="true"
                 className={`pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 transition-colors duration-200 ${
@@ -367,7 +388,7 @@ export default function Login() {
                 onBlur={() => setFocused(null)}
                 required
                 placeholder="••••••••"
-                className="w-full rounded-2xl border-0 bg-transparent py-3 pl-11 pr-12 text-sm text-foreground placeholder:text-muted-foreground/50 focus:outline-none"
+                className="w-full rounded-2xl border-0 bg-transparent px-4 pb-2 pt-6 pl-11 pr-12 text-sm text-foreground placeholder:text-transparent focus:outline-none"
               />
               <button
                 type="button"
