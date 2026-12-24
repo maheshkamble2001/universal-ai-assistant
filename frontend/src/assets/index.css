@@ -4808,3 +4808,47 @@ html[data-theme] :is(input, select, textarea) { color-scheme: inherit; }
     transform: none;
   }
 }
+
+/* Matching 3D Aether mark inside the collapsed-sidebar toggle. */
+.chat-shell .aether-sidebar-open-trigger {
+  perspective: 600px;
+  transform: translateZ(0);
+  transition: transform 360ms cubic-bezier(.2,.8,.2,1), border-color 260ms ease, box-shadow 360ms ease, background-color 260ms ease;
+}
+.chat-shell .aether-sidebar-open-trigger .aether-sidebar-toggle-mark {
+  display: grid;
+  width: 1.8rem;
+  height: 1.8rem;
+  place-items: center;
+  transform-style: preserve-3d;
+}
+.chat-shell .aether-sidebar-open-trigger .aether-sidebar-toggle-mark img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transform: perspective(500px) translateZ(12px) rotateY(0deg);
+  filter: drop-shadow(0 3px 7px rgb(34 197 94 / 30%));
+  transition: transform 420ms cubic-bezier(.2,.8,.2,1), filter 360ms ease;
+}
+@media (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .chat-shell .aether-sidebar-open-trigger:hover {
+    transform: translateY(-2px) rotateX(7deg);
+    border-color: rgb(74 222 128 / 65%);
+    box-shadow: 0 10px 24px rgb(20 83 45 / 35%), inset 0 1px 0 rgb(255 255 255 / 12%);
+  }
+  .chat-shell .aether-sidebar-open-trigger:hover .aether-sidebar-toggle-mark img {
+    transform: perspective(500px) translateZ(22px) rotateY(24deg) rotateX(-9deg) scale(1.12);
+    filter: drop-shadow(0 6px 11px rgb(74 222 128 / 55%));
+  }
+  .chat-shell .aether-sidebar-open-trigger:active {
+    transform: translateY(1px) scale(.94);
+  }
+}
+@media (prefers-reduced-motion: reduce), (pointer: coarse) {
+  .chat-shell .aether-sidebar-open-trigger,
+  .chat-shell .aether-sidebar-open-trigger .aether-sidebar-toggle-mark img {
+    transition: none;
+    transform: none;
+  }
+}
