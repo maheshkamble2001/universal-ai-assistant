@@ -1675,9 +1675,9 @@ export default function ChatPage() {
         <div className="chat-divider shrink-0 border-b p-4">
           <div className="aether-sidebar-brand mb-5 flex min-w-0 items-center gap-3">
             <img src="/aether-mark.svg" alt="Aether" className="aether-sidebar-brand-mark h-11 w-11 shrink-0 object-contain" />
-            <div className="aether-sidebar-brand-copy min-w-0 flex-1">
-              <h1 className="truncate text-base font-semibold tracking-wide">Aether</h1>
-              <p className="text-xs text-gray-400">AI Assistant</p>
+            <div className="aether-sidebar-brand-copy min-w-[5.5rem] flex-1">
+              <h1 className="whitespace-nowrap text-lg font-bold leading-tight tracking-wide">Aether</h1>
+              <p className="whitespace-nowrap text-xs text-gray-400">AI Assistant</p>
             </div>
             <button type="button" onClick={() => setSidebarOpen(false)} aria-label="Close chat sidebar" aria-expanded={sidebarOpen} className="aether-sidebar-toggle aether-sidebar-close-trigger inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-green-500/25 bg-gray-900/70 text-lg text-gray-300 shadow-sm hover:border-green-400/60 hover:bg-green-950/50 hover:text-green-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"><span aria-hidden="true">‹</span></button>
           </div>
