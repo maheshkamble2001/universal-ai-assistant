@@ -1932,8 +1932,8 @@ export default function ChatPage() {
         {storageUploadProgress && !storageUploadProgress.error && <div className="mx-auto mb-2 max-w-3xl rounded-xl border border-emerald-700/40 bg-emerald-950/30 px-3 py-2 text-xs text-emerald-100"><div className="flex items-center justify-between gap-3"><span className="truncate">Saving attachment: {storageUploadProgress.fileName || "File"}</span><div className="flex items-center gap-3"><span>{storageUploadProgress.totalBytes ? Math.round((storageUploadProgress.completedBytes / storageUploadProgress.totalBytes) * 100) : 0}%</span><button type="button" onClick={() => storageUploadControllerRef.current?.abort()} className="rounded-md border border-emerald-600/50 px-2 py-1 hover:bg-emerald-900/60">Cancel</button></div></div><div className="mt-2 h-1.5 overflow-hidden rounded-full bg-gray-800"><div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${storageUploadProgress.totalBytes ? Math.min(100, (storageUploadProgress.completedBytes / storageUploadProgress.totalBytes) * 100) : 3}%` }} /></div></div>}
         {storageUploadProgress?.error && <p role="status" className="mx-auto mb-2 max-w-3xl text-xs text-amber-300">Server Storage upload unavailable. Using the existing attachment transfer path. {storageUploadProgress.error}</p>}
         {/* Messages */}
-        <section className="chat-messages flex-1 overflow-y-auto px-4 py-6 md:px-8">
-          <div className="mx-auto max-w-3xl space-y-6">
+        <section className="chat-messages min-h-0 min-w-0 flex-1 overscroll-contain overflow-y-auto px-3 py-4 sm:px-4 sm:py-6 md:px-8">
+          <div className="mx-auto w-full max-w-3xl space-y-5 sm:space-y-6">
             {messages.map((message, index) => (
               <div
                 key={`${index}-${message.role}`}
@@ -2033,7 +2033,7 @@ export default function ChatPage() {
         )}
 
         {/* Input */}
-        <footer className="chat-divider chat-footer border-t p-4 md:px-8">
+        <footer className="chat-divider chat-footer min-w-0 border-t px-3 py-3 sm:p-4 md:px-8">
           {selectedAttachmentCount > 0 && (
             <div className="mx-auto mb-3 flex w-full max-w-3xl flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-800/60 bg-emerald-950/20 px-3 py-2.5">
               <div className="flex min-w-0 items-center gap-2 text-xs text-emerald-100">
@@ -2240,7 +2240,7 @@ export default function ChatPage() {
                         )}
                       </div>
                     </label>
-                    <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
                     {visibleOptions.map(([label, description]) => {
                       const selected = selectedInputOption === label;
                       return (
@@ -2287,7 +2287,7 @@ export default function ChatPage() {
                               setSelectedInputOption(label);
                             }
                           }}
-                          className={`min-w-0 rounded-lg border px-2.5 py-2.5 text-left text-xs transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${selected ? "border-emerald-500 bg-emerald-950/40 text-emerald-200" : "border-gray-700 bg-gray-950/40 text-gray-300 hover:border-gray-500 hover:bg-gray-800"}`}>
+                          className={`min-h-11 min-w-0 rounded-lg border px-3 py-2.5 text-left text-xs transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${selected ? "border-emerald-500 bg-emerald-950/40 text-emerald-200" : "border-gray-700 bg-gray-950/40 text-gray-300 hover:border-gray-500 hover:bg-gray-800"}`}>
                           <span className="block truncate font-medium">{label}</span>
                           <span className="mt-0.5 block truncate text-[10px] text-gray-500">{description}</span>
                         </button>
@@ -2360,7 +2360,7 @@ export default function ChatPage() {
           {selfImprovementPanelOpen && <SelfImprovementPanel onClose={() => setSelfImprovementPanelOpen(false)} />}
           <form
             onSubmit={handleSendMessage}
-            className="chat-composer-wrap mx-auto flex w-full max-w-3xl flex-col gap-1 rounded-2xl border p-3 shadow-lg transition focus-within:border-emerald-600/70 focus-within:ring-2 focus-within:ring-emerald-500/10"
+            className="chat-composer-wrap mx-auto flex w-full min-w-0 max-w-3xl flex-col gap-2 rounded-2xl border p-2 shadow-lg transition focus-within:border-emerald-600/70 focus-within:ring-2 focus-within:ring-emerald-500/10 sm:gap-1 sm:p-3"
           >
             <input ref={imageInputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple onChange={handleImageSelection} className="hidden" aria-label="Choose images" />
             <input ref={outlookMsgInputRef} type="file" accept=".msg,application/vnd.ms-outlook" onChange={handleOutlookMsgSelection} className="hidden" aria-label="Choose Outlook MSG email" />
@@ -2401,14 +2401,14 @@ export default function ChatPage() {
               disabled={loading}
               maxLength={4000}
             />
-            <div className="flex w-full flex-wrap items-center gap-2 border-t border-gray-700/60 pt-2">
+            <div className="flex w-full min-w-0 flex-wrap items-center gap-2 border-t border-gray-700/60 pt-2">
               <button type="button" onClick={() => setInputPickerOpen((open) => !open)} disabled={loading}
                 aria-expanded={inputPickerOpen} aria-controls="chat-input-options" title="Add an input"
-                aria-label={inputPickerOpen ? "Close input options" : "Add an input"} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-700/70 text-lg text-emerald-300 transition hover:bg-emerald-950/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 disabled:opacity-40">
+                aria-label={inputPickerOpen ? "Close input options" : "Add an input"} className="flex h-10 min-h-11 min-w-11 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-700/70 text-lg text-emerald-300 transition hover:bg-emerald-950/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 disabled:opacity-40">
                 {inputPickerOpen ? "×" : "+"}
               </button>
-              <button type="button" onClick={() => setKnowledgePanelOpen((open) => !open)} disabled={loading} aria-expanded={knowledgePanelOpen} aria-label="Structure knowledge from source text" title="Structure knowledge" className="flex h-10 items-center gap-2 rounded-xl border border-emerald-700/70 px-3 text-xs font-medium text-emerald-300 transition hover:bg-emerald-950/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 disabled:opacity-40">✧ <span>Knowledge</span></button>
-              <button type="button" onClick={() => setProblemSolvingPanelOpen((open) => !open)} disabled={loading} aria-expanded={problemSolvingPanelOpen} aria-label="Analyze a problem" title="Problem solving" className="flex h-10 items-center gap-2 rounded-xl border border-emerald-700/70 px-3 text-xs font-medium text-emerald-300 transition hover:bg-emerald-950/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 disabled:opacity-40">⚙ <span>Problem</span></button>
+              <button type="button" onClick={() => setKnowledgePanelOpen((open) => !open)} disabled={loading} aria-expanded={knowledgePanelOpen} aria-label="Structure knowledge from source text" title="Structure knowledge" className="flex h-10 min-h-11 items-center gap-2 rounded-xl border border-emerald-700/70 px-3 text-xs font-medium text-emerald-300 transition hover:bg-emerald-950/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 disabled:opacity-40">✧ <span>Knowledge</span></button>
+              <button type="button" onClick={() => setProblemSolvingPanelOpen((open) => !open)} disabled={loading} aria-expanded={problemSolvingPanelOpen} aria-label="Analyze a problem" title="Problem solving" className="flex h-10 min-h-11 items-center gap-2 rounded-xl border border-emerald-700/70 px-3 text-xs font-medium text-emerald-300 transition hover:bg-emerald-950/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 disabled:opacity-40">⚙ <span>Problem</span></button>
               <div className="ml-auto flex items-center gap-2">
                 <button
                   type="button"
@@ -2417,7 +2417,7 @@ export default function ChatPage() {
                   aria-pressed={voiceListening}
                   title={voiceListening ? "Stop voice input" : "Start voice input"}
                   aria-label={voiceListening ? "Stop voice input" : "Start voice input"}
-                  className={`flex h-10 w-10 items-center justify-center rounded-xl border text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 disabled:opacity-40 ${voiceListening ? "border-red-500 bg-red-500/15 text-red-300" : "border-gray-700 text-gray-300 hover:bg-gray-800"}`}
+                  className={`flex h-10 min-h-11 min-w-11 w-10 items-center justify-center rounded-xl border text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 disabled:opacity-40 ${voiceListening ? "border-red-500 bg-red-500/15 text-red-300" : "border-gray-700 text-gray-300 hover:bg-gray-800"}`}
                 >
                   {voiceListening ? "■" : "🎙"}
                 </button>
@@ -2426,7 +2426,7 @@ export default function ChatPage() {
                   aria-label={loading ? "Sending message" : "Send message"}
                   aria-busy={loading}
                   disabled={loading || audioRecording || (!input.trim() && selectedImages.length === 0 && selectedDocuments.length === 0 && !selectedTxt && !selectedMarkdown && !selectedPlainTextDocument && !selectedRtf && !selectedOdt && selectedHtmlDocuments.length === 0 && !selectedEbook && !selectedMhtml && !selectedEmail && !selectedOutlookMsg && !selectedPst && !selectedMbox && selectedSpreadsheets.length === 0 && selectedStructuredData.length === 0 && !selectedPresentation && !selectedDeveloperProject && selectedDeveloperFiles.length === 0 && !selectedAudio && !selectedVideo && !websiteUrl.trim())}
-                  className="chat-send-button min-w-20 rounded-xl bg-emerald-700 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-gray-950 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="chat-send-button min-h-11 min-w-20 rounded-xl bg-emerald-700 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-gray-950 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   {loading ? "Sending…" : "Send"}
                 </button>
