@@ -74,8 +74,46 @@ export function SignupPage() {
   </AuthFrame>;
 }
 export function ForgotPasswordPage() {
-  return <AuthFrame eyebrow="Account recovery" title="Forgot your password?" description="Enter the email address associated with your Aether account. Secure recovery will be connected in the functionality phase." footer={<>Remember your password? <Link to="/login" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Back to sign in</Link></>}>
-    <form className="space-y-5" onSubmit={event => event.preventDefault()}><Field label="Email address" type="email" placeholder="you@example.com" autoComplete="email" /><button type="button" title="Password recovery will be enabled later" className={`flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] px-4 text-sm font-semibold text-white ${disabledAction}`}>Send reset instructions <span className="ml-2 text-xs font-normal text-white/75">— coming soon</span></button><Link to="/reset-password" className="block text-center text-xs font-medium text-emerald-700 hover:underline dark:text-emerald-300">Preview reset password screen</Link></form>
+  const navigate = useNavigate();
+  const [email, setEmail] = useState("");
+  const [error, setError] = useState("");
+
+  function handleRecoveryStart(event) {
+    event.preventDefault();
+    const value = email.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
+      setError("Enter a valid email address to continue.");
+      return;
+    }
+    navigate("/forgot-password/check-email", { state: { email: value, demo: true } });
+  }
+
+  return <AuthFrame eyebrow="Account recovery · Step 1 of 2" title="Find your account" description="Enter the email address associated with your Aether account. We’ll show the next recovery step." footer={<>Remember your password? <Link to="/login" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Back to sign in</Link></>}>
+    <div className="mb-6 flex items-center gap-2" aria-label="Recovery progress"><span className="h-1.5 flex-1 rounded-full bg-emerald-600" /><span className="h-1.5 flex-1 rounded-full bg-muted" /><span className="ml-1 text-[10px] font-semibold text-muted-foreground">1 / 2</span></div>
+    <form className="space-y-4" onSubmit={handleRecoveryStart} noValidate>
+      <label className="block space-y-2"><span className="text-sm font-semibold text-foreground">Email address</span><input type="email" value={email} onChange={event => { setEmail(event.target.value); setError(""); }} placeholder="you@example.com" autoComplete="email" required className="h-12 w-full rounded-xl border border-border bg-background px-4 text-sm text-foreground outline-none transition focus:border-emerald-700 focus:ring-4 focus:ring-emerald-700/10" /></label>
+      {error ? <p role="alert" className="rounded-lg border border-red-300/60 bg-red-50 px-3 py-2.5 text-xs text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300">{error}</p> : null}
+      <button type="submit" className="flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#075f3f] focus:outline-none focus:ring-2 focus:ring-emerald-600/40">Continue <span className="ml-2" aria-hidden="true">→</span></button>
+      <p className="text-center text-[11px] leading-5 text-muted-foreground">UI demo only. No recovery email is sent.</p>
+    </form>
+  </AuthFrame>;
+}
+
+export function PasswordRecoverySentPage() {
+  const location = useLocation();
+  const email = location.state?.email || "";
+  return <AuthFrame eyebrow="Account recovery · Step 2 of 2" title="Check your email" description="This is the next step in the recovery journey. Actual email delivery will be connected during the authentication integration phase." footer={<>Need to use a different email? <Link to="/forgot-password" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Go back</Link></>}>
+    <div className="mb-6 flex items-center gap-2" aria-label="Recovery progress"><span className="h-1.5 flex-1 rounded-full bg-emerald-600" /><span className="h-1.5 flex-1 rounded-full bg-emerald-600" /><span className="ml-1 text-[10px] font-semibold text-muted-foreground">2 / 2</span></div>
+    <div className="rounded-2xl border border-emerald-800/15 bg-emerald-50/60 p-5 text-center dark:border-emerald-300/15 dark:bg-emerald-950/20">
+      <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-2xl text-emerald-700 shadow-sm dark:bg-emerald-900/40 dark:text-emerald-200">✉</div>
+      <h2 className="mt-4 text-sm font-semibold text-foreground">Recovery instructions preview</h2>
+      <p className="mt-2 break-all text-sm font-semibold text-emerald-800 dark:text-emerald-200">{email || "No email provided"}</p>
+      <p className="mt-2 text-xs leading-5 text-muted-foreground">In the connected flow, a secure reset link will be sent to this address. For now, nothing has been sent.</p>
+    </div>
+    <div className="mt-5 space-y-3">
+      <Link to="/reset-password" state={{ email, demo: true }} className="flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#075f3f]">Preview next: create new password <span className="ml-2" aria-hidden="true">→</span></Link>
+      <Link to="/login" className="flex h-11 w-full items-center justify-center rounded-xl border border-border text-sm font-semibold text-foreground transition hover:bg-muted/50">Return to sign in</Link>
+    </div>
   </AuthFrame>;
 }
 export function ResetPasswordPage() {
