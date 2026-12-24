@@ -73,14 +73,14 @@ export default function MarkdownMessage({ content }) {
             <button
               type="button"
               onClick={() => copyCode(codeText, blockId)}
-              className="shrink-0 rounded-md border border-gray-600 px-2.5 py-1 text-xs font-medium text-gray-200 transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+              className="min-h-11 min-w-11 shrink-0 rounded-md border border-gray-600 px-3 py-2 text-xs font-medium text-gray-200 transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
               aria-label={copyState === "Copied" ? "Code copied" : "Copy code"}
               title={copyState === "Copy failed" ? "Clipboard access unavailable" : "Copy code"}
             >
               {copyState || "Copy code"}
             </button>
           </div>
-          <pre className="max-w-full overflow-x-auto p-3 text-xs leading-6 text-gray-100 sm:p-4"><code className="font-mono">{codeText}</code></pre>
+          <pre className="max-w-full overflow-x-auto overscroll-x-contain p-3 text-[13px] leading-6 text-gray-100 sm:p-4 sm:text-sm"><code className="font-mono whitespace-pre">{codeText}</code></pre>
         </div>
       );
       continue;
@@ -140,5 +140,5 @@ export default function MarkdownMessage({ content }) {
     while (i < lines.length && lines[i].trim() && !/^\s*(#{1,6}\s|>|[-*+]\s|\d+[.)]\s|```)/.test(lines[i]) && !(i + 1 < lines.length && lines[i].includes("|") && isTableDivider(lines[i+1]))) paragraph.push(lines[i++].trim());
     blocks.push(<p key={blocks.length} className="my-3 text-[0.9375rem] leading-7 sm:text-base [overflow-wrap:anywhere]">{inlineNodes(paragraph.join(" "))}</p>);
   }
-  return <div className="chat-markdown min-w-0 break-words">{blocks}</div>;
+  return <div className="chat-markdown min-w-0 max-w-full break-words [overflow-wrap:anywhere]">{blocks}</div>;
 }
