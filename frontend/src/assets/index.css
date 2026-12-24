@@ -2999,3 +2999,183 @@ html[data-theme] :is(input, select, textarea) { color-scheme: inherit; }
     transition: none;
   }
 }
+
+
+/* Chat sidebar — conversation history and navigation; visual-only, behavior preserved. */
+.chat-shell .chat-sidebar {
+  position: relative;
+  isolation: isolate;
+  border-right-color: color-mix(in srgb, var(--primary) 20%, var(--border));
+  background:
+    radial-gradient(ellipse at 0% 0%, color-mix(in srgb, var(--primary) 10%, transparent), transparent 48%),
+    linear-gradient(165deg, color-mix(in srgb, var(--card) 97%, var(--background)), var(--background));
+  box-shadow: 12px 0 34px color-mix(in srgb, var(--foreground) 5%, transparent);
+  backdrop-filter: blur(18px);
+}
+.chat-shell .chat-sidebar > .chat-divider:first-child {
+  border-bottom-color: color-mix(in srgb, var(--primary) 17%, var(--border));
+  background: linear-gradient(145deg, color-mix(in srgb, var(--primary) 6%, transparent), transparent 72%);
+}
+.chat-shell .chat-sidebar > .chat-divider:first-child > div:first-child {
+  min-height: 3.1rem;
+  gap: 0.75rem;
+}
+.chat-shell .chat-sidebar > .chat-divider:first-child > div:first-child > div:first-child {
+  border: 1px solid color-mix(in srgb, var(--primary) 28%, var(--border));
+  border-radius: 0.95rem;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--primary) 18%, var(--card)), var(--card));
+  color: var(--primary);
+  box-shadow: 0 7px 18px color-mix(in srgb, var(--primary) 12%, transparent), inset 0 1px 0 rgb(255 255 255 / 12%);
+}
+.chat-shell .chat-sidebar > .chat-divider:first-child h1 {
+  color: var(--foreground);
+  letter-spacing: -0.025em;
+}
+.chat-shell .chat-sidebar > .chat-divider:first-child p,
+.chat-shell .chat-sidebar > .chat-divider:last-child p {
+  color: var(--muted-foreground);
+}
+.chat-shell .chat-sidebar > .chat-divider:first-child > button {
+  min-height: 2.9rem;
+  border: 1px solid color-mix(in srgb, var(--primary) 48%, var(--border));
+  border-radius: 0.9rem;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--primary) 16%, var(--card)), color-mix(in srgb, var(--primary) 7%, var(--card)));
+  color: var(--foreground);
+  box-shadow: 0 7px 18px color-mix(in srgb, var(--primary) 10%, transparent), inset 0 1px 0 rgb(255 255 255 / 10%);
+  transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
+}
+.chat-shell .chat-sidebar > .chat-divider:first-child > button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+  box-shadow: none;
+}
+.chat-shell .chat-sidebar > .chat-divider:nth-child(2) {
+  border-bottom-color: color-mix(in srgb, var(--primary) 14%, var(--border));
+  padding: 0.8rem;
+}
+.chat-shell .chat-sidebar nav a {
+  position: relative;
+  min-height: 2.8rem;
+  border: 1px solid transparent;
+  border-radius: 0.8rem;
+  color: var(--muted-foreground);
+  transition: background-color 170ms ease, border-color 170ms ease, color 170ms ease, transform 170ms ease;
+}
+.chat-shell .chat-sidebar nav a[aria-current="page"] {
+  border-color: color-mix(in srgb, var(--primary) 30%, var(--border));
+  background: linear-gradient(110deg, color-mix(in srgb, var(--primary) 16%, var(--card)), color-mix(in srgb, var(--primary) 6%, var(--card)));
+  color: var(--primary);
+  box-shadow: inset 3px 0 0 var(--primary), 0 4px 12px color-mix(in srgb, var(--primary) 7%, transparent);
+}
+.chat-shell .chat-sidebar nav a:focus-visible,
+.chat-shell .chat-sidebar > .chat-divider:first-child > button:focus-visible,
+.chat-shell .chat-sidebar [role="group"] button:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.chat-shell .chat-sidebar > div.min-h-0.min-w-0.flex-1 {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--primary) 35%, var(--border)) transparent;
+  padding: 0.85rem 0.75rem;
+}
+.chat-shell .chat-sidebar > div.min-h-0.min-w-0.flex-1 > div:first-child {
+  margin-bottom: 0.65rem;
+  color: var(--muted-foreground);
+  letter-spacing: 0.13em;
+}
+.chat-shell .chat-sidebar > div.min-h-0.min-w-0.flex-1 > div:last-child > div[role="group"] {
+  position: relative;
+  min-width: 0;
+  gap: 0.25rem;
+  border: 1px solid transparent;
+  border-radius: 0.85rem;
+  background: color-mix(in srgb, var(--card) 50%, transparent);
+  transition: transform 180ms ease, border-color 180ms ease, background-color 180ms ease, box-shadow 180ms ease;
+}
+.chat-shell .chat-sidebar > div.min-h-0.min-w-0.flex-1 > div:last-child > div[role="group"]:has(button[aria-current="true"]) {
+  border-color: color-mix(in srgb, var(--primary) 35%, var(--border));
+  background: linear-gradient(115deg, color-mix(in srgb, var(--primary) 13%, var(--card)), color-mix(in srgb, var(--card) 90%, var(--background)));
+  box-shadow: inset 3px 0 0 var(--primary), 0 5px 14px color-mix(in srgb, var(--foreground) 5%, transparent);
+}
+.chat-shell .chat-sidebar > div.min-h-0.min-w-0.flex-1 > div:last-child > div[role="group"] > button:first-child {
+  min-height: 2.85rem;
+  min-width: 0;
+  color: var(--foreground);
+}
+.chat-shell .chat-sidebar > div.min-h-0.min-w-0.flex-1 > div:last-child > div[role="group"] > button:first-child > span:first-child {
+  display: inline-flex;
+  width: 1.7rem;
+  height: 1.7rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.55rem;
+  background: color-mix(in srgb, var(--primary) 9%, var(--background));
+  font-size: 0.78rem;
+}
+.chat-shell .chat-sidebar > div.min-h-0.min-w-0.flex-1 > div:last-child > div[role="group"] > button:last-child {
+  margin-right: 0.2rem;
+  opacity: 0.5;
+  transition: opacity 160ms ease, color 160ms ease, background-color 160ms ease;
+}
+.chat-shell .chat-sidebar > div.min-h-0.min-w-0.flex-1 > div:last-child > div[role="group"]:has(button[aria-current="true"]) > button:first-child {
+  color: var(--primary);
+  font-weight: 600;
+}
+.chat-shell .chat-sidebar .chat-history-empty,
+.chat-shell .chat-sidebar .border-dashed {
+  border-radius: 1rem;
+}
+.chat-shell .chat-sidebar > .chat-divider:last-child {
+  border-top-color: color-mix(in srgb, var(--primary) 14%, var(--border));
+  background: color-mix(in srgb, var(--card) 55%, transparent);
+}
+@media (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .chat-shell .chat-sidebar > .chat-divider:first-child > button:hover:not(:disabled) {
+    transform: translateY(-2px);
+    border-color: color-mix(in srgb, var(--primary) 70%, var(--border));
+    box-shadow: 0 11px 24px color-mix(in srgb, var(--primary) 18%, transparent), inset 0 1px 0 rgb(255 255 255 / 12%);
+  }
+  .chat-shell .chat-sidebar nav a:hover {
+    transform: translateX(2px);
+    border-color: color-mix(in srgb, var(--primary) 18%, var(--border));
+    background: color-mix(in srgb, var(--primary) 7%, var(--card));
+    color: var(--foreground);
+  }
+  .chat-shell .chat-sidebar > div.min-h-0.min-w-0.flex-1 > div:last-child > div[role="group"]:hover {
+    transform: translateX(2px);
+    border-color: color-mix(in srgb, var(--primary) 24%, var(--border));
+    background: color-mix(in srgb, var(--primary) 6%, var(--card));
+    box-shadow: 0 6px 16px color-mix(in srgb, var(--foreground) 5%, transparent);
+  }
+  .chat-shell .chat-sidebar > div.min-h-0.min-w-0.flex-1 > div:last-child > div[role="group"]:hover > button:last-child,
+  .chat-shell .chat-sidebar > div.min-h-0.min-w-0.flex-1 > div:last-child > div[role="group"]:focus-within > button:last-child {
+    opacity: 1;
+  }
+}
+@media (max-width: 767px) {
+  .chat-shell .chat-sidebar {
+    max-width: 88vw;
+    box-shadow: 18px 0 42px color-mix(in srgb, var(--foreground) 14%, transparent);
+  }
+  .chat-shell .chat-sidebar > .chat-divider:first-child {
+    padding: 0.85rem;
+  }
+  .chat-shell .chat-sidebar > div.min-h-0.min-w-0.flex-1 {
+    padding: 0.7rem;
+  }
+  .chat-shell .chat-sidebar nav a,
+  .chat-shell .chat-sidebar > div.min-h-0.min-w-0.flex-1 > div:last-child > div[role="group"] > button {
+    min-height: 2.9rem;
+  }
+  .chat-shell .chat-sidebar > .chat-divider:last-child {
+    padding: 0.85rem;
+  }
+}
+@media (prefers-reduced-motion: reduce), (pointer: coarse) {
+  .chat-shell .chat-sidebar nav a,
+  .chat-shell .chat-sidebar > .chat-divider:first-child > button,
+  .chat-shell .chat-sidebar > div.min-h-0.min-w-0.flex-1 > div:last-child > div[role="group"] {
+    transition: none;
+    transform: none;
+  }
+}
