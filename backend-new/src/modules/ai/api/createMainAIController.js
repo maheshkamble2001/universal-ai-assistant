@@ -304,6 +304,11 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         try { await activityService?.record?.({ actorUserId, actorType: action.endsWith(".received") || action.endsWith(".validated") ? "USER" : "AI", module: "AI", action, entityType: "chat_request", outcome, requestId, details }); }
         catch { /* PST archive audit must never interrupt Chat AI */ }
       };
+      const recordEmailAttachmentEvent = async (sourceType, action, outcome, details = {}) => {
+        const prefix = sourceType === "outlook_msg" ? "ai.chat.outlook_msg.attachment." : sourceType === "pst" ? "ai.chat.pst.attachment." : sourceType === "mbox" ? "ai.chat.mbox.attachment." : "ai.chat.email.attachment.";
+        const writer = sourceType === "outlook_msg" ? recordOutlookMsgEvent : sourceType === "pst" ? recordPstEvent : sourceType === "mbox" ? recordMboxEvent : recordEmailEvent;
+        await writer(prefix + action, outcome, details);
+      };
       let pst = null;
       try {
         const processedPst = await processChatOutlookPst({
