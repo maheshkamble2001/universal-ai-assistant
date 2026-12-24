@@ -2559,7 +2559,7 @@ export default function ChatPage() {
             <p className="hidden px-2 pb-1 text-[10px] text-gray-500 sm:block">Enter to send · Shift+Enter for a new line</p>
           </form>
 
-          selectedAttachmentPreview && typeof document !== "undefined" && createPortal((
+          {selectedAttachmentPreview && typeof document !== "undefined" && createPortal((
             <div className="chat-attachment-preview-overlay fixed inset-0 z-[100] flex h-[100dvh] w-screen items-stretch justify-stretch bg-black/90 p-0" role="dialog" aria-modal="true" aria-labelledby="attachment-preview-title" onClick={(event) => { if (event.target === event.currentTarget) closeSelectedAttachmentPreview(); }}>
               <section
                 ref={attachmentPreviewDialogRef}
