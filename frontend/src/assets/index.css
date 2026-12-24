@@ -5732,3 +5732,55 @@ html[data-theme] :is(input, select, textarea) { color-scheme: inherit; }
   perspective: none !important;
   transform-style: flat !important;
 }
+
+
+/* Crisp flowing-light animation: visible on the shared backdrop, never on content. */
+.chat-shell .chat-main-surface {
+  overflow: hidden;
+  background-color: var(--chat-background);
+}
+.chat-shell .chat-main-surface::before,
+.chat-shell .chat-main-surface::after {
+  inset: 0;
+  border-radius: 0;
+  filter: none;
+  will-change: background-position, opacity;
+}
+.chat-shell .chat-main-surface::before {
+  opacity: .48;
+  background-image:
+    linear-gradient(112deg, transparent 0 34%, rgb(16 185 129 / 13%) 43%, rgb(45 212 191 / 22%) 49%, transparent 58% 100%),
+    linear-gradient(22deg, transparent 0 58%, rgb(134 239 172 / 12%) 66%, transparent 75% 100%),
+    radial-gradient(ellipse at 18% 18%, rgb(16 185 129 / 17%), transparent 42%),
+    radial-gradient(ellipse at 84% 76%, rgb(20 184 166 / 15%), transparent 40%);
+  background-size: 220% 220%, 240% 240%, 100% 100%, 100% 100%;
+  background-position: 0% 50%, 100% 50%, center, center;
+  animation: aether-chat-flow 20s ease-in-out infinite alternate;
+}
+.chat-shell .chat-main-surface::after {
+  opacity: .34;
+  background-image:
+    linear-gradient(132deg, transparent 0 42%, rgb(56 189 248 / 12%) 49%, transparent 57% 100%),
+    radial-gradient(ellipse at 72% 20%, rgb(74 222 128 / 14%), transparent 38%);
+  background-size: 260% 260%, 100% 100%;
+  background-position: 100% 0%, center;
+  animation: aether-chat-flow-reverse 27s ease-in-out infinite alternate;
+}
+@keyframes aether-chat-flow {
+  0% { background-position: 0% 50%, 100% 50%, center, center; }
+  100% { background-position: 100% 50%, 0% 50%, center, center; }
+}
+@keyframes aether-chat-flow-reverse {
+  0% { background-position: 100% 0%, center; }
+  100% { background-position: 0% 100%, center; }
+}
+@media (max-width: 767px) {
+  .chat-shell .chat-main-surface::before { opacity: .34; }
+  .chat-shell .chat-main-surface::after { opacity: .24; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chat-shell .chat-main-surface::before,
+  .chat-shell .chat-main-surface::after {
+    animation: none !important;
+  }
+}
