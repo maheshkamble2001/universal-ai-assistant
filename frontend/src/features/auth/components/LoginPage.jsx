@@ -145,7 +145,7 @@ export default function Login() {
         <section className="aether-auth-showcase relative hidden h-full min-h-0 overflow-hidden px-10 py-9 text-white lg:flex lg:flex-col xl:px-16 xl:py-12">
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-[0.12]" style={{ backgroundImage: "linear-gradient(rgba(255,255,255,.28) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.28) 1px, transparent 1px)", backgroundSize: "48px 48px", maskImage: "linear-gradient(to bottom, black, transparent 82%)" }} />
           <div className="relative flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white p-2">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center">
               <img src="/aether-mark.svg" alt="" className="h-full w-full object-contain" />
             </div>
             <span className="text-lg font-semibold tracking-tight">Aether</span>
@@ -213,7 +213,7 @@ export default function Login() {
         <section className="flex h-full min-h-0 items-center justify-center overflow-y-auto bg-background px-5 py-8 sm:px-10 lg:px-12 xl:px-20">
           <div className="w-full max-w-[400px]">
             <div className="mb-10 flex items-center gap-3 lg:hidden">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white p-2 shadow-sm ring-1 ring-border">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center">
                 <img src="/aether-mark.svg" alt="" className="h-full w-full object-contain" />
               </div>
               <span className="text-lg font-semibold tracking-tight text-foreground">Aether</span>
