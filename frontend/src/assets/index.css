@@ -7745,3 +7745,85 @@ html[data-theme] :is(input, select, textarea) { color-scheme: inherit; }
     transition: none !important;
   }
 }
+
+/* Responsive and theme audit: keep the composer and picker stable on narrow screens. */
+.chat-shell .chat-composer-panel,
+.chat-shell .chat-message-editor,
+.chat-shell .chat-input-modal-panel {
+  min-width: 0;
+}
+.chat-shell .chat-composer-toolbar > .ml-auto {
+  min-width: 0;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.chat-shell .chat-composer-toolbar button:focus-visible,
+.chat-shell .chat-composer-meta button:focus-visible {
+  outline: 2px solid var(--chat-primary, #10b981);
+  outline-offset: 3px;
+}
+.chat-shell .chat-message-textarea,
+.chat-shell .chat-message-preview-body,
+.chat-shell .chat-attachment-chip > span {
+  overflow-wrap: anywhere;
+}
+.chat-input-modal .chat-input-modal-body {
+  overscroll-behavior: contain;
+}
+.chat-input-modal .chat-input-option-card {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 480px) {
+  .chat-shell .chat-footer {
+    padding-inline: .65rem !important;
+    padding-top: .75rem !important;
+  }
+  .chat-shell .chat-composer-panel {
+    width: 100%;
+    gap: .45rem !important;
+    padding: .5rem !important;
+  }
+  .chat-shell .chat-composer-toolbar {
+    align-items: center;
+    gap: .4rem !important;
+  }
+  .chat-shell .chat-composer-toolbar > .ml-auto {
+    gap: .4rem !important;
+  }
+  .chat-shell .chat-composer-toolbar .chat-composer-action {
+    width: 2.35rem;
+    min-width: 2.35rem;
+    height: 2.35rem;
+    min-height: 2.35rem;
+    flex-basis: 2.35rem;
+  }
+  .chat-shell .chat-composer-toolbar .chat-send-button {
+    min-height: 2.35rem;
+    padding-inline: .65rem;
+  }
+  .chat-input-modal-panel {
+    width: min(100%, 42rem) !important;
+    max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 1rem) !important;
+  }
+  .chat-input-modal .chat-input-modal-body {
+    min-height: 0;
+    padding-bottom: max(.85rem, env(safe-area-inset-bottom)) !important;
+  }
+}
+@media (max-width: 360px) {
+  .chat-input-modal .chat-input-option-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .chat-shell .chat-composer-toolbar > .ml-auto {
+    flex: 1 1 auto;
+  }
+}
+@media (prefers-contrast: more) {
+  .chat-shell .chat-composer-panel,
+  .chat-shell .chat-message-editor,
+  .chat-input-modal-panel,
+  .chat-input-modal .chat-input-option-card {
+    border-width: 2px !important;
+  }
+}
