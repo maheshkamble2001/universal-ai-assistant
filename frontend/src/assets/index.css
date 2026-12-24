@@ -6022,3 +6022,127 @@ html[data-theme] :is(input, select, textarea) { color-scheme: inherit; }
     animation: none !important;
   }
 }
+
+
+/* Elemental theme propagation — chat messages, composer and sidebar surfaces. */
+.chat-shell:has(.chat-main-surface[data-element-theme="forest"]) {
+  --aether-element-primary: #10b981;
+  --aether-element-soft: rgba(16, 185, 129, .13);
+  --aether-element-border: rgba(16, 185, 129, .34);
+  --aether-element-glow: rgba(16, 185, 129, .18);
+}
+.chat-shell:has(.chat-main-surface[data-element-theme="ocean"]) {
+  --aether-element-primary: #06b6d4;
+  --aether-element-soft: rgba(6, 182, 212, .14);
+  --aether-element-border: rgba(6, 182, 212, .38);
+  --aether-element-glow: rgba(6, 182, 212, .2);
+}
+.chat-shell:has(.chat-main-surface[data-element-theme="fire"]) {
+  --aether-element-primary: #f97316;
+  --aether-element-soft: rgba(249, 115, 22, .14);
+  --aether-element-border: rgba(249, 115, 22, .4);
+  --aether-element-glow: rgba(249, 115, 22, .2);
+}
+.chat-shell:has(.chat-main-surface[data-element-theme="ice"]) {
+  --aether-element-primary: #38bdf8;
+  --aether-element-soft: rgba(56, 189, 248, .14);
+  --aether-element-border: rgba(56, 189, 248, .4);
+  --aether-element-glow: rgba(56, 189, 248, .2);
+}
+.chat-shell:has(.chat-main-surface[data-element-theme="cosmic"]) {
+  --aether-element-primary: #a78bfa;
+  --aether-element-soft: rgba(167, 139, 250, .15);
+  --aether-element-border: rgba(167, 139, 250, .4);
+  --aether-element-glow: rgba(167, 139, 250, .22);
+}
+.chat-shell:has(.chat-main-surface[data-element-theme="lightning"]) {
+  --aether-element-primary: #facc15;
+  --aether-element-soft: rgba(250, 204, 21, .13);
+  --aether-element-border: rgba(250, 204, 21, .4);
+  --aether-element-glow: rgba(250, 204, 21, .2);
+}
+
+/* Both sides of the conversation receive the selected elemental surface. */
+.chat-shell .chat-messages .chat-message-bubble {
+  border-color: var(--aether-element-border, rgba(16, 185, 129, .25)) !important;
+  box-shadow: 0 8px 24px var(--aether-element-glow, rgba(16, 185, 129, .12)),
+    inset 0 1px 0 rgba(255,255,255,.07) !important;
+  transition: background .35s ease, border-color .35s ease, box-shadow .35s ease, transform .25s ease;
+}
+.chat-shell .chat-messages .chat-message-assistant {
+  background: linear-gradient(145deg, color-mix(in srgb, var(--aether-element-primary, #10b981) 11%, #101b18), rgba(8, 15, 13, .96)) !important;
+}
+.chat-shell .chat-messages .chat-message-user {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--aether-element-primary, #10b981) 88%, #0b1220), color-mix(in srgb, var(--aether-element-primary, #10b981) 58%, #101827)) !important;
+  border-color: color-mix(in srgb, var(--aether-element-primary, #10b981) 70%, white) !important;
+}
+.chat-shell .chat-messages .chat-message-row > div:first-child:not(.chat-message-bubble) {
+  box-shadow: 0 0 0 2px var(--aether-element-soft, rgba(16,185,129,.13)),
+    0 5px 18px var(--aether-element-glow, rgba(16,185,129,.15));
+}
+
+/* Composer controls follow the same theme without changing their behavior. */
+.chat-shell .chat-composer-wrap {
+  border-color: var(--aether-element-border, rgba(16,185,129,.3)) !important;
+  box-shadow: 0 12px 34px var(--aether-element-glow, rgba(16,185,129,.12)),
+    inset 0 1px 0 rgba(255,255,255,.08) !important;
+}
+.chat-shell .chat-composer-wrap :is(button, textarea, input):focus-visible {
+  outline-color: var(--aether-element-primary, #10b981) !important;
+  border-color: var(--aether-element-primary, #10b981) !important;
+}
+.chat-shell .chat-composer-wrap .chat-send-button {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--aether-element-primary, #10b981) 88%, white), color-mix(in srgb, var(--aether-element-primary, #10b981) 72%, #07130e)) !important;
+  box-shadow: 0 5px 18px var(--aether-element-glow, rgba(16,185,129,.25)) !important;
+}
+
+/* Sidebar is a sibling of the chat surface; :has() mirrors the active theme there. */
+.chat-shell:has(.chat-main-surface[data-element-theme]) > .chat-sidebar {
+  border-color: var(--aether-element-border) !important;
+  background:
+    radial-gradient(ellipse at 8% 4%, var(--aether-element-soft), transparent 48%),
+    linear-gradient(180deg, color-mix(in srgb, var(--aether-element-primary) 7%, #07130e), #080f0c 58%, color-mix(in srgb, var(--aether-element-primary) 9%, #080f0c)) !important;
+  box-shadow: 10px 0 34px var(--aether-element-glow), inset -1px 0 0 rgba(255,255,255,.035) !important;
+}
+.chat-shell:has(.chat-main-surface[data-element-theme]) > .chat-sidebar .aether-sidebar-header,
+.chat-shell:has(.chat-main-surface[data-element-theme]) > .chat-sidebar .aether-sidebar-profile {
+  border-color: var(--aether-element-border) !important;
+  background: color-mix(in srgb, var(--aether-element-primary) 8%, #080f0c) !important;
+}
+.chat-shell:has(.chat-main-surface[data-element-theme]) > .chat-sidebar .aether-sidebar-new-chat,
+.chat-shell:has(.chat-main-surface[data-element-theme]) > .chat-sidebar .aether-sidebar-section-toggle,
+.chat-shell:has(.chat-main-surface[data-element-theme]) > .chat-sidebar #aether-workspace-navigation a,
+.chat-shell:has(.chat-main-surface[data-element-theme]) > .chat-sidebar #aether-chat-history-content [role="group"] > button {
+  border-color: var(--aether-element-border) !important;
+  background: linear-gradient(110deg, var(--aether-element-soft), rgba(255,255,255,.018)) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.045), 0 4px 14px var(--aether-element-glow) !important;
+}
+.chat-shell:has(.chat-main-surface[data-element-theme]) > .chat-sidebar :is(.aether-sidebar-new-chat, .aether-sidebar-section-toggle, #aether-workspace-navigation a, #aether-chat-history-content [role="group"] > button):hover {
+  border-color: var(--aether-element-primary) !important;
+  background: color-mix(in srgb, var(--aether-element-primary) 22%, #101b18) !important;
+}
+.chat-shell:has(.chat-main-surface[data-element-theme]) > .chat-sidebar .aether-sidebar-brand-mark {
+  filter: drop-shadow(0 0 10px var(--aether-element-glow));
+}
+.chat-shell:has(.chat-main-surface[data-element-theme]) > .chat-sidebar .aether-sidebar-section-panel::after {
+  background: linear-gradient(90deg, transparent, var(--aether-element-primary), transparent) !important;
+  opacity: .48;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .chat-shell .chat-messages .chat-message-bubble:hover {
+    transform: translateY(-2px);
+  }
+  .chat-shell:has(.chat-main-surface[data-element-theme]) > .chat-sidebar .aether-sidebar-new-chat:hover,
+  .chat-shell:has(.chat-main-surface[data-element-theme]) > .chat-sidebar .aether-sidebar-section-toggle:hover {
+    transform: translateY(-1px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chat-shell .chat-messages .chat-message-bubble,
+  .chat-shell .chat-composer-wrap,
+  .chat-shell:has(.chat-main-surface[data-element-theme]) > .chat-sidebar * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
