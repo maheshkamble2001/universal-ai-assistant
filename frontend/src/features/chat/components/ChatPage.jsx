@@ -1672,9 +1672,9 @@ export default function ChatPage() {
     <div data-experience="aether-ai" className="aether-ai-shell chat-shell chat-workspace relative flex h-[100dvh] min-h-0 w-full min-w-0 overflow-hidden" data-design-template={settings.designTemplate} data-user-dashboard-design={settings.userDashboardDesign || "cards"} style={{ "--chat-primary": settings.primary, "--chat-accent": settings.accent, "--chat-background": settings.background, "--chat-card": settings.card || "var(--card)", "--chat-border": settings.border || "var(--border)" }}>
       {/* Sidebar */}
       <aside
-        className={`chat-sidebar aether-sidebar-3d absolute inset-y-0 left-0 z-40 min-h-0 shrink-0 flex-col border-r border-gray-800 shadow-none transition-[width,transform] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${sidebarOpen ? "aether-sidebar-open flex w-[min(18rem,88vw)] md:w-72 translate-x-0" : "aether-sidebar-closed flex w-0 -translate-x-full overflow-hidden"}`}
+        className={`chat-sidebar aether-sidebar-3d aether-sidebar-layout absolute inset-y-0 left-0 z-40 min-h-0 shrink-0 flex-col border-r border-gray-800 shadow-none transition-[width,transform] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${sidebarOpen ? "aether-sidebar-open flex w-[min(18rem,88vw)] md:w-72 translate-x-0" : "aether-sidebar-closed flex w-0 -translate-x-full overflow-hidden"}`}
       >
-        <div className="chat-divider shrink-0 border-b p-4">
+        <div className="aether-sidebar-header chat-divider shrink-0 border-b p-4">
           <div className="aether-sidebar-brand mb-5 flex min-w-0 items-center gap-3">
             <img src="/aether-mark.svg" alt="Aether" className="aether-sidebar-brand-mark h-11 w-11 shrink-0 object-contain" />
             <div className="aether-sidebar-brand-copy flex min-w-[5.5rem] flex-1 flex-col items-start justify-center gap-0.5">
@@ -1688,7 +1688,7 @@ export default function ChatPage() {
             type="button"
             onClick={handleNewChat}
             disabled={loading}
-            className="min-h-11 w-full rounded-xl border border-gray-700 px-4 py-3 text-left font-medium transition hover:bg-gray-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-50"
+            className="aether-sidebar-new-chat min-h-11 w-full rounded-xl border border-gray-700 px-4 py-3 text-left font-medium transition hover:bg-gray-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-50"
           >
             <span className="mr-2">＋</span>
             {t("chat-new")}
@@ -1823,7 +1823,7 @@ export default function ChatPage() {
           </nav>
         </div>
 
-        <div className="chat-divider mt-auto w-full min-w-0 shrink-0 border-t border-gray-800 bg-gray-950/95 p-3">
+        <div className="aether-sidebar-profile chat-divider mt-auto w-full min-w-0 shrink-0 border-t border-gray-800 bg-gray-950/95 p-3">
           <Link
             to={loggedIn ? "/settings" : "/login"}
             aria-label={loggedIn ? "Open user profile and settings" : "Sign in"}
