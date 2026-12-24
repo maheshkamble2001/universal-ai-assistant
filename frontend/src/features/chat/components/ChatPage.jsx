@@ -1667,10 +1667,10 @@ export default function ChatPage() {
       .filter(Boolean).length;
 
   return (
-    <div data-experience="aether-ai" className="aether-ai-shell chat-shell chat-workspace flex h-[100dvh] min-h-0 w-full min-w-0 overflow-hidden" data-design-template={settings.designTemplate} data-user-dashboard-design={settings.userDashboardDesign || "cards"} style={{ "--chat-primary": settings.primary, "--chat-accent": settings.accent, "--chat-background": settings.background, "--chat-card": settings.card || "var(--card)", "--chat-border": settings.border || "var(--border)" }}>
+    <div data-experience="aether-ai" className="aether-ai-shell chat-shell chat-workspace relative flex h-[100dvh] min-h-0 w-full min-w-0 overflow-hidden" data-design-template={settings.designTemplate} data-user-dashboard-design={settings.userDashboardDesign || "cards"} style={{ "--chat-primary": settings.primary, "--chat-accent": settings.accent, "--chat-background": settings.background, "--chat-card": settings.card || "var(--card)", "--chat-border": settings.border || "var(--border)" }}>
       {/* Sidebar */}
       <aside
-        className={`chat-sidebar aether-sidebar-3d relative z-20 min-h-0 shrink-0 flex-col border-r border-gray-800 shadow-none transition-[width,transform] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${sidebarOpen ? "aether-sidebar-open flex w-[min(18rem,88vw)] md:w-72 translate-x-0" : "aether-sidebar-closed flex w-0 -translate-x-full overflow-hidden"} md:relative md:z-auto`}
+        className={`chat-sidebar aether-sidebar-3d absolute inset-y-0 left-0 z-40 min-h-0 shrink-0 flex-col border-r border-gray-800 shadow-none transition-[width,transform] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${sidebarOpen ? "aether-sidebar-open flex w-[min(18rem,88vw)] md:w-72 translate-x-0" : "aether-sidebar-closed flex w-0 -translate-x-full overflow-hidden"}`}
       >
         <div className="chat-divider shrink-0 border-b p-4">
           <div className="mb-5 flex min-w-0 items-center justify-between gap-3">
