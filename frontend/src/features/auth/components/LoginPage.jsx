@@ -105,6 +105,26 @@ export default function Login() {
           background: #ecfdf5;
           color: #047857;
         }
+        .aether-auth-method {
+          min-width: 0;
+          box-shadow: 0 1px 2px rgba(15,23,42,.025);
+          transition: border-color 160ms ease, background 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+        }
+        .aether-auth-method:hover {
+          transform: translateY(-1px);
+          box-shadow: 0 5px 14px rgba(8,80,54,.07);
+        }
+        .aether-auth-methods {
+          padding-bottom: .1rem;
+        }
+        @media (max-width: 380px) {
+          .aether-auth-method { gap: .4rem; padding-inline: .55rem; }
+          .aether-auth-method > span:last-child { font-size: 8px; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .aether-auth-method { transition: none !important; }
+          .aether-auth-method:hover { transform: none; }
+        }
         .aether-auth-submit {
           transition: transform 160ms ease, box-shadow 160ms ease, background 160ms ease;
         }
@@ -204,38 +224,69 @@ export default function Login() {
               <p className="mt-2 text-sm text-muted-foreground">Enter your Aether account details to continue.</p>
             </div>
 
-            <div className="mb-6">
-              <div className="mb-3 flex items-center justify-between gap-3">
-                <p className="text-sm font-medium text-foreground">Choose sign-in method</p>
-                <span className="text-[10px] text-muted-foreground">Password available now</span>
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <div className="flex min-h-[62px] items-center gap-2.5 rounded-xl border border-emerald-700/40 bg-emerald-50/70 px-3 py-2.5 ring-1 ring-emerald-700/10 dark:bg-emerald-950/20">
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-200">🔒</span>
-                  <span><span className="block text-xs font-semibold text-emerald-900 dark:text-emerald-100">Password</span><span className="mt-0.5 block text-[10px] text-emerald-800/75 dark:text-emerald-200/70">Available now</span></span>
+            <div className="aether-auth-methods mb-7">
+              <div className="mb-3 flex items-end justify-between gap-3">
+                <div>
+                  <p className="text-sm font-semibold text-foreground">Other ways to sign in</p>
+                  <p className="mt-1 text-[11px] text-muted-foreground">Choose a provider or passwordless method</p>
                 </div>
-                {[
-                  ["google","Google","G"],
-                  ["microsoft","Microsoft","M"],
-                  ["apple","Apple","A"],
-                  ["github","GitHub","⌘"],
-                  ["facebook","Facebook","f"],
-                  ["linkedin","LinkedIn","in"],
-                  ["email-otp","Email OTP","✉"],
-                  ["phone-otp","Phone OTP","☎"],
-                  ["passkey","Passkey","◉"],
-                  ["security-key","Security Key","⚿"],
-                ].map(([method,label,mark]) => (
-                  <Link key={method} to={`/sign-in/${method}`} className="group flex min-h-[62px] items-center gap-2.5 rounded-xl border border-border bg-card/60 px-3 py-2.5 transition hover:border-emerald-700/40 hover:bg-emerald-50/60 dark:hover:bg-emerald-950/20">
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-muted text-xs font-semibold text-foreground transition group-hover:bg-emerald-100 group-hover:text-emerald-800 dark:group-hover:bg-emerald-900/50 dark:group-hover:text-emerald-200">{mark}</span>
-                    <span className="min-w-0"><span className="block text-xs font-semibold text-foreground">{label}</span><span className="mt-0.5 block text-[10px] text-muted-foreground">Setup required</span></span>
-                  </Link>
-                ))}
+                <span className="shrink-0 rounded-full border border-border bg-muted/50 px-2.5 py-1 text-[10px] font-medium text-muted-foreground">10 methods</span>
               </div>
-              <p className="mt-2.5 text-[11px] leading-5 text-muted-foreground">Choose an alternative method to preview its sign-in screen. Provider and verification services will be connected later.</p>
+              <div className="space-y-4">
+                <div>
+                  <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Social accounts</p>
+                  <div className="grid grid-cols-2 gap-2">
+                    {[
+                      ["google","Google","G"], ["microsoft","Microsoft","M"],
+                      ["apple","Apple","A"], ["github","GitHub","⌘"],
+                      ["facebook","Facebook","f"], ["linkedin","LinkedIn","in"],
+                    ].map(([method,label,mark]) => (
+                      <Link key={method} to={`/sign-in/${method}`} className="aether-auth-method group flex min-h-[54px] min-w-0 items-center gap-2.5 rounded-xl border border-border bg-card px-3 py-2 transition hover:border-emerald-700/45 hover:bg-emerald-50/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700/30 dark:hover:bg-emerald-950/20">
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-muted/70 text-xs font-bold text-foreground transition group-hover:border-emerald-700/20 group-hover:bg-emerald-100 group-hover:text-emerald-800 dark:group-hover:bg-emerald-900/50 dark:group-hover:text-emerald-200">{mark}</span>
+                        <span className="min-w-0 flex-1 truncate text-xs font-semibold text-foreground">{label}</span>
+                        <span className="shrink-0 text-[9px] font-medium text-muted-foreground">Setup</span>
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">One-time code</p>
+                  <div className="grid grid-cols-2 gap-2">
+                    {[
+                      ["email-otp","Email OTP","✉"], ["phone-otp","Phone OTP","☎"],
+                    ].map(([method,label,mark]) => (
+                      <Link key={method} to={`/sign-in/${method}`} className="aether-auth-method group flex min-h-[54px] min-w-0 items-center gap-2.5 rounded-xl border border-border bg-card px-3 py-2 transition hover:border-emerald-700/45 hover:bg-emerald-50/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700/30 dark:hover:bg-emerald-950/20">
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-muted/70 text-sm text-foreground transition group-hover:border-emerald-700/20 group-hover:bg-emerald-100 group-hover:text-emerald-800 dark:group-hover:bg-emerald-900/50 dark:group-hover:text-emerald-200">{mark}</span>
+                        <span className="min-w-0 flex-1 truncate text-xs font-semibold text-foreground">{label}</span>
+                        <span className="shrink-0 text-[9px] font-medium text-muted-foreground">Setup</span>
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Device security</p>
+                  <div className="grid grid-cols-2 gap-2">
+                    {[
+                      ["passkey","Passkey","◉"], ["security-key","Security Key","⚿"],
+                    ].map(([method,label,mark]) => (
+                      <Link key={method} to={`/sign-in/${method}`} className="aether-auth-method group flex min-h-[54px] min-w-0 items-center gap-2.5 rounded-xl border border-border bg-card px-3 py-2 transition hover:border-emerald-700/45 hover:bg-emerald-50/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700/30 dark:hover:bg-emerald-950/20">
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-muted/70 text-sm text-foreground transition group-hover:border-emerald-700/20 group-hover:bg-emerald-100 group-hover:text-emerald-800 dark:group-hover:bg-emerald-900/50 dark:group-hover:text-emerald-200">{mark}</span>
+                        <span className="min-w-0 flex-1 truncate text-xs font-semibold text-foreground">{label}</span>
+                        <span className="shrink-0 text-[9px] font-medium text-muted-foreground">Setup</span>
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              </div>
+              <p className="mt-3 rounded-lg bg-muted/45 px-3 py-2 text-[10px] leading-4 text-muted-foreground">These options open their dedicated sign-in screens. Authentication providers and verification services are not connected yet.</p>
             </div>
 
-            <form className="space-y-5" onSubmit={handleSubmit} noValidate>
+            <div className="mb-3 flex items-center gap-3">
+              <span className="h-px flex-1 bg-border" />
+              <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Or use your password</span>
+              <span className="h-px flex-1 bg-border" />
+            </div>
+            <form id="password-login" className="space-y-5" onSubmit={handleSubmit} noValidate>
               <div className="space-y-2">
                 <label htmlFor="email" className="block text-sm font-medium text-foreground">Email address</label>
                 <div className="aether-auth-field flex items-center gap-3 rounded-xl border px-4">
