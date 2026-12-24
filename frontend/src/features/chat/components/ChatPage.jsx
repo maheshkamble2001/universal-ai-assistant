@@ -2147,7 +2147,7 @@ export default function ChatPage() {
             </div>
           )}
           {selectedSpreadsheets.length > 0 && (
-            <div className="mx-3 mb-3 flex min-w-0 flex-wrap items-center gap-2 rounded-xl border border-gray-700 p-2 sm:mx-auto sm:max-w-3xl">
+            <div className="chat-attachment-list mx-3 mb-3 flex min-w-0 flex-wrap items-center gap-2 rounded-xl border border-gray-700 p-2 sm:mx-auto sm:max-w-3xl">
               {selectedSpreadsheets.map((spreadsheet, index) => (
                 <div key={`${spreadsheet.fileName}-${index}`} className="flex min-h-11 min-w-0 max-w-full items-center gap-2 rounded-lg bg-gray-900 px-3 py-2">
                   <span aria-hidden="true">📊</span><span className="min-w-0 max-w-[min(10rem,42vw)] truncate text-xs text-gray-300">{spreadsheet.fileName}</span>
@@ -2219,7 +2219,7 @@ export default function ChatPage() {
           {selectedDocuments.length > 0 && (
             <div className="mx-3 mb-3 flex min-w-0 flex-wrap items-center gap-2 rounded-xl border border-gray-700 p-2 sm:mx-auto sm:max-w-3xl">
               {selectedDocuments.map((document, index) => (
-                <div key={`${document.fileName}-${index}`} className="flex min-h-11 min-w-0 max-w-full items-center gap-2 rounded-lg bg-gray-900 px-3 py-2">
+                <div key={`${document.fileName}-${index}`} className="chat-attachment-chip chat-document-chip flex min-h-11 min-w-0 max-w-full items-center gap-2 rounded-lg bg-gray-900 px-3 py-2">
                   <span aria-hidden="true">📄</span><span className="min-w-0 max-w-[min(10rem,42vw)] truncate text-xs text-gray-300">{document.fileName}</span>
                   <InputAttachmentActions item={document} onPreview={setSelectedAttachmentPreview} onRemove={() => setSelectedDocuments((current) => current.filter((_, itemIndex) => itemIndex !== index))} disabled={loading} />
                 </div>
@@ -2230,7 +2230,7 @@ export default function ChatPage() {
           {selectedImages.length > 0 && (
             <div className="mx-3 mb-3 flex min-w-0 flex-wrap items-center gap-2 rounded-xl border border-gray-700 p-2 sm:mx-auto sm:max-w-3xl">
               {selectedImages.map((image, index) => (
-                <div key={`${image.fileName}-${index}`} className="flex min-h-14 min-w-0 max-w-full items-center gap-2 rounded-lg bg-gray-900 p-1">
+                <div key={`${image.fileName}-${index}`} className="chat-attachment-chip chat-image-chip flex min-h-14 min-w-0 max-w-full items-center gap-2 rounded-lg bg-gray-900 p-1">
                   <img src={image.dataUrl} alt={`Selected image ${index + 1}`} className="h-12 w-12 shrink-0 rounded-lg object-cover" />
                   <span className="min-w-0 max-w-[min(6rem,30vw)] truncate text-xs text-gray-300">{image.fileName}</span>
                   <InputAttachmentActions item={image} onPreview={setSelectedAttachmentPreview} onRemove={() => setSelectedImages((current) => current.filter((_, itemIndex) => itemIndex !== index))} disabled={loading} />
