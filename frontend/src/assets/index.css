@@ -5366,3 +5366,77 @@ html[data-theme] :is(input, select, textarea) { color-scheme: inherit; }
     transform: none !important;
   }
 }
+
+
+/* Keep chat input partitions compact and aligned with the composer width. */
+.chat-shell .chat-footer > div:not(.chat-input-modal) {
+  width: min(100%, 860px);
+  max-width: 860px;
+  margin-inline: auto;
+  margin-bottom: 6px;
+  min-height: 0;
+  padding: 6px 9px;
+  border-radius: 12px;
+  gap: 6px;
+  box-sizing: border-box;
+}
+.chat-shell .chat-footer > div:not(.chat-input-modal) > div {
+  min-height: 0;
+}
+.chat-shell .chat-footer > div:not(.chat-input-modal) :is(span, button) {
+  min-width: 0;
+}
+.chat-shell .chat-footer > div:not(.chat-input-modal) > div > div {
+  min-height: 0;
+}
+.chat-shell .chat-input-modal-panel {
+  width: min(100%, 900px);
+}
+.chat-shell .chat-input-modal-panel > div:nth-child(2) {
+  padding: 12px;
+}
+.chat-shell .chat-input-modal-panel .chat-quick-actions {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 10px;
+  padding: 4px 0 10px;
+}
+.chat-shell .chat-input-modal-panel [aria-label="Input categories"] {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  padding-bottom: 10px;
+}
+.chat-shell .chat-input-modal-panel [aria-label="Input categories"] button {
+  min-width: 0;
+  padding: 7px 8px;
+  text-align: center;
+}
+.chat-shell .chat-input-modal-panel .grid.grid-cols-1.gap-2 {
+  gap: 7px;
+}
+.chat-shell .chat-input-modal-panel .grid.grid-cols-1.gap-2 > button {
+  min-height: 54px;
+  padding: 8px 10px;
+  border-radius: 10px;
+}
+.chat-shell .chat-input-modal-panel label > div {
+  min-height: 36px;
+}
+@media (min-width: 640px) {
+  .chat-shell .chat-input-modal-panel > div:nth-child(2) {
+    padding: 14px 16px;
+  }
+}
+@media (max-width: 520px) {
+  .chat-shell .chat-footer > div:not(.chat-input-modal) {
+    width: 100%;
+    padding: 6px 8px;
+  }
+  .chat-shell .chat-input-modal-panel .chat-quick-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .chat-shell .chat-input-modal-panel [aria-label="Input categories"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
