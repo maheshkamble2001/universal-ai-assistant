@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import useMasterAdminLogin from "../hooks/useMasterAdminLogin";
+import useAccountLogin from "../hooks/useMasterAdminLogin";
 import useTheme from "../../../hooks/useTheme";
 
 export default function Login() {
@@ -11,13 +11,25 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [focused, setFocused] = useState(null);
-  const { login, loading, error } = useMasterAdminLogin();
+  const { login, loading, error } = useAccountLogin();
 
   async function handleSubmit(event) {
     event.preventDefault();
     const authenticated = await login(email, password);
     if (authenticated) {
-      navigate("/admin", { replace: true });
+      let user = null;
+      try {
+        user = JSON.parse(sessionStorage.getItem("user") || "null");
+      } catch {
+        user = null;
+      }
+      const isMasterAdmin =
+        user?.isMasterAdmin === true ||
+        user?.isMasterAdmin === 1 ||
+        user?.isMasterAdmin === "1";
+      navigate(isMasterAdmin && Number(user?.roleId) === 1 ? "/admin" : "/chat", {
+        replace: true,
+      });
     }
   }
 
@@ -115,11 +127,11 @@ export default function Login() {
             </p>
 
             <h1 className="login-shimmer-text mt-2 text-[28px] font-bold leading-tight tracking-tight">
-              Admin sign in
+              Sign in to Aether
             </h1>
 
             <p className="page-description mt-2 max-w-[300px] text-sm leading-relaxed text-muted-foreground">
-              Sign in using your Master Admin account to access the control center.
+              Access your Aether account to continue.
             </p>
           </div>
 
@@ -282,7 +294,7 @@ export default function Login() {
               <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
               <path d="M7 11V7a5 5 0 0 1 10 0v4" />
             </svg>
-            <span>Secured · Master Admin only</span>
+            <span>Secured · Aether account access</span>
           </div>
         </form>
       </div>
