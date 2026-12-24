@@ -1673,16 +1673,13 @@ export default function ChatPage() {
         className={`chat-sidebar aether-sidebar-3d absolute inset-y-0 left-0 z-40 min-h-0 shrink-0 flex-col border-r border-gray-800 shadow-none transition-[width,transform] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${sidebarOpen ? "aether-sidebar-open flex w-[min(18rem,88vw)] md:w-72 translate-x-0" : "aether-sidebar-closed flex w-0 -translate-x-full overflow-hidden"}`}
       >
         <div className="chat-divider shrink-0 border-b p-4">
-          <div className="mb-5 flex min-w-0 items-center justify-between gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-lg font-bold">
-              AI
-            </div>
-
-            <div>
-              <div className="flex items-center gap-2"><img src="/aether-mark.svg" alt="" className="h-7 w-7 object-contain" /><h1 className="font-semibold">Aether</h1></div>
+          <div className="aether-sidebar-brand mb-5 flex min-w-0 items-center gap-3">
+            <img src="/aether-mark.svg" alt="Aether" className="aether-sidebar-brand-mark h-11 w-11 shrink-0 object-contain" />
+            <div className="aether-sidebar-brand-copy min-w-0 flex-1">
+              <h1 className="truncate text-base font-semibold tracking-wide">Aether</h1>
               <p className="text-xs text-gray-400">AI Assistant</p>
             </div>
-            <button type="button" onClick={() => setSidebarOpen(false)} aria-label="Close chat sidebar" aria-expanded={sidebarOpen} className="aether-sidebar-toggle inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-gray-400 hover:bg-gray-800 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">×</button>
+            <button type="button" onClick={() => setSidebarOpen(false)} aria-label="Close chat sidebar" aria-expanded={sidebarOpen} className="aether-sidebar-toggle aether-sidebar-close-trigger inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-green-500/25 bg-gray-900/70 text-lg text-gray-300 shadow-sm hover:border-green-400/60 hover:bg-green-950/50 hover:text-green-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"><span aria-hidden="true">‹</span></button>
           </div>
 
           <button
