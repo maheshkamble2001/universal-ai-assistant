@@ -5455,3 +5455,11 @@ html[data-theme] :is(input, select, textarea) { color-scheme: inherit; }
 .chat-shell .chat-footer .chat-composer-wrap {
   margin-top: 0;
 }
+
+
+/* Keep the message/composer boundary fully transparent. */
+.chat-shell .chat-footer {
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
