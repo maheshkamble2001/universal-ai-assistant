@@ -38,6 +38,9 @@ export default function ChatPage() {
   const updateSettingsRef = useRef(updateSettings);
   updateSettingsRef.current = updateSettings;
   const userPreferences = settings.userPreferences || {};
+  const userPreferencesRef = useRef(userPreferences);
+  userPreferencesRef.current = userPreferences;
+  const preferredChatProfileId = String(userPreferences.preferredChatProfileId || "");
   const assistantName = typeof userPreferences.assistantName === "string" && userPreferences.assistantName.trim()
     ? userPreferences.assistantName.trim()
     : "Aether";
@@ -175,7 +178,7 @@ export default function ChatPage() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
 
   const [profiles, setProfiles] = useState([]);
-  const [selectedProfileId, setSelectedProfileId] = useState(String(userPreferences.preferredChatProfileId || ""));
+  const [selectedProfileId, setSelectedProfileId] = useState(preferredChatProfileId);
   const responseLanguage = userPreferences.responseLanguage || "auto";
   const [voiceListening, setVoiceListening] = useState(false);
   const [voiceStatus, setVoiceStatus] = useState("");
@@ -192,7 +195,8 @@ export default function ChatPage() {
         if (cancelled || result?.success !== true || !result?.data?.preferences) return;
         const preferences = result.data.preferences;
         updateSettingsRef.current({ userPreferences: preferences });
-        setSelectedProfileId((currentId) => currentId || String(preferences.preferredChatProfileId || ""));
+        const savedProfileId = String(preferences.preferredChatProfileId || "");
+        setSelectedProfileId((currentId) => currentId || (profiles.some((profile) => String(profile.id) === savedProfileId) ? savedProfileId : ""));
         const savedName = typeof preferences.assistantName === "string" && preferences.assistantName.trim()
           ? preferences.assistantName.trim()
           : "Aether";
@@ -239,14 +243,9 @@ export default function ChatPage() {
       // If a previously selected profile is no longer available,
       // return to the default assistant.
       setSelectedProfileId((currentId) => {
-        if (
-          currentId &&
-          availableProfiles.some((profile) => String(profile.id) === currentId)
-        ) {
-          return currentId;
-        }
-
-        return "";
+        if (currentId && availableProfiles.some((profile) => String(profile.id) === currentId)) return currentId;
+        const preferredId = String(userPreferencesRef.current.preferredChatProfileId || "");
+        return availableProfiles.some((profile) => String(profile.id) === preferredId) ? preferredId : "";
       });
     } catch (err) {
       console.error("AI Profiles error:", err);
@@ -967,6 +966,7 @@ export default function ChatPage() {
   function handleNewChat() {
     if (loading) return;
 
+    setSelectedProfileId(preferredChatProfileId);
     setConversationId(null);
     setMessages([initialMessage]);
     setInput("");
@@ -989,7 +989,6 @@ export default function ChatPage() {
     setSelectedVideo(null);
     setWebsiteUrl("");
     setError("");
-    setProviderInfo(null);
     inputRef.current?.focus();
   }
 
