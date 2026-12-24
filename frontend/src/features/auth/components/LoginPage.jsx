@@ -264,6 +264,7 @@ export default function Login() {
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-3">
                   <label htmlFor="password" className="block text-sm font-medium text-foreground">Password</label>
+                  <span aria-disabled="true" title="Password recovery will be available later" className="cursor-not-allowed text-xs font-semibold text-emerald-700/70 dark:text-emerald-300/70">Forgot password?</span>
                 </div>
                 <div className="aether-auth-field flex items-center gap-3 rounded-xl border px-4">
                   <span className="aether-auth-field-icon" aria-hidden="true">
@@ -322,6 +323,7 @@ export default function Login() {
 
             <div className="mt-7 border-t border-border pt-6 text-center">
               <p className="text-xs leading-5 text-muted-foreground">Additional sign-in methods can be managed from Profile → Security after signing in.</p>
+              <p className="mt-5 text-sm text-muted-foreground">New to Aether? <span aria-disabled="true" title="Account creation will be available later" className="cursor-not-allowed font-semibold text-emerald-700/70 dark:text-emerald-300/70">Create an account</span></p>
               <p className="mt-5 text-[11px] text-muted-foreground/60">Secure access to your Aether workspace</p>
             </div>
           </div>
