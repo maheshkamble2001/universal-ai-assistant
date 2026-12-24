@@ -7554,3 +7554,97 @@ html[data-theme] :is(input, select, textarea) { color-scheme: inherit; }
     transform: none !important;
   }
 }
+
+
+/* Composer action refinement: distinct attachment, voice and send affordances. */
+.chat-shell .chat-composer-toolbar .chat-composer-attach {
+  border-color: color-mix(in srgb, var(--chat-primary, #10b981) 34%, var(--chat-border, #334155));
+  background: color-mix(in srgb, var(--chat-primary, #10b981) 8%, var(--chat-card, #101b18));
+  color: var(--chat-primary, #10b981);
+}
+.chat-shell .chat-composer-toolbar .chat-composer-attach:hover:not(:disabled) {
+  border-color: var(--chat-primary, #10b981);
+  background: color-mix(in srgb, var(--chat-primary, #10b981) 17%, var(--chat-card, #101b18));
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--chat-primary, #10b981) 15%, transparent);
+}
+.chat-shell .chat-composer-toolbar .chat-composer-voice {
+  position: relative;
+  overflow: visible;
+  border-color: color-mix(in srgb, var(--chat-primary, #10b981) 36%, var(--chat-border, #334155));
+  background: color-mix(in srgb, var(--chat-primary, #10b981) 7%, var(--chat-card, #101b18));
+  color: var(--chat-primary, #10b981);
+}
+.chat-shell .chat-composer-toolbar .chat-composer-voice:hover:not(:disabled) {
+  border-color: var(--chat-primary, #10b981);
+  background: color-mix(in srgb, var(--chat-primary, #10b981) 16%, var(--chat-card, #101b18));
+}
+.chat-shell .chat-composer-toolbar .chat-composer-voice.is-listening {
+  border-color: #ef4444;
+  background: color-mix(in srgb, #ef4444 17%, var(--chat-card, #101b18));
+  color: #f87171;
+  box-shadow: 0 0 0 3px rgb(239 68 68 / 10%), 0 4px 16px rgb(239 68 68 / 13%);
+}
+.chat-shell .chat-composer-toolbar .chat-composer-voice.is-listening::after {
+  position: absolute;
+  inset: -4px;
+  border: 1px solid rgb(239 68 68 / 42%);
+  border-radius: 1rem;
+  content: "";
+  pointer-events: none;
+  animation: aether-voice-active-ring 1.8s ease-out infinite;
+}
+@keyframes aether-voice-active-ring {
+  0% { opacity: .65; transform: scale(.94); }
+  75%, 100% { opacity: 0; transform: scale(1.16); }
+}
+.chat-shell .chat-composer-toolbar .chat-send-button {
+  position: relative;
+  min-width: 6.25rem;
+  border: 1px solid color-mix(in srgb, var(--chat-primary, #10b981) 70%, white 5%) !important;
+  background: linear-gradient(135deg,
+    color-mix(in srgb, var(--chat-primary, #10b981) 90%, white 10%),
+    color-mix(in srgb, var(--chat-primary, #10b981) 78%, #064e3b 22%)) !important;
+  color: #fff !important;
+  box-shadow: 0 5px 16px color-mix(in srgb, var(--chat-primary, #10b981) 24%, transparent),
+    inset 0 1px 0 rgb(255 255 255 / 20%);
+  transition: transform 150ms ease, box-shadow 150ms ease, filter 150ms ease;
+}
+.chat-shell .chat-composer-toolbar .chat-send-button:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--chat-primary, #10b981) 30%, transparent),
+    inset 0 1px 0 rgb(255 255 255 / 24%);
+}
+.chat-shell .chat-composer-toolbar .chat-send-button:active:not(:disabled) {
+  transform: translateY(0) scale(.98);
+  filter: brightness(.98);
+}
+.chat-shell .chat-composer-toolbar .chat-send-button:disabled {
+  border-color: var(--chat-border, #334155) !important;
+  background: color-mix(in srgb, var(--chat-card, #101b18) 90%, var(--chat-border, #334155)) !important;
+  color: var(--muted-foreground, #94a3b8) !important;
+  box-shadow: none;
+  filter: none;
+}
+.chat-shell .chat-composer-toolbar .chat-send-button > span {
+  white-space: nowrap;
+}
+@media (max-width: 480px) {
+  .chat-shell .chat-composer-toolbar .chat-send-button {
+    min-width: 2.75rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chat-shell .chat-composer-toolbar .chat-composer-voice.is-listening::after {
+    animation: none;
+    opacity: .5;
+    transform: none;
+  }
+  .chat-shell .chat-composer-toolbar .chat-send-button {
+    transition: none !important;
+  }
+  .chat-shell .chat-composer-toolbar .chat-send-button:hover:not(:disabled),
+  .chat-shell .chat-composer-toolbar .chat-send-button:active:not(:disabled) {
+    transform: none;
+  }
+}
