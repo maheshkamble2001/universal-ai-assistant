@@ -6166,3 +6166,60 @@ html[data-theme] :is(input, select, textarea) { color-scheme: inherit; }
 .chat-shell:has(.chat-main-surface[data-element-theme]) > .chat-sidebar .aether-sidebar-section-toggle:hover {
   transform: none !important;
 }
+
+
+/* Palette selection drives the complete chat UI; elemental choice only supplies its style identity. */
+.chat-shell {
+  --aether-element-primary: var(--chat-primary, #10b981);
+  --aether-element-soft: color-mix(in srgb, var(--chat-primary, #10b981) 14%, transparent);
+  --aether-element-border: color-mix(in srgb, var(--chat-primary, #10b981) 38%, transparent);
+  --aether-element-glow: color-mix(in srgb, var(--chat-primary, #10b981) 22%, transparent);
+}
+.chat-shell .chat-main-surface {
+  background-color: color-mix(in srgb, var(--chat-background, #07130e) 94%, var(--chat-primary, #10b981) 6%);
+}
+.chat-shell .chat-messages .chat-message-user {
+  background: linear-gradient(135deg,
+    color-mix(in srgb, var(--chat-primary, #10b981) 90%, #0b1220),
+    color-mix(in srgb, var(--chat-primary, #10b981) 62%, #101827)) !important;
+  border-color: color-mix(in srgb, var(--chat-primary, #10b981) 72%, white) !important;
+}
+.chat-shell .chat-messages .chat-message-assistant {
+  border-color: color-mix(in srgb, var(--chat-primary, #10b981) 32%, var(--chat-border, #334155)) !important;
+  background: linear-gradient(145deg,
+    color-mix(in srgb, var(--chat-primary, #10b981) 10%, var(--chat-card, #101b18)),
+    var(--chat-card, #080f0c)) !important;
+}
+.chat-shell .chat-composer-wrap {
+  border-color: color-mix(in srgb, var(--chat-primary, #10b981) 42%, var(--chat-border, #334155)) !important;
+  background: color-mix(in srgb, var(--chat-card, #101b18) 94%, var(--chat-primary, #10b981) 6%);
+}
+.chat-shell .chat-composer-wrap .chat-send-button {
+  background: linear-gradient(135deg,
+    color-mix(in srgb, var(--chat-primary, #10b981) 88%, white),
+    color-mix(in srgb, var(--chat-primary, #10b981) 72%, #07130e)) !important;
+}
+.chat-shell > .chat-sidebar {
+  border-color: color-mix(in srgb, var(--chat-primary, #10b981) 38%, var(--chat-border, #334155)) !important;
+  background:
+    radial-gradient(ellipse at 8% 4%, color-mix(in srgb, var(--chat-primary, #10b981) 16%, transparent), transparent 48%),
+    linear-gradient(180deg,
+      color-mix(in srgb, var(--chat-background, #07130e) 90%, var(--chat-primary, #10b981) 10%),
+      var(--chat-background, #080f0c) 62%) !important;
+}
+.chat-shell > .chat-sidebar :is(.aether-sidebar-header, .aether-sidebar-profile) {
+  border-color: color-mix(in srgb, var(--chat-primary, #10b981) 35%, var(--chat-border, #334155)) !important;
+  background: color-mix(in srgb, var(--chat-card, #080f0c) 90%, var(--chat-primary, #10b981) 10%) !important;
+}
+.chat-shell > .chat-sidebar :is(.aether-sidebar-new-chat, .aether-sidebar-section-toggle, #aether-workspace-navigation a, #aether-chat-history-content [role="group"] > button) {
+  border-color: color-mix(in srgb, var(--chat-primary, #10b981) 36%, var(--chat-border, #334155)) !important;
+}
+.chat-shell > .chat-sidebar :is(.aether-sidebar-new-chat, .aether-sidebar-section-toggle, #aether-workspace-navigation a, #aether-chat-history-content [role="group"] > button):hover,
+.chat-shell > .chat-sidebar :is(.aether-sidebar-new-chat, .aether-sidebar-section-toggle)[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--chat-primary, #10b981) 18%, var(--chat-card, #101b18)) !important;
+  border-color: var(--chat-primary, #10b981) !important;
+}
+.chat-shell .aether-color-customizer button:focus-visible,
+.chat-shell .chat-composer-wrap :is(button, textarea, input):focus-visible {
+  outline-color: var(--chat-primary, #10b981) !important;
+}
