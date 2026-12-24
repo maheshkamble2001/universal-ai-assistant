@@ -188,7 +188,7 @@ export default function Login() {
           <div className="login-card-enter relative w-full max-w-[440px]">
             <div aria-hidden="true" className="absolute -inset-3 rounded-[32px] bg-gradient-to-br from-emerald-500/10 via-transparent to-lime-400/10 blur-2xl" />
         <form
-          className="login-card relative w-full rounded-[22px] border border-border/60 bg-card/95 p-4 shadow-[0_24px_80px_-24px_rgba(0,0,0,0.22)] backdrop-blur-2xl sm:p-5 dark:shadow-[0_24px_80px_-24px_rgba(0,0,0,0.65)]"
+          className="login-card relative w-full rounded-[26px] border border-border/70 bg-card/95 p-5 shadow-[0_28px_90px_-30px_rgba(0,0,0,0.28)] backdrop-blur-2xl sm:p-7 dark:shadow-[0_28px_90px_-30px_rgba(0,0,0,0.7)]"
           onSubmit={handleSubmit}
           noValidate
         >
@@ -198,7 +198,7 @@ export default function Login() {
               Aether AI Assistant
             </p>
 
-            <h1 className="login-shimmer-text mt-1 text-2xl font-bold leading-tight tracking-tight">
+            <h1 className="login-shimmer-text mt-1.5 text-[1.7rem] font-bold leading-tight tracking-tight">
               Sign in to Aether
             </h1>
 
@@ -208,7 +208,7 @@ export default function Login() {
           </div>
 
           {/* === Divider === */}
-          <div className="login-fade-enter my-3 flex items-center gap-3">
+          <div className="login-fade-enter my-5 flex items-center gap-3">
             <div className="h-px flex-1 bg-gradient-to-r from-transparent via-border to-transparent" />
             <span className="text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground/60">
               Credentials
@@ -217,15 +217,15 @@ export default function Login() {
           </div>
 
           {/* === Email === */}
-          <div className="login-fade-enter space-y-1.5">
+          <div className="login-fade-enter space-y-2">
             <label
               htmlFor="email"
-              className="block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground"
+              className="block text-xs font-semibold tracking-wide text-foreground/80"
             >
               Email address
             </label>
             <div
-              className={`relative rounded-xl transition-all duration-200 ${
+              className={`relative rounded-2xl bg-background/45 transition-all duration-200 ${
                 focused === "email"
                   ? "ring-2 ring-accent/30"
                   : "ring-1 ring-border/70"
@@ -252,13 +252,13 @@ export default function Login() {
                 onBlur={() => setFocused(null)}
                 required
                 placeholder="you@example.com"
-                className="w-full rounded-xl border-0 bg-transparent py-2 pl-10 pr-3.5 text-sm text-foreground placeholder:text-muted-foreground/50 focus:outline-none"
+                className="w-full rounded-2xl border-0 bg-transparent py-3 pl-11 pr-4 text-sm text-foreground placeholder:text-muted-foreground/50 focus:outline-none"
               />
             </div>
           </div>
 
           {/* === Password === */}
-          <div className="login-fade-enter mt-3 space-y-1.5">
+          <div className="login-fade-enter mt-5 space-y-2">
             <label
               htmlFor="password"
               className="block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground"
@@ -293,12 +293,12 @@ export default function Login() {
                 onBlur={() => setFocused(null)}
                 required
                 placeholder="••••••••"
-                className="w-full rounded-xl border-0 bg-transparent py-2 pl-10 pr-11 text-sm text-foreground placeholder:text-muted-foreground/50 focus:outline-none"
+                className="w-full rounded-2xl border-0 bg-transparent py-3 pl-11 pr-12 text-sm text-foreground placeholder:text-muted-foreground/50 focus:outline-none"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((v) => !v)}
-                className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-lg p-2 text-muted-foreground/60 transition-colors hover:bg-background hover:text-foreground"
+                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-xl p-2.5 text-muted-foreground/65 transition-colors hover:bg-muted hover:text-foreground"
                 aria-label={showPassword ? "Hide password" : "Show password"}
                 tabIndex={-1}
               >
@@ -332,7 +332,7 @@ export default function Login() {
 
           {/* === Submit === */}
           <button
-            className="primary-button group relative mt-4 flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl bg-gradient-to-br from-accent to-accent/75 px-4 py-2.5 text-sm font-semibold text-accent-foreground shadow-lg shadow-accent/25 transition-all duration-200 hover:shadow-xl hover:shadow-accent/35 focus:outline-none focus:ring-2 focus:ring-accent/50 focus:ring-offset-2 focus:ring-offset-card active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:shadow-lg"
+            className="primary-button group relative mt-5 flex min-h-12 w-full items-center justify-center gap-2 overflow-hidden rounded-2xl bg-gradient-to-br from-accent to-accent/75 px-4 py-3 text-sm font-semibold text-accent-foreground shadow-lg shadow-accent/20 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-accent/30 focus:outline-none focus:ring-2 focus:ring-accent/50 focus:ring-offset-2 focus:ring-offset-card active:translate-y-0 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:shadow-lg"
             type="submit"
             disabled={loading}
           >
@@ -360,13 +360,13 @@ export default function Login() {
             </span>
           </button>
 
-          <div className="login-fade-enter mt-4 text-center">
+          <div className="login-fade-enter mt-5 text-center">
             <p className="text-xs leading-relaxed text-muted-foreground">Want to use Google, Microsoft, Apple or another sign-in method?</p>
             <p className="mt-1 text-[11px] text-muted-foreground/70">You can manage additional sign-in methods from Profile → Security after signing in.</p>
           </div>
 
           {/* === Footer === */}
-          <div className="mt-3 flex items-center justify-center gap-1.5 text-[10px] font-medium text-muted-foreground/60">
+          <div className="mt-4 flex items-center justify-center gap-1.5 border-t border-border/50 pt-3 text-[10px] font-medium text-muted-foreground/60">
             <svg viewBox="0 0 24 24" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
               <path d="M7 11V7a5 5 0 0 1 10 0v4" />
