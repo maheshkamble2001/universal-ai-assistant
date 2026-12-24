@@ -360,64 +360,9 @@ export default function Login() {
             </span>
           </button>
 
-          {/* === Alternative sign-in services === */}
-          <div className="login-fade-enter mt-4">
-            <div className="mb-2.5 flex items-center gap-3">
-              <div className="h-px flex-1 bg-border" />
-              <span className="text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground/60">
-                More ways to sign in
-              </span>
-              <div className="h-px flex-1 bg-border" />
-            </div>
-
-            <div className="grid grid-cols-2 gap-2">
-              {[
-                { name: "Google", mark: "G", style: "font-bold text-[#4285F4]" },
-                { name: "Microsoft", mark: "▦", style: "font-bold text-[#00A4EF]" },
-                { name: "Apple", mark: "●", style: "font-bold text-foreground" },
-                { name: "GitHub", mark: "⌘", style: "font-bold text-foreground" },
-                { name: "Facebook", mark: "f", style: "font-bold text-[#1877F2]" },
-                { name: "LinkedIn", mark: "in", style: "font-bold text-[#0A66C2]" },
-              ].map((provider) => (
-                <button
-                  key={provider.name}
-                  type="button"
-                  disabled
-                  aria-disabled="true"
-                  title={provider.name + " sign-in setup is not connected yet"}
-                  className="flex min-h-8 items-center justify-center gap-1.5 rounded-lg border border-border/70 bg-background/60 px-2 py-1.5 text-[11px] font-semibold text-muted-foreground/70 opacity-75 transition-colors disabled:cursor-not-allowed"
-                >
-                  <span aria-hidden="true" className={`flex h-5 w-5 items-center justify-center text-sm ${provider.style}`}>
-                    {provider.mark}
-                  </span>
-                  <span>{provider.name}</span>
-                  <span className="text-[9px] font-medium uppercase tracking-wide text-muted-foreground/50">Soon</span>
-                </button>
-              ))}
-            </div>
-
-            <div className="mt-2 grid grid-cols-3 gap-2">
-              {[
-                { name: "Phone OTP", mark: "↗" },
-                { name: "Email OTP", mark: "✉" },
-                { name: "Passkey", mark: "◇" },
-              ].map((method) => (
-                <button
-                  key={method.name}
-                  type="button"
-                  disabled
-                  aria-disabled="true"
-                  title={method.name + " sign-in setup is not connected yet"}
-                  className="flex min-h-8 flex-col items-center justify-center gap-0.5 rounded-lg border border-border/70 bg-background/60 px-1.5 py-1 text-[9px] font-semibold text-muted-foreground/70 opacity-75 disabled:cursor-not-allowed"
-                >
-                  <span aria-hidden="true" className="text-sm">{method.mark}</span>
-                  <span>{method.name}</span>
-                </button>
-              ))}
-            </div>
-            <p className="mt-1.5 text-center text-[9px] leading-relaxed text-muted-foreground/55">
-              Additional sign-in methods will be available after provider setup.
-            </p>
+          <div className="login-fade-enter mt-4 text-center">
+            <p className="text-xs leading-relaxed text-muted-foreground">Want to use Google, Microsoft, Apple or another sign-in method?</p>
+            <p className="mt-1 text-[11px] text-muted-foreground/70">You can manage additional sign-in methods from Profile → Security after signing in.</p>
           </div>
 
           {/* === Footer === */}
