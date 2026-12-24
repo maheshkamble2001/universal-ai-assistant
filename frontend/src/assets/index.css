@@ -8033,3 +8033,64 @@ html[data-theme] :is(input, select, textarea) { color-scheme: inherit; }
     transition: none;
   }
 }
+
+
+/* Full-screen attachment preview surface */
+.chat-shell .chat-attachment-preview-overlay {
+  padding: 0;
+  background: rgb(2 6 8 / 94%);
+  backdrop-filter: blur(18px);
+  animation: aether-preview-overlay-in 180ms ease-out both;
+}
+.chat-shell .chat-attachment-preview-dialog {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: var(--background, #050807);
+  animation: aether-preview-dialog-in 220ms cubic-bezier(.2,.75,.25,1) both;
+}
+.chat-shell .chat-attachment-preview-header {
+  min-height: 3.75rem;
+  padding: 0.75rem clamp(0.85rem, 2.5vw, 2rem);
+  border-color: color-mix(in srgb, var(--primary) 20%, var(--border));
+  background: color-mix(in srgb, var(--card) 92%, var(--primary));
+}
+.chat-shell .chat-attachment-preview-content {
+  padding: clamp(0.75rem, 2vw, 1.75rem);
+  scrollbar-gutter: stable;
+}
+.chat-shell .chat-attachment-preview-content > * {
+  max-width: 100%;
+}
+.chat-shell .chat-message-image-preview {
+  border: 1px solid color-mix(in srgb, var(--primary) 25%, transparent);
+  background: color-mix(in srgb, var(--card) 70%, transparent);
+  transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+.chat-shell .chat-message-image-preview:hover {
+  border-color: color-mix(in srgb, var(--primary) 70%, transparent);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--primary) 16%, transparent);
+  transform: translateY(-1px);
+}
+@keyframes aether-preview-overlay-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes aether-preview-dialog-in {
+  from { opacity: 0.94; transform: scale(0.992); }
+  to { opacity: 1; transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chat-shell .chat-attachment-preview-overlay,
+  .chat-shell .chat-attachment-preview-dialog,
+  .chat-shell .chat-message-image-preview {
+    animation: none;
+    transition: none;
+    transform: none;
+  }
+}
