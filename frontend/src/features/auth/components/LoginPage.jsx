@@ -220,8 +220,8 @@ export default function Login() {
             </div>
 
             <div className="mb-8">
-              <h1 className="text-3xl font-semibold tracking-tight text-foreground">Welcome back</h1>
-              <p className="mt-2 text-sm text-muted-foreground">Enter your Aether account details to continue.</p>
+              <h1 className="text-[2rem] font-semibold leading-tight tracking-[-0.035em] text-foreground">Welcome back</h1>
+              <p className="mt-2.5 max-w-sm text-[13px] leading-6 text-muted-foreground">Enter your Aether account details to continue.</p>
             </div>
 
             <div className="aether-auth-methods mb-7">
