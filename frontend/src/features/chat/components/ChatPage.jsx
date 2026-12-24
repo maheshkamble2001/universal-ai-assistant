@@ -2033,7 +2033,7 @@ export default function ChatPage() {
                       : "chat-message-assistant translate-z-0 rounded-bl-md border border-gray-800 bg-gray-900 text-gray-100 shadow-black/5"
                   }`}
                 >
-                  {Array.isArray(message.imagePreviews) && message.imagePreviews.map((src, imageIndex) => <img key={imageIndex} src={src} alt={`Attached image ${imageIndex + 1}`} className="mb-2 mr-1 inline-block max-h-40 max-w-[48%] rounded-lg object-contain sm:mr-2" />)}
+                  {Array.isArray(message.imagePreviews) && message.imagePreviews.map((src, imageIndex) => <button key={imageIndex} type="button" onClick={() => setSelectedAttachmentPreview({ fileName: `Attached image ${imageIndex + 1}`, mimeType: String(src).match(/^data:([^;,]+)/)?.[1] || "image/png", sizeBytes: 0, dataUrl: src })} aria-label={`Open attached image ${imageIndex + 1} in full-screen preview`} className="chat-message-image-preview mb-2 mr-1 inline-flex max-w-[48%] cursor-zoom-in overflow-hidden rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:mr-2"><img src={src} alt={`Attached image ${imageIndex + 1}`} className="max-h-40 max-w-full object-contain" /></button>)}
                   {message.content && (message.role === "assistant" ? <MarkdownMessage content={message.content} /> : <p>{message.content}</p>)}
                   {message.role === "user" && message.processingStatus && <p role="status" className="mt-1 text-[10px] opacity-75">{message.processingStatus === "pending" ? "Processing…" : message.processingStatus === "failed" ? `Failed: ${message.processingError || "AI request failed. Retry is available."}` : "Completed"}</p>}
                   {Array.isArray(message.attachmentNames) && message.attachmentNames.length > 0 && <div className="mt-3 flex min-w-0 flex-wrap gap-1.5">{message.attachmentNames.map((name, attachmentIndex) => <span key={`${name}-${attachmentIndex}`} className="max-w-full break-all rounded-md border border-white/15 bg-black/10 px-2 py-1 text-[10px]">{name}</span>)}</div>}
@@ -2539,7 +2539,7 @@ export default function ChatPage() {
           </form>
 
           {selectedAttachmentPreview && (
-            <div className="chat-attachment-preview-overlay fixed inset-0 z-[100] flex items-center justify-center bg-black/75 p-2 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="attachment-preview-title" onClick={(event) => { if (event.target === event.currentTarget) closeSelectedAttachmentPreview(); }}>
+            <div className="chat-attachment-preview-overlay fixed inset-0 z-[100] flex h-[100dvh] w-screen items-stretch justify-stretch bg-black/90 p-0" role="dialog" aria-modal="true" aria-labelledby="attachment-preview-title" onClick={(event) => { if (event.target === event.currentTarget) closeSelectedAttachmentPreview(); }}>
               <section
                 ref={attachmentPreviewDialogRef}
                 onKeyDown={(event) => {
@@ -2556,7 +2556,7 @@ export default function ChatPage() {
                     first.focus();
                   }
                 }}
-                className="chat-attachment-preview-dialog flex max-h-[94dvh] min-h-0 w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-gray-700 bg-gray-950 shadow-2xl sm:max-h-[90vh]"
+                className="chat-attachment-preview-dialog flex h-[100dvh] max-h-none min-h-0 w-full max-w-none flex-col overflow-hidden rounded-none border-0 bg-gray-950 shadow-2xl"
               >
                 <header className="chat-attachment-preview-header flex min-w-0 shrink-0 items-center justify-between gap-2 border-b border-gray-800 p-3 sm:gap-3 sm:p-4">
                   <h2 id="attachment-preview-title" className="min-w-0 truncate text-sm font-medium text-gray-200">{selectedAttachmentPreview.fileName || "Attachment preview"}</h2>
