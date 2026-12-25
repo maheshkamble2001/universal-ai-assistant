@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import useAccountLogin from "../hooks/useMasterAdminLogin";
 import useTheme from "../../../hooks/useTheme";
+import { ApiErrorScreen } from "../../../components/common/AppFeedback";
 
 export default function Login() {
   const navigate = useNavigate();
@@ -310,7 +311,9 @@ export function PasswordLoginPage() {
   const identifier = location.state?.identifier || "";
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const { login, loading, error } = useAccountLogin();
+  const { login, loading, error, errorDetails, clearError } = useAccountLogin();
+
+  const isServiceFailure = Boolean(errorDetails && (Number(errorDetails.status) >= 500 || (!errorDetails.status && !errorDetails.code)));
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -321,6 +324,10 @@ export function PasswordLoginPage() {
       const isMasterAdmin = user?.isMasterAdmin === true || user?.isMasterAdmin === 1 || user?.isMasterAdmin === "1";
       navigate(isMasterAdmin && Number(user?.roleId) === 1 ? "/admin" : "/chat", { replace: true });
     }
+  }
+
+  if (isServiceFailure) {
+    return <ApiErrorScreen error={errorDetails} onRetry={() => window.location.reload()} onDismiss={clearError} />;
   }
 
   return (
