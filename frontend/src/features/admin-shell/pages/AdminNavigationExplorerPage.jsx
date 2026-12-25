@@ -7,37 +7,42 @@ const STEP = 64;
 
 function makeGraph(expanded, query, groupFilter, focusId) {
   const groups = [...new Set(adminNavigation.map((item) => item.group || "Administration"))];
-  const nodes = [], edges = [], heights = [28, 28, 28], visibleGroups = [];
+  const nodes = [], edges = [], visibleGroups = [];
+  let y = 28;
   groups.forEach((group, index) => {
     if (groupFilter !== "all" && groupFilter !== group) return;
     const sections = adminNavigation.filter((item) => (item.group || "Administration") === group)
       .filter((section) => !focusId || section.id === focusId)
       .filter((section) => !query || section.label.toLowerCase().includes(query) || section.children?.some((child) => child.label.toLowerCase().includes(query)));
     if (!sections.length) return;
-    const col = index % 3, x = 32 + col * COL, y = heights[col], groupId = `group-${index}`;
-    nodes.push({ id: groupId, type: "group", label: group, x, y, w: 270, h: 54 });
-    visibleGroups.push({ label: group, x, y });
-    let sy = y + 78;
+    const x = 32, groupY = y, groupId = `group-${index}`;
+    nodes.push({ id: groupId, type: "group", label: group, x, y: groupY, w: 270, h: 54 });
+    visibleGroups.push({ label: group, x, y: groupY });
+    y += 78;
     sections.forEach((section) => {
       const sectionMatch = query && section.label.toLowerCase().includes(query);
       const matchingChildren = (section.children || []).filter((child) => !query || sectionMatch || child.label.toLowerCase().includes(query));
       const children = matchingChildren.slice(0, 1);
       const open = expanded.has(section.id) || Boolean(query);
-      const sn = { id: section.id, type: "section", label: section.label, icon: section.icon || "▦", x: x + 28, y: sy, w: 360, h: 62, open, count: section.children?.length || 0, visibleCount: children.length, path: section.path };
+      const sectionX = x + 28, sectionY = y;
+      const sn = { id: section.id, type: "section", label: section.label, icon: section.icon || "▦", x: sectionX, y: sectionY, w: 360, h: 62, open, count: section.children?.length || 0, visibleCount: children.length, path: section.path };
       nodes.push(sn);
-      edges.push({ id: `e-${groupId}-${section.id}`, x1: x + 135, y1: y + 54, x2: sn.x + 150, y2: sy });
-      let cy = sy + 70;
-      if (open) children.forEach((child) => {
-        const cn = { id: child.id, type: "child", label: child.label, icon: child.icon || "↳", x: x + 420, y: cy, w: 360, h: 54, path: child.path, status: child.path ? "ACTIVE" : "PLANNED", sectionId: section.id };
+      edges.push({ id: `e-${groupId}-${section.id}`, x1: x + 135, y1: groupY + 54, x2: sectionX + 180, y2: sectionY });
+      y += 76;
+      if (open && children.length) {
+        const child = children[0];
+        const childX = sectionX + 32, childY = y;
+        const cn = { id: child.id, type: "child", label: child.label, icon: child.icon || "↳", x: childX, y: childY, w: 360, h: 54, path: child.path, status: child.path ? "ACTIVE" : "PLANNED", sectionId: section.id };
         nodes.push(cn);
-        edges.push({ id: `e-${section.id}-${child.id}`, x1: sn.x + sn.w, y1: sy + 27, x2: cn.x, y2: cy + 24 });
-        cy += STEP;
-      });
-      sy += (open ? 78 + Math.max(0, children.length - 1) * STEP : 86) + 30;
+        edges.push({ id: `e-${section.id}-${child.id}`, x1: sectionX + 180, y1: sectionY + 62, x2: childX + 180, y2: childY });
+        y += 84;
+      } else {
+        y += 14;
+      }
     });
-    heights[col] = sy + 24;
+    y += 18;
   });
-  return { nodes, edges, groups: visibleGroups, width: 3400, height: Math.max(900, ...heights) + 30 };
+  return { nodes, edges, groups: visibleGroups, width: 1100, height: Math.max(900, y + 30) };
 }
 
 export default function AdminNavigationExplorerPage() {
