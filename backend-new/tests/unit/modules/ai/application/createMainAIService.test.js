@@ -348,3 +348,37 @@ test("Main AI forwards all-provider mode and preserves orchestration metadata", 
   assert.equal(result.routing.mode, "all");
   assert.equal(result.routing.providersUsed[0].providerId, "openai");
 });
+
+
+test("routes audio transcription through the injected Groq utility without changing Main AI", async () => {
+  let transcriptionRequest;
+  const service = createMainAIService({
+    env: { ANTHROPIC_API_KEY: "main-ai-key" },
+    audioTranscriptionUtility: {
+      transcribe: async (input) => {
+        transcriptionRequest = input;
+        return { transcript: "मराठी transcript", provider: "Groq", model: "whisper-large-v3" };
+      },
+    },
+    generateInteraction: async () => ({ text: "Claude response" }),
+  });
+  const result = await service.transcribeAudio({
+    data: "YXVkaW8=",
+    mimeType: "audio/webm",
+    fileName: "recording.webm",
+    responseLanguage: "mr",
+  });
+  assert.deepEqual(transcriptionRequest, {
+    data: "YXVkaW8=", mimeType: "audio/webm", fileName: "recording.webm", responseLanguage: "mr",
+  });
+  assert.deepEqual(result, { transcript: "मराठी transcript", provider: "Groq", model: "whisper-large-v3" });
+  assert.equal((await service.getStatus()).model, "claude-haiku-5-5");
+});
+
+test("does not silently fall back when Groq transcription is not configured", async () => {
+  const service = createMainAIService({ env: { ANTHROPIC_API_KEY: "main-ai-key" } });
+  await assert.rejects(
+    () => service.transcribeAudio({ data: "YXVkaW8=", mimeType: "audio/wav" }),
+    (error) => error.code === "AI_AUDIO_PROVIDER_NOT_CONFIGURED" && error.statusCode === 503,
+  );
+});
