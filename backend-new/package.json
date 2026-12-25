@@ -104,7 +104,8 @@
     "test:video-understanding": "node --test src/modules/ai/application/processChatVideo.test.js src/modules/ai/application/analyzeChatVideo.test.js src/modules/ai/infrastructure/chat-parsers/videoParser.test.js tests/unit/modules/ai/api/createMainAIController.test.js",
     "test:zip-extraction": "node --test src/modules/repository-understanding/infrastructure/zipExtractionUtility.test.js",
     "test:zip-manifest": "node --test src/modules/repository-understanding/infrastructure/archiveManifestUtility.test.js",
-    "test:repository-file-type": "node --test src/modules/repository-understanding/infrastructure/fileTypeDetectionUtility.test.js"
+    "test:repository-file-type": "node --test src/modules/repository-understanding/infrastructure/fileTypeDetectionUtility.test.js",
+    "test:repository-content-reader": "node --test src/modules/repository-understanding/infrastructure/repositoryContentReader.test.js"
   },
   "engines": {
     "node": ">=20.9.0"
