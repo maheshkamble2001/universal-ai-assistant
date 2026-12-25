@@ -654,6 +654,85 @@ export function MicrosoftSignInCompletePreviewPage() {
 }
 
 
+
+export function GitHubSignInEntryPage() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [account, setAccount] = useState(location.state?.identifier || "");
+  const [error, setError] = useState("");
+
+  function handleContinue(event) {
+    event.preventDefault();
+    const value = account.trim();
+    if (value.includes("@") && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/.test(value)) {
+      setError("Enter a valid email address or GitHub username.");
+      return;
+    }
+    if (value && !value.includes("@") && !/^[a-zA-Z0-9-]{1,39}$/.test(value)) {
+      setError("Enter a valid GitHub username (letters, numbers and hyphens; up to 39 characters).");
+      return;
+    }
+    navigate("/sign-in/github/authorize", { state: { account: value, demo: true } });
+  }
+
+  return <AuthFrame eyebrow="GitHub sign-in · Step 1 of 3" title="Continue with GitHub" description="Enter a GitHub username or email if you want to identify the account in this preview.">
+    <div className="mb-6 flex items-center gap-2" aria-label="GitHub sign-in progress"><span className="h-1.5 flex-1 rounded-full bg-emerald-600" /><span className="h-1.5 flex-1 rounded-full bg-muted" /><span className="h-1.5 flex-1 rounded-full bg-muted" /><span className="ml-1 text-[10px] font-semibold text-muted-foreground">1 / 3</span></div>
+    <div className="mb-5 flex items-center gap-3 rounded-2xl border border-border bg-muted/30 p-4">
+      <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#171717] text-2xl text-white" aria-hidden="true">⌘</span>
+      <div><p className="text-sm font-semibold text-foreground">GitHub account</p><p className="mt-0.5 text-xs text-muted-foreground">Developer identity connection</p></div>
+    </div>
+    <form className="space-y-4" onSubmit={handleContinue} noValidate>
+      <label className="block space-y-2"><span className="text-sm font-semibold text-foreground">GitHub username or email <span className="font-normal text-muted-foreground">(optional)</span></span><input value={account} onChange={event => { setAccount(event.target.value); setError(""); }} autoComplete="username" placeholder="octocat or you@example.com" className="h-12 w-full rounded-xl border border-border bg-background px-4 text-sm text-foreground outline-none transition placeholder:text-muted-foreground/65 focus:border-emerald-700 focus:ring-4 focus:ring-emerald-700/10" /></label>
+      {error ? <p role="alert" className="rounded-lg border border-red-300/60 bg-red-50 px-3 py-2.5 text-xs text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300">{error}</p> : null}
+      <button type="submit" className="flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#075f3f]">Continue <span className="ml-2" aria-hidden="true">→</span></button>
+      <p className="text-center text-[11px] leading-5 text-muted-foreground">UI preview only. GitHub will not be contacted and no account data will be accessed.</p>
+    </form>
+  </AuthFrame>;
+}
+
+export function GitHubSignInAuthorizationPreviewPage() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const account = location.state?.account || "";
+
+  if (!location.state?.demo) {
+    return <AuthFrame eyebrow="GitHub sign-in" title="Start with GitHub" description="Begin the GitHub sign-in flow from its first step." footer={<Link to="/sign-in/github" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Back to GitHub sign-in</Link>}>
+      <Link to="/sign-in/github" className="flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] text-sm font-semibold text-white">Continue</Link>
+    </AuthFrame>;
+  }
+
+  return <AuthFrame eyebrow="GitHub sign-in · Step 2 of 3" title="Review GitHub access" description="A real OAuth flow would redirect to GitHub so you can authenticate and review the requested permissions. This is a local preview only.">
+    <div className="mb-6 flex items-center gap-2" aria-label="GitHub sign-in progress"><span className="h-1.5 flex-1 rounded-full bg-emerald-600" /><span className="h-1.5 flex-1 rounded-full bg-emerald-600" /><span className="h-1.5 flex-1 rounded-full bg-muted" /><span className="ml-1 text-[10px] font-semibold text-muted-foreground">2 / 3</span></div>
+    <div className="rounded-2xl border border-border bg-card p-5">
+      <div className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#171717] text-xl text-white" aria-hidden="true">⌘</span><div><p className="text-sm font-semibold text-foreground">Authorize Aether</p><p className="text-xs text-muted-foreground">GitHub identity connection preview</p></div></div>
+      {account ? <div className="mt-4 rounded-xl bg-muted/50 px-3 py-3"><p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Account identifier (preview)</p><p className="mt-1 break-all text-sm font-semibold text-foreground">{account}</p></div> : <p className="mt-4 rounded-xl bg-muted/50 px-3 py-3 text-xs leading-5 text-muted-foreground">No account identifier selected. GitHub would let you sign in to the account you choose.</p>}
+      <div className="mt-4 space-y-3 border-t border-border pt-4">
+        <p className="text-xs font-semibold text-foreground">Minimal identity permissions planned</p>
+        <div className="flex items-start gap-2 text-xs leading-5 text-muted-foreground"><span className="text-emerald-700 dark:text-emerald-300">✓</span><span>Read your basic public profile (read:user).</span></div>
+        <div className="flex items-start gap-2 text-xs leading-5 text-muted-foreground"><span className="text-emerald-700 dark:text-emerald-300">✓</span><span>Read your primary email address when required (user:email).</span></div>
+        <p className="text-[10px] leading-5 text-muted-foreground">Repository, organization, workflow and code access are not requested in this sign-in design.</p>
+      </div>
+    </div>
+    <button type="button" onClick={() => navigate("/sign-in/github/complete", { state: { account, demo: true } })} className="mt-5 flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#075f3f]">Continue to preview result <span className="ml-2" aria-hidden="true">→</span></button>
+    <p className="mt-3 text-center text-[11px] leading-5 text-muted-foreground">Demo only. No GitHub redirect, authorization code or access token is created.</p>
+  </AuthFrame>;
+}
+
+export function GitHubSignInCompletePreviewPage() {
+  const location = useLocation();
+  const account = location.state?.account || "";
+  return <AuthFrame eyebrow="GitHub sign-in · Step 3 of 3" title="GitHub sign-in preview completed" description="You have reviewed the GitHub sign-in steps. No GitHub account was connected and you are not signed in." footer={<>Want another sign-in method? <Link to="/login/continue" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">View sign-in options</Link></>}>
+    <div className="mb-6 flex items-center gap-2" aria-label="GitHub sign-in progress"><span className="h-1.5 flex-1 rounded-full bg-emerald-600" /><span className="h-1.5 flex-1 rounded-full bg-emerald-600" /><span className="h-1.5 flex-1 rounded-full bg-emerald-600" /><span className="ml-1 text-[10px] font-semibold text-muted-foreground">3 / 3</span></div>
+    <div className="rounded-2xl border border-emerald-800/15 bg-emerald-50/60 p-5 text-center dark:border-emerald-300/15 dark:bg-emerald-950/20">
+      <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#171717] text-3xl text-white shadow-sm" aria-hidden="true">⌘</div>
+      <h2 className="mt-4 text-sm font-semibold text-foreground">Preview complete</h2>
+      {account ? <p className="mt-2 break-all text-sm font-semibold text-emerald-800 dark:text-emerald-200">{account}</p> : null}
+      <p className="mt-2 text-xs leading-5 text-muted-foreground">Real sign-in requires GitHub OAuth App configuration, exact callback URL, state validation, secure code exchange, token handling and session creation.</p>
+    </div>
+    <Link to="/login" className="mt-5 flex h-12 w-full items-center justify-center rounded-xl border border-border text-sm font-semibold text-foreground transition hover:bg-muted/50">Return to login</Link>
+  </AuthFrame>;
+}
+
 export function AppleSignInEntryPage() {
   const location = useLocation();
   const navigate = useNavigate();
