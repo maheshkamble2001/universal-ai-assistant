@@ -39,3 +39,16 @@ test("uses the legacy encryption key as the provider key until a dedicated key i
 test("uses a dedicated provider key and retains the legacy key for decrypting existing credentials",()=>{const legacy="a".repeat(64);const active="b".repeat(64);const c=loadConfig({ENCRYPTION_KEY:legacy,PROVIDER_CREDENTIAL_ENCRYPTION_KEY:active,PROVIDER_CREDENTIAL_ENCRYPTION_KEY_ID:"provider-2026"});assert.equal(c.providerCredentialKeyring.active.id,"provider-2026");assert.equal(c.providerCredentialKeyring.active.key.toString("hex"),active);assert.equal(c.providerCredentialKeyring.previous[0].id,"legacy");assert.equal(c.providerCredentialKeyring.previous[0].key.toString("hex"),legacy);});
 test("supports explicit previous provider credential keys",()=>{const active="b".repeat(64);const previous="c".repeat(64);const c=loadConfig({PROVIDER_CREDENTIAL_ENCRYPTION_KEY:active,PROVIDER_CREDENTIAL_ENCRYPTION_KEY_ID:"active-1",PROVIDER_CREDENTIAL_ENCRYPTION_PREVIOUS_KEYS:JSON.stringify([{id:"old-1",key:previous}])});assert.equal(c.providerCredentialKeyring.previous[0].id,"old-1");assert.equal(c.providerCredentialKeyring.previous[0].key.toString("hex"),previous);});
 test("rejects malformed provider credential keyring configuration",()=>{assert.throws(()=>loadConfig({PROVIDER_CREDENTIAL_ENCRYPTION_KEY:"bad"}),/PROVIDER_CREDENTIAL_ENCRYPTION_KEY/);assert.throws(()=>loadConfig({PROVIDER_CREDENTIAL_ENCRYPTION_KEY:"b".repeat(64),PROVIDER_CREDENTIAL_ENCRYPTION_KEY_ID:"bad id"}),/KEY_ID/);assert.throws(()=>loadConfig({PROVIDER_CREDENTIAL_ENCRYPTION_KEY:"b".repeat(64),PROVIDER_CREDENTIAL_ENCRYPTION_PREVIOUS_KEYS:"{}"}),/JSON array/);});
+
+
+test("loads optional GitHub App settings and keeps them disabled by default",()=>{
+ const defaults=loadConfig({});assert.equal(defaults.githubAppId,null);assert.equal(defaults.githubPrivateKeyPath,null);
+ const configured=loadConfig({GITHUB_APP_ID:"123456",GITHUB_PRIVATE_KEY_PATH:"D:/aistore/secrets/github-private-key.pem"});
+ assert.equal(configured.githubAppId,"123456");assert.equal(configured.githubPrivateKeyPath,"D:/aistore/secrets/github-private-key.pem");
+});
+test("requires both GitHub App settings and validates their format",()=>{
+ assert.throws(()=>loadConfig({GITHUB_APP_ID:"123"}),/configured together/);
+ assert.throws(()=>loadConfig({GITHUB_PRIVATE_KEY_PATH:"D:/key.pem"}),/configured together/);
+ assert.throws(()=>loadConfig({GITHUB_APP_ID:"bad",GITHUB_PRIVATE_KEY_PATH:"D:/key.pem"}),/only digits/);
+ assert.throws(()=>loadConfig({GITHUB_APP_ID:"123",GITHUB_PRIVATE_KEY_PATH:"D:/key\n.pem"}),/invalid characters/);
+});
