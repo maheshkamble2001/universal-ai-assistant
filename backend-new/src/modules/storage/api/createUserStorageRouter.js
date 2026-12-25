@@ -150,7 +150,7 @@ export function createUserStorageRouter({
           name,
           relativePath,
           category: fileCategory,
-          mimeType: mimeFor(name),
+          mimeType: fileCategory === "audio" && path.extname(name).toLowerCase() === ".webm" ? "audio/webm" : mimeFor(name),
           size: Number(item.size) || 0,
           modifiedAt: item.modifiedAt || null,
           provider: providerId,
