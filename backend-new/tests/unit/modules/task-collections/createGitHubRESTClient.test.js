@@ -44,3 +44,25 @@ test("does not expose response body or token in HTTP errors", async () => {
     return true;
   });
 });
+
+test("lists repository directory contents for the selected branch", async () => {
+  const calls = [];
+  const client = createGitHubRESTClient({
+    token: "test-secret",
+    fetchImpl: async (url, options) => {
+      calls.push({ url: String(url), options });
+      return { ok: true, json: async () => [{ type: "file", path: "src/index.js" }] };
+    },
+  });
+
+  const entries = await client.listRepositoryContents({
+    owner: "owner",
+    repo: "demo",
+    path: "src",
+    ref: "feature/read-code",
+  });
+
+  assert.equal(entries[0].path, "src/index.js");
+  assert.equal(calls[0].url, "https://api.github.com/repos/owner/demo/contents/src?ref=feature%2Fread-code");
+  assert.equal(calls[0].options.method, "GET");
+});
