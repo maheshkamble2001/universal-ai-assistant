@@ -1,4 +1,5 @@
 const DEFAULT_OUTPUT_BUDGETS = Object.freeze({ general: 8000, reasoning: 16000, research: 24000, coding: 24000, largeCode: 32000 });
+export const MAX_CHAT_MESSAGE_CHARS = 120_000;
 const MIN_OUTPUT_TOKENS = 64;
 
 function classifyOutput(prompt = "", documents = []) {
