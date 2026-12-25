@@ -28,7 +28,7 @@ import { classifyUniversalChatRequest } from "../services/universalInputIntake.j
 
 const MAX_EXTRACTED_CHARS = 100_000;
 
-export function createMainAIController({ mainAIService, chatAIUtilityService = null, progressService = null, chatDataService = null, activityService = null, serverStorageRoot = null, providerManager = null, repositoryArchiveUnderstandingService = null } = {}) {
+export function createMainAIController({ mainAIService, chatAIUtilityService = null, progressService = null, chatDataService = null, activityService = null, serverStorageRoot = null, providerManager = null, repositoryArchiveUnderstandingService = null, githubRepositoryRuntime = null } = {}) {
   if (!mainAIService || typeof mainAIService.generate !== "function") {
     throw new TypeError("Main AI service is required.");
   }
@@ -56,6 +56,158 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         return res.status(200).json({ success: true, data });
       } catch {
         return res.status(503).json({ success: false, code: "AI_PROGRESS_UNAVAILABLE", message: "AI progress is temporarily unavailable." });
+      }
+    },
+
+    async listGitHubRepositories(req, res) {
+      if (!githubRepositoryRuntime?.enabled || typeof githubRepositoryRuntime.listRepositories !== "function") {
+        return res.status(503).json({
+          success: false,
+          code: "GITHUB_REPOSITORY_UNAVAILABLE",
+          message: "GitHub repository reading is not configured on this server.",
+        });
+      }
+      const page = Number(req.query?.page ?? 1);
+      const perPage = Number(req.query?.perPage ?? 100);
+      if (!Number.isSafeInteger(page) || page < 1
+        || !Number.isSafeInteger(perPage) || perPage < 1 || perPage > 100) {
+        return res.status(400).json({
+          success: false,
+          code: "GITHUB_REPOSITORY_PAGINATION_INVALID",
+          message: "Repository page must be a positive integer and perPage must be between 1 and 100.",
+        });
+      }
+      try {
+        const result = await githubRepositoryRuntime.listRepositories({ page, perPage });
+        try {
+          await activityService?.record?.({
+            actorUserId: req.auth?.userId,
+            actorType: "USER",
+            module: "AI",
+            action: "ai.chat.github_repository.listed",
+            entityType: "github_repository",
+            outcome: "SUCCESS",
+            requestId: req.requestId || null,
+            details: { repositoryCount: result.repositories.length, page, perPage },
+          });
+        } catch { /* audit failures must not change repository listing results */ }
+        return res.status(200).json({ success: true, data: result });
+      } catch (error) {
+        const status = Number(error?.statusCode);
+        const safeStatus = status >= 400 && status <= 499 ? status : 502;
+        return res.status(safeStatus).json({
+          success: false,
+          code: error?.code || "GITHUB_REPOSITORY_LIST_FAILED",
+          message: safeStatus < 500 ? error.message : "GitHub repositories could not be listed.",
+        });
+      }
+    },
+
+    async listGitHubRepositoryBranches(req, res) {
+      if (!githubRepositoryRuntime?.enabled || typeof githubRepositoryRuntime.listBranches !== "function") {
+        return res.status(503).json({
+          success: false,
+          code: "GITHUB_REPOSITORY_UNAVAILABLE",
+          message: "GitHub repository reading is not configured on this server.",
+        });
+      }
+      const owner = typeof req.query?.owner === "string" ? req.query.owner.trim() : "";
+      const repo = typeof req.query?.repo === "string" ? req.query.repo.trim() : "";
+      if (!owner || !repo) {
+        return res.status(400).json({
+          success: false,
+          code: "GITHUB_REPOSITORY_SELECTOR_REQUIRED",
+          message: "Repository owner and repository name are required.",
+        });
+      }
+      try {
+        const page = req.query?.page === undefined ? 1 : Number(req.query.page);
+        const perPage = req.query?.perPage === undefined ? 100 : Number(req.query.perPage);
+        if (!Number.isSafeInteger(page) || page < 1
+          || !Number.isSafeInteger(perPage) || perPage < 1 || perPage > 100) {
+          return res.status(400).json({
+            success: false,
+            code: "GITHUB_BRANCH_PAGINATION_INVALID",
+            message: "Branch page must be a positive integer and perPage must be between 1 and 100.",
+          });
+        }
+        const branchPage = await githubRepositoryRuntime.listBranches({ owner, repo, page, perPage });
+        try {
+          await activityService?.record?.({
+            actorUserId: req.auth?.userId,
+            actorType: "USER",
+            module: "AI",
+            action: "ai.chat.github_repository.branches_listed",
+            entityType: "github_repository",
+            outcome: "SUCCESS",
+            requestId: req.requestId || null,
+            details: { repository: `${owner}/${repo}`, branchCount: branchPage.branches.length, page, perPage },
+          });
+        } catch { /* audit failures must not change branch listing results */ }
+        return res.status(200).json({ success: true, data: { owner, repo, ...branchPage } });
+      } catch (error) {
+        const status = Number(error?.statusCode);
+        const safeStatus = status >= 400 && status <= 499 ? status : 502;
+        return res.status(safeStatus).json({
+          success: false,
+          code: error?.code || "GITHUB_BRANCH_LIST_FAILED",
+          message: safeStatus < 500 ? error.message : "GitHub repository branches could not be listed.",
+        });
+      }
+    },
+
+    async readGitHubRepository(req, res) {
+      if (!githubRepositoryRuntime?.enabled || typeof githubRepositoryRuntime.readRepository !== "function") {
+        return res.status(503).json({
+          success: false,
+          code: "GITHUB_REPOSITORY_UNAVAILABLE",
+          message: "GitHub repository reading is not configured on this server.",
+        });
+      }
+      const owner = typeof req.body?.owner === "string" ? req.body.owner.trim() : "";
+      const repo = typeof req.body?.repo === "string" ? req.body.repo.trim() : "";
+      if (!owner || !repo) {
+        return res.status(400).json({
+          success: false,
+          code: "GITHUB_REPOSITORY_SELECTOR_REQUIRED",
+          message: "Repository owner and repository name are required.",
+        });
+      }
+      try {
+        const data = await githubRepositoryRuntime.readRepository({
+          owner,
+          repo,
+          ref: req.body?.ref,
+          path: req.body?.path,
+        });
+        try {
+          await activityService?.record?.({
+            actorUserId: req.auth?.userId,
+            actorType: "USER",
+            module: "AI",
+            action: "ai.chat.github_repository.read",
+            entityType: "github_repository",
+            outcome: "SUCCESS",
+            requestId: req.requestId || null,
+            details: {
+              repository: data.repository?.full_name || `${owner}/${repo}`,
+              ref: data.ref,
+              includedFiles: data.summary?.includedFiles || 0,
+              skippedFiles: data.summary?.skippedFiles || 0,
+            },
+          });
+        } catch { /* audit failures must not change repository read results */ }
+        return res.status(200).json({ success: true, data });
+      } catch (error) {
+        const status = Number(error?.statusCode);
+        const safeStatus = status >= 400 && status <= 499 ? status : 502;
+        return res.status(safeStatus).json({
+          success: false,
+          code: error?.code || "GITHUB_REPOSITORY_READ_FAILED",
+          message: safeStatus < 500
+            ? error.message
+            : "GitHub repository content could not be read.",
+        });
       }
     },
 
