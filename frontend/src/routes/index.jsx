@@ -15,6 +15,9 @@ const SignupEmailPasswordPage = lazy(() => import("../features/auth/components/A
 const SignupEmailPreferencesPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.SignupEmailPreferencesPage })));
 const SignupEmailReviewPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.SignupEmailReviewPage })));
 const SignupEmailCompletionPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.SignupEmailCompletionPage })));
+const SignupGoogleEntryPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.SignupGoogleEntryPage })));
+const SignupGoogleAuthorizationPreviewPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.SignupGoogleAuthorizationPreviewPage })));
+const SignupGoogleCompletePreviewPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.SignupGoogleCompletePreviewPage })));
 const ForgotPasswordPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.ForgotPasswordPage })));
 const PasswordRecoverySentPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.PasswordRecoverySentPage })));
 const ResetPasswordPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.ResetPasswordPage })));
@@ -121,6 +124,9 @@ export default function AppRoutes() {
       <Route path="/signup/email/preferences" element={<SignupEmailPreferencesPage />} />
       <Route path="/signup/email/review" element={<SignupEmailReviewPage />} />
       <Route path="/signup/email/complete" element={<SignupEmailCompletionPage />} />
+      <Route path="/signup/google" element={<SignupGoogleEntryPage />} />
+      <Route path="/signup/google/authorize" element={<SignupGoogleAuthorizationPreviewPage />} />
+      <Route path="/signup/google/complete" element={<SignupGoogleCompletePreviewPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/forgot-password/check-email" element={<PasswordRecoverySentPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
