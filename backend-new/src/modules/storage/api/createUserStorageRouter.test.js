@@ -212,3 +212,61 @@ test("AI-generated files can be fetched through owner-scoped user storage", asyn
   const otherFetch = await request(app).get(`/api/storage/user/files/${encodeURIComponent(fileId)}/content`).set("x-user-id", "18");
   assert.equal(otherFetch.status, 404);
 });
+
+test("provider-backed audio uploads are browsable and retain audio MIME types", async (t) => {
+  const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "uaa-provider-audio-storage-"));
+  t.after(() => fs.rm(tempRoot, { recursive: true, force: true }));
+  const app = express();
+  app.use(express.json({ limit: "3mb" }));
+  app.use("/api/storage/user", createUserStorageRouter({
+    tempRoot,
+    providerManager: createMemoryProviderManager(),
+    authenticate: (req, _res, next) => {
+      req.auth = { userId: Number(req.headers["x-user-id"]) };
+      next();
+    },
+  }));
+
+  const audioBytes = Buffer.from("recorded audio bytes");
+  const init = await request(app).post("/api/storage/user/uploads/init")
+    .set("x-user-id", "29")
+    .send({
+      fileName: "voice-recording.webm",
+      mimeType: "audio/webm;codecs=opus",
+      size: audioBytes.length,
+      totalChunks: 1,
+      category: "audio",
+    });
+  assert.equal(init.status, 201);
+
+  const chunk = await request(app)
+    .post(`/api/storage/user/uploads/${init.body.data.uploadId}/chunks/0`)
+    .set("x-user-id", "29")
+    .send({ contentBase64: audioBytes.toString("base64") });
+  assert.equal(chunk.status, 200);
+
+  const completed = await request(app)
+    .post(`/api/storage/user/uploads/${init.body.data.uploadId}/complete`)
+    .set("x-user-id", "29")
+    .send({});
+  assert.equal(completed.status, 201);
+  assert.equal(completed.body.data.category, "audio");
+  assert.equal(completed.body.data.mimeType, "audio/webm;codecs=opus");
+
+  const browse = await request(app)
+    .get("/api/storage/user/browse?category=audio")
+    .set("x-user-id", "29");
+  assert.equal(browse.status, 200);
+  assert.equal(browse.body.items.length, 1);
+  assert.equal(browse.body.items[0].name, "voice-recording.webm");
+  assert.equal(browse.body.items[0].category, "audio");
+  assert.equal(browse.body.items[0].mimeType, "audio/webm");
+
+  const content = await request(app)
+    .get(`/api/storage/user/files/${encodeURIComponent(completed.body.data.id)}/content`)
+    .set("x-user-id", "29");
+  assert.equal(content.status, 200);
+  assert.match(content.headers["content-type"], /^audio\/webm/);
+  assert.deepEqual(content.body, audioBytes);
+});
+
