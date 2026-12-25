@@ -742,6 +742,18 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
       }
       const progressId = String(req.body?.progressId || "");
       const canReportProgress = progressService && /^[0-9a-f-]{36}$/i.test(progressId);
+      if (canReportProgress) {
+        try {
+          await progressService.update(progressId, {
+            progress: 1,
+            stage: "Validating request",
+            status: "running",
+            ownerUserId: req.auth?.userId,
+          });
+        } catch {
+          // Progress reporting is best-effort and must not block chat processing.
+        }
+      }
       const audit = async (action, outcome, details = {}) => {
         if (!activityService?.record) return;
         try {
