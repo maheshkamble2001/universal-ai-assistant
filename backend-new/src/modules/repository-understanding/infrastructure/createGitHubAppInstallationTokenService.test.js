@@ -86,3 +86,45 @@ test("maps missing installations to a safe not-found error without leaking respo
       && !error.message.includes("private response details"),
   );
 });
+
+test("lists repositories across GitHub App installations with read-only repository requests", async () => {
+  const calls = [];
+  const service = createGitHubAppInstallationTokenService({
+    appId: "98765",
+    privateKey,
+    fetchImpl: async (url, options) => {
+      const parsed = new URL(url);
+      calls.push({ path: parsed.pathname, method: options.method || "GET" });
+      if (parsed.pathname === "/app/installations") {
+        return { ok: true, json: async () => [{ id: 12345 }] };
+      }
+      if (parsed.pathname === "/app/installations/12345/access_tokens") {
+        return { ok: true, json: async () => ({ token: "installation-token", expires_at: new Date(Date.now() + 60 * 60_000).toISOString() }) };
+      }
+      if (parsed.pathname === "/installation/repositories") {
+        return { ok: true, json: async () => ({ repositories: [{
+          id: 1, name: "widget", full_name: "acme/widget", private: true,
+          visibility: "private", default_branch: "main", archived: false,
+          owner: { login: "acme" }, description: "Demo", html_url: "https://github.com/acme/widget",
+        }] }) };
+      }
+      throw new Error("Unexpected GitHub request: " + parsed.pathname);
+    },
+  });
+  const result = await service.listRepositories({ page: 1, perPage: 50 });
+  assert.deepEqual(result.repositories, [{
+    id: 1, name: "widget", fullName: "acme/widget", owner: "acme",
+    description: "Demo", private: true, visibility: "private",
+    defaultBranch: "main", archived: false, htmlUrl: "https://github.com/acme/widget",
+  }]);
+  assert.equal(result.hasNextPage, false);
+  assert.deepEqual(calls.map((call) => call.method), ["GET", "POST", "GET"]);
+  assert.equal(calls[0].path, "/app/installations");
+  assert.equal(calls[2].path, "/installation/repositories");
+});
+
+test("validates repository listing pagination", async () => {
+  const service = createGitHubAppInstallationTokenService({ appId: "1", privateKey });
+  await assert.rejects(service.listRepositories({ page: 0 }), { code: "GITHUB_REPOSITORY_PAGINATION_INVALID" });
+  await assert.rejects(service.listRepositories({ perPage: 101 }), { code: "GITHUB_REPOSITORY_PAGINATION_INVALID" });
+});
