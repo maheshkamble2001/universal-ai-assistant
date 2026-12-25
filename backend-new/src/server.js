@@ -18,6 +18,7 @@ import { createQueueManager } from "./core/queues/createQueueManager.js";
 import { createCacheService } from "./core/cache/createCacheService.js";
 import { createQueueWorkerManager } from "./core/queues/createQueueWorkerManager.js";
 import { createGracefulShutdown } from "./core/lifecycle/createGracefulShutdown.js";
+import { createGitHubRepositoryRuntime } from "./modules/repository-understanding/infrastructure/createGitHubRepositoryRuntime.js";
 
 async function start() {
   const config = loadConfig();
@@ -27,6 +28,23 @@ async function start() {
   let queueManager = null;
   let cacheService = null;
   let workerManager = null;
+
+  let githubRepositoryRuntime = null;
+  if (config.githubAppId && config.githubPrivateKeyPath) {
+    try {
+      githubRepositoryRuntime = await createGitHubRepositoryRuntime({
+        appId: config.githubAppId,
+        privateKeyPath: config.githubPrivateKeyPath,
+      });
+      logger.info("github.repository.runtime.ready", { readOnly: true });
+    } catch (error) {
+      logger.warn("github.repository.runtime.disabled", {
+        code: error?.code || "GITHUB_REPOSITORY_RUNTIME_INIT_FAILED",
+      });
+    }
+  } else {
+    logger.info("github.repository.runtime.not_configured");
+  }
 
   const databaseDefinitions = [...config.databaseConnections];
   const databaseRuntime = createDatabaseRuntime({
@@ -81,7 +99,7 @@ async function start() {
     logger.warn("identity.runtime.disabled", { reason: !supabaseStatus ? "SUPABASE_UNAVAILABLE" : !redisConnection ? "REDIS_UNAVAILABLE" : "JWT_SECRET_NOT_CONFIGURED" });
   }
 
-  const app = createApp({ config, logger, redis: redisConnection?.client || null, databaseRuntime, identityRuntime, queueManager, cacheService, workerManager });
+  const app = createApp({ config, logger, redis: redisConnection?.client || null, databaseRuntime, identityRuntime, queueManager, cacheService, workerManager, githubRepositoryRuntime });
   const server = app.listen(config.port, config.host, () => logger.info("server.started", { host: config.host, port: config.port, environment: config.nodeEnv }));
 
   const shutdown = createGracefulShutdown({
