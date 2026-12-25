@@ -389,7 +389,7 @@ export function SignupGoogleAuthorizationPreviewPage() {
 export function SignupGoogleCompletePreviewPage() {
   const location = useLocation();
   const email = location.state?.email || "";
-  if (!location.state?.demo || !location.state?.authorizationPreviewComplete) {
+  if (!location.state?.demo || location.state?.authorizationPreviewComplete !== true) {
     return <AuthFrame eyebrow="Google registration" title="Preview not completed" description="Complete the Google account connection preview first." footer={<Link to="/signup/google" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Start Google registration</Link>}><Link to="/signup/google" className="flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] text-sm font-semibold text-white">Start Google preview</Link></AuthFrame>;
   }
   return <AuthFrame eyebrow="Google registration · Step 3 of 3" title="Google registration preview completed" description="You have reviewed the Google registration steps. No Google account was connected and no Aether account was created." footer={<>Want another method? <Link to="/signup" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">View sign-up options</Link></>}>
@@ -449,7 +449,7 @@ export function SignupMicrosoftAuthorizationPreviewPage() {
 export function SignupMicrosoftCompletePreviewPage() {
   const location = useLocation();
   const email = location.state?.email || "";
-  if (!location.state?.demo || !location.state?.authorizationPreviewComplete) {
+  if (!location.state?.demo || location.state?.authorizationPreviewComplete !== true) {
     return <AuthFrame eyebrow="Microsoft registration" title="Preview not completed" description="Complete the Microsoft account connection preview first." footer={<Link to="/signup/microsoft" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Start Microsoft registration</Link>}><Link to="/signup/microsoft" className="flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] text-sm font-semibold text-white">Start Microsoft preview</Link></AuthFrame>;
   }
   return <AuthFrame eyebrow="Microsoft registration · Step 3 of 3" title="Microsoft registration preview completed" description="You have reviewed the Microsoft registration steps. No Microsoft account was connected and no Aether account was created." footer={<>Want another method? <Link to="/signup" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">View sign-up options</Link></>}>
@@ -509,7 +509,7 @@ export function SignupAppleAuthorizationPreviewPage() {
 export function SignupAppleCompletePreviewPage() {
   const location = useLocation();
   const email = location.state?.email || "";
-  if (!location.state?.demo || !location.state?.authorizationPreviewComplete) {
+  if (!location.state?.demo || location.state?.authorizationPreviewComplete !== true) {
     return <AuthFrame eyebrow="Apple registration" title="Preview not completed" description="Complete the Apple account connection preview first." footer={<Link to="/signup/apple" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Start Apple registration</Link>}><Link to="/signup/apple" className="flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] text-sm font-semibold text-white">Start Apple preview</Link></AuthFrame>;
   }
   return <AuthFrame eyebrow="Apple registration · Step 3 of 3" title="Apple registration preview completed" description="You have reviewed the Apple registration steps. No Apple Account was connected and no Aether account was created." footer={<>Want another method? <Link to="/signup" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">View sign-up options</Link></>}>
@@ -569,7 +569,7 @@ export function SignupGitHubAuthorizationPreviewPage() {
 export function SignupGitHubCompletePreviewPage() {
   const location = useLocation();
   const username = location.state?.username || "";
-  if (!location.state?.demo || !location.state?.authorizationPreviewComplete) {
+  if (!location.state?.demo || location.state?.authorizationPreviewComplete !== true) {
     return <AuthFrame eyebrow="GitHub registration" title="Preview not completed" description="Complete the GitHub authorization preview first." footer={<Link to="/signup/github" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Start GitHub registration</Link>}><Link to="/signup/github" className="flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] text-sm font-semibold text-white">Start GitHub preview</Link></AuthFrame>;
   }
   return <AuthFrame eyebrow="GitHub registration · Step 3 of 3" title="GitHub registration preview completed" description="You have reviewed the GitHub registration steps. No GitHub account was connected and no Aether account was created." footer={<>Want another method? <Link to="/signup" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">View sign-up options</Link></>}>
@@ -629,7 +629,7 @@ export function SignupFacebookAuthorizationPreviewPage() {
 export function SignupFacebookCompletePreviewPage() {
   const location = useLocation();
   const email = location.state?.email || "";
-  if (!location.state?.demo || !location.state?.authorizationPreviewComplete) {
+  if (!location.state?.demo || location.state?.authorizationPreviewComplete !== true) {
     return <AuthFrame eyebrow="Facebook registration" title="Preview not completed" description="Complete the Facebook authorization preview first." footer={<Link to="/signup/facebook" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Start Facebook registration</Link>}><Link to="/signup/facebook" className="flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] text-sm font-semibold text-white">Start Facebook preview</Link></AuthFrame>;
   }
   return <AuthFrame eyebrow="Facebook registration · Step 3 of 3" title="Facebook registration preview completed" description="You have reviewed the Facebook registration steps. No Facebook account was connected and no Aether account was created." footer={<>Want another method? <Link to="/signup" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">View sign-up options</Link></>}>
@@ -689,7 +689,7 @@ export function SignupLinkedInAuthorizationPreviewPage() {
 export function SignupLinkedInCompletePreviewPage() {
   const location = useLocation();
   const email = location.state?.email || "";
-  if (!location.state?.demo || !location.state?.authorizationPreviewComplete) {
+  if (!location.state?.demo || location.state?.authorizationPreviewComplete !== true) {
     return <AuthFrame eyebrow="LinkedIn registration" title="Preview not completed" description="Complete the LinkedIn authorization preview first." footer={<Link to="/signup/linkedin" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Start LinkedIn registration</Link>}><Link to="/signup/linkedin" className="flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] text-sm font-semibold text-white">Start LinkedIn preview</Link></AuthFrame>;
   }
   return <AuthFrame eyebrow="LinkedIn registration · Step 3 of 3" title="LinkedIn registration preview completed" description="You have reviewed the LinkedIn registration steps. No LinkedIn account was connected and no Aether account was created." footer={<>Want another method? <Link to="/signup" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">View sign-up options</Link></>}>
