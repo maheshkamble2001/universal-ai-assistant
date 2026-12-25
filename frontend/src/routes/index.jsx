@@ -15,6 +15,8 @@ const ResetPasswordPage = lazy(() => import("../features/auth/components/AuthFlo
 const VerifyEmailPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.VerifyEmailPage })));
 const AlternativeSignInPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.AlternativeSignInPage })));
 const PhoneOtpEntryPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.PhoneOtpEntryPage })));
+const PhoneOtpVerificationPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.PhoneOtpVerificationPage })));
+const PhoneOtpCompletePreviewPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.PhoneOtpCompletePreviewPage })));
 const ChatPage = lazy(() => import("../features/chat"));
 const StorageManagementPage = lazy(() => import("../features/storage/pages/StorageManagementPage.jsx"));
 const AdminDashboard = lazy(() => import("../features/admin-shell/dashboard"));
@@ -85,6 +87,8 @@ export default function AppRoutes() {
       <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route path="/verify-email" element={<VerifyEmailPage />} />
       <Route path="/sign-in/phone-otp" element={<PhoneOtpEntryPage />} />
+      <Route path="/sign-in/phone-otp/verify" element={<PhoneOtpVerificationPage />} />
+      <Route path="/sign-in/phone-otp/complete" element={<PhoneOtpCompletePreviewPage />} />
       <Route path="/sign-in/:method" element={<AlternativeSignInPage />} />
       <Route path="/chat" element={<ProtectedRoute><ChatPage /></ProtectedRoute>} />
       <Route path="/storage" element={<ProtectedRoute><StorageManagementPage /></ProtectedRoute>} />
