@@ -32,6 +32,9 @@ const MicrosoftSignInCompletePreviewPage = lazy(() => import("../features/auth/c
 const AppleSignInEntryPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.AppleSignInEntryPage })));
 const AppleSignInAuthorizationPreviewPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.AppleSignInAuthorizationPreviewPage })));
 const AppleSignInCompletePreviewPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.AppleSignInCompletePreviewPage })));
+const GitHubSignInEntryPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.GitHubSignInEntryPage })));
+const GitHubSignInAuthorizationPreviewPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.GitHubSignInAuthorizationPreviewPage })));
+const GitHubSignInCompletePreviewPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.GitHubSignInCompletePreviewPage })));
 const PhoneOtpEntryPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.PhoneOtpEntryPage })));
 const PhoneOtpVerificationPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.PhoneOtpVerificationPage })));
 const PhoneOtpCompletePreviewPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.PhoneOtpCompletePreviewPage })));
@@ -122,6 +125,9 @@ export default function AppRoutes() {
       <Route path="/sign-in/apple" element={<AppleSignInEntryPage />} />
       <Route path="/sign-in/apple/authorize" element={<AppleSignInAuthorizationPreviewPage />} />
       <Route path="/sign-in/apple/complete" element={<AppleSignInCompletePreviewPage />} />
+      <Route path="/sign-in/github" element={<GitHubSignInEntryPage />} />
+      <Route path="/sign-in/github/authorize" element={<GitHubSignInAuthorizationPreviewPage />} />
+      <Route path="/sign-in/github/complete" element={<GitHubSignInCompletePreviewPage />} />
       <Route path="/sign-in/phone-otp" element={<PhoneOtpEntryPage />} />
       <Route path="/sign-in/phone-otp/verify" element={<PhoneOtpVerificationPage />} />
       <Route path="/sign-in/phone-otp/complete" element={<PhoneOtpCompletePreviewPage />} />
