@@ -36,6 +36,20 @@ test("requires Master Admin for Admin utility execution", async () => {
   );
 });
 
+test("accepts chat utility input up to the shared 120,000-character limit", async () => {
+  const executor = createExecutor();
+  const service = createAIUtilityService({ taskExecutor: executor });
+  const input = "x".repeat(103_756);
+  await service.execute({
+    scope: AI_UTILITY_SCOPES.CHAT,
+    utilityKey: "intent-understanding",
+    actor: { userId: 2, roleId: 2 },
+    input,
+  });
+  assert.equal(executor.calls.length, 1);
+  assert.ok(executor.calls[0].prompt.includes(input));
+});
+
 test("allows authenticated users to use Chat utilities", async () => {
   const executor = createExecutor();
   const service = createAIUtilityService({ taskExecutor: executor });
