@@ -58,7 +58,7 @@ export default function AdminNavigationExplorerPage() {
   const [search, setSearch] = useState("");
   const [groupFilter, setGroupFilter] = useState("all");
   const [expanded, setExpanded] = useState(() => new Set(adminNavigation.filter((item) => item.children?.length).map((item) => item.id)));
-  const [zoom, setZoom] = useState(0.85), [pan, setPan] = useState({ x: 0, y: 0 });
+  const [zoom, setZoom] = useState(1), [pan, setPan] = useState({ x: 0, y: 0 });
   const [selectedSection, setSelectedSection] = useState("");
   const [selectedNode, setSelectedNode] = useState("");
   const [focusId, setFocusId] = useState("");
@@ -97,7 +97,7 @@ export default function AdminNavigationExplorerPage() {
     setFocusId(selectedSection); setGroupFilter("all"); setSearch("");
     setExpanded((current) => new Set([...current, selectedSection])); setPan({ x: 0, y: 0 });
   }
-  function reset() { setZoom(0.85); setPan({ x: 0, y: 0 }); setGroupFilter("all"); setSearch(""); setFocusId(""); }
+  function reset() { setZoom(1); setPan({ x: 0, y: 0 }); setGroupFilter("all"); setSearch(""); setFocusId(""); }
 
   return <div className="fixed inset-0 z-[100] flex flex-col gap-3 overflow-hidden bg-background p-3 sm:gap-4 sm:p-4">
     <section className="flex shrink-0 flex-col gap-4 rounded-2xl border border-border bg-card p-3 shadow-sm sm:p-4 lg:flex-row lg:items-center lg:justify-between">
