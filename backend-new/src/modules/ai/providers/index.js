@@ -5,4 +5,3 @@ export * as openai from "./openai/index.js";
 export * as deepseek from "./deepseek/index.js";
 export * as anthropic from "./anthropic/index.js";
 export * as nvidiaNim from "./nvidia-nim/index.js";
-export * as ollama from "./ollama/index.js";
