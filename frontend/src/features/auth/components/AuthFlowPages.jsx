@@ -185,7 +185,7 @@ export function SignupEmailPreferencesPage() {
   const [purpose, setPurpose] = useState("personal");
   const [error, setError] = useState("");
 
-  if (!location.state?.demo || !location.state?.emailStepPreviewComplete || !name || !email) {
+  if (!location.state?.demo || location.state?.emailStepPreviewComplete !== true || !name || !email) {
     return <AuthFrame eyebrow="Account preferences" title="Complete email verification first" description="Finish the email registration preview before setting up your account preferences." footer={<Link to="/signup" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Back to sign up</Link>}>
       <Link to="/signup/email/details" className="flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] text-sm font-semibold text-white">Start email registration</Link>
     </AuthFrame>;
@@ -789,7 +789,7 @@ export function VerifyEmailPage() {
   const [resendPreview, setResendPreview] = useState(false);
   const [previewComplete, setPreviewComplete] = useState(false);
 
-  if (!location.state?.demo || !email || !location.state?.passwordConfigured) {
+  if (!location.state?.demo || !email || location.state?.passwordConfigured !== true) {
     return <AuthFrame eyebrow="Email verification" title="Complete the earlier steps" description="Enter your details and create a password before opening email verification." footer={<Link to="/signup" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Back to sign up</Link>}>
       <Link to="/signup/email/details" className="flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] text-sm font-semibold text-white">Continue account setup</Link>
     </AuthFrame>;
