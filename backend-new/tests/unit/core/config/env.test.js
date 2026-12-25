@@ -50,5 +50,5 @@ test("requires both GitHub App settings and validates their format",()=>{
  assert.throws(()=>loadConfig({GITHUB_APP_ID:"123"}),/configured together/);
  assert.throws(()=>loadConfig({GITHUB_PRIVATE_KEY_PATH:"D:/key.pem"}),/configured together/);
  assert.throws(()=>loadConfig({GITHUB_APP_ID:"bad",GITHUB_PRIVATE_KEY_PATH:"D:/key.pem"}),/only digits/);
- assert.throws(()=>loadConfig({GITHUB_APP_ID:"123",GITHUB_PRIVATE_KEY_PATH:"D:/key\\n.pem"}),/invalid characters/);
+ assert.throws(()=>loadConfig({GITHUB_APP_ID:"123",GITHUB_PRIVATE_KEY_PATH:"D:/key\n.pem"}),/invalid characters/);
 });
