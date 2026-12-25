@@ -18,6 +18,9 @@ const SignupEmailCompletionPage = lazy(() => import("../features/auth/components
 const SignupGoogleEntryPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.SignupGoogleEntryPage })));
 const SignupGoogleAuthorizationPreviewPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.SignupGoogleAuthorizationPreviewPage })));
 const SignupGoogleCompletePreviewPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.SignupGoogleCompletePreviewPage })));
+const SignupMicrosoftEntryPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.SignupMicrosoftEntryPage })));
+const SignupMicrosoftAuthorizationPreviewPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.SignupMicrosoftAuthorizationPreviewPage })));
+const SignupMicrosoftCompletePreviewPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.SignupMicrosoftCompletePreviewPage })));
 const ForgotPasswordPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.ForgotPasswordPage })));
 const PasswordRecoverySentPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.PasswordRecoverySentPage })));
 const ResetPasswordPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.ResetPasswordPage })));
@@ -127,6 +130,9 @@ export default function AppRoutes() {
       <Route path="/signup/google" element={<SignupGoogleEntryPage />} />
       <Route path="/signup/google/authorize" element={<SignupGoogleAuthorizationPreviewPage />} />
       <Route path="/signup/google/complete" element={<SignupGoogleCompletePreviewPage />} />
+      <Route path="/signup/microsoft" element={<SignupMicrosoftEntryPage />} />
+      <Route path="/signup/microsoft/authorize" element={<SignupMicrosoftAuthorizationPreviewPage />} />
+      <Route path="/signup/microsoft/complete" element={<SignupMicrosoftCompletePreviewPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/forgot-password/check-email" element={<PasswordRecoverySentPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
