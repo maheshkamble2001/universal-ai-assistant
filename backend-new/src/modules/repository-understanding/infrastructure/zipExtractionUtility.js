@@ -243,7 +243,9 @@ export function createZipExtractionUtility({
           if (!stat.isDirectory() || stat.isSymbolicLink()) throw fail("ZIP extraction encountered an unsafe directory.", "ZIP_ENTRY_PATH_UNSAFE");
         }
         const dataOffset = await getEntryDataOffset(handle, entry, directoryOffset);
-        const source = entry.compressedSize > 0\n          ? createReadStream(sourcePath, { start: dataOffset, end: dataOffset + entry.compressedSize - 1 })\n          : Readable.from([]);
+        const source = entry.compressedSize > 0
+          ? createReadStream(sourcePath, { start: dataOffset, end: dataOffset + entry.compressedSize - 1 })
+          : Readable.from([]);
         const decoder = entry.method === 8 ? createInflateRaw() : new Transform({ transform(chunk, encoding, callback) { callback(null, chunk); } });
         const integrity = createIntegrityTransform(entry, limits, state);
         const destination = await fileSystem.open(targetPath, "wx", 0o600);
