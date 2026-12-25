@@ -5,6 +5,17 @@ function encodePath(value) {
   return String(value).split("/").map(encodeURIComponent).join("/");
 }
 
+function validateRepositoryPath(value = "") {
+  const normalized = String(value ?? "").replace(/\\/g, "/").replace(/^\/+|\/+$/g, "");
+  if (normalized && normalized.split("/").some((part) => !part || part === "." || part === "..")) {
+    throw Object.assign(new Error("A normalized repository-relative path is required."), {
+      code: "GITHUB_RESOURCE_INPUT_INVALID",
+      statusCode: 400,
+    });
+  }
+  return normalized;
+}
+
 export function createGitHubRESTClient({ token, fetchImpl = globalThis.fetch } = {}) {
   const credential = String(token || "").trim();
   if (!credential) throw new TypeError("A GitHub token is required.");
@@ -38,6 +49,35 @@ export function createGitHubRESTClient({ token, fetchImpl = globalThis.fetch } =
 
   return Object.freeze({
     getRepository: ({ owner, repo }) => request(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`),
+    async listRepositoryBranches({ owner, repo, page = 1, perPage = 100 } = {}) {
+      if (!Number.isSafeInteger(page) || page < 1
+        || !Number.isSafeInteger(perPage) || perPage < 1 || perPage > 100) {
+        throw Object.assign(new Error("Safe GitHub branch pagination values are required."), {
+          code: "GITHUB_RESOURCE_INPUT_INVALID",
+          statusCode: 400,
+        });
+      }
+      const result = await request(
+        `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/branches`,
+        { per_page: perPage, page },
+      );
+      if (!Array.isArray(result)) {
+        throw Object.assign(new Error("GitHub returned an invalid branch list."), {
+          code: "GITHUB_BRANCH_LIST_INVALID",
+          statusCode: 502,
+        });
+      }
+      return {
+        branches: result.map((branch) => ({
+          name: typeof branch?.name === "string" ? branch.name : null,
+          commitSha: typeof branch?.commit?.sha === "string" ? branch.commit.sha : null,
+          protected: Boolean(branch?.protected),
+        })).filter((branch) => branch.name),
+        page,
+        perPage,
+        hasNextPage: result.length === perPage,
+      };
+    },
     listIssues: ({ owner, repo, state = "open", perPage = 30 }) =>
       request(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/issues`, { state, per_page: perPage }),
     getIssue: ({ owner, repo, issueNumber }) =>
@@ -46,13 +86,42 @@ export function createGitHubRESTClient({ token, fetchImpl = globalThis.fetch } =
       request(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/pulls`, { state, per_page: perPage }),
     getPullRequest: ({ owner, repo, pullNumber }) =>
       request(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/pulls/${pullNumber}`),
+    async listRepositoryContents({ owner, repo, path = "", ref } = {}) {
+      const safePath = validateRepositoryPath(path);
+      const suffix = safePath ? `/${encodePath(safePath)}` : "";
+      const result = await request(
+        `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents${suffix}`,
+        { ref },
+      );
+      if (!Array.isArray(result)) {
+        throw Object.assign(new Error("The requested GitHub path is not a directory."), {
+          code: "GITHUB_DIRECTORY_NOT_FOUND",
+          statusCode: 404,
+        });
+      }
+      return result.map((entry) => ({
+        name: entry?.name ?? null,
+        path: entry?.path ?? null,
+        type: entry?.type ?? null,
+        sha: entry?.sha ?? null,
+        size: Number.isSafeInteger(entry?.size) ? entry.size : null,
+        html_url: entry?.html_url ?? null,
+      }));
+    },
     async getFileContents({ owner, repo, path, ref }) {
-      const result = await request(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${encodePath(path)}`, { ref });
+      const safePath = validateRepositoryPath(path);
+      if (!safePath) {
+        throw Object.assign(new Error("A repository file path is required."), {
+          code: "GITHUB_RESOURCE_INPUT_INVALID",
+          statusCode: 400,
+        });
+      }
+      const result = await request(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${encodePath(safePath)}`, { ref });
       if (Array.isArray(result) || result?.type !== "file") {
         throw Object.assign(new Error("The requested GitHub path is not a single file."), { code: "GITHUB_FILE_NOT_FOUND", statusCode: 404 });
       }
       const content = result.encoding === "base64" && typeof result.content === "string"
-        ? Buffer.from(result.content.replace(/\s/g, ""), "base64").toString("utf8")
+        ? Buffer.from(result.content.replace(/\\s/g, ""), "base64").toString("utf8")
         : typeof result.content === "string" ? result.content : "";
       return { path: result.path, sha: result.sha, html_url: result.html_url, content, encoding: "utf-8" };
     },
