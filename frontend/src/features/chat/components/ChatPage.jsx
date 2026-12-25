@@ -8,6 +8,7 @@ import useTheme from "../../../hooks/useTheme";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { translate } from "../../../i18n/translations";
 import LoadingProgress from "../../../components/common/LoadingProgress";
+import { ApiErrorNotice } from "../../../components/common/AppFeedback";
 import { extractPdfText } from "../../../utils/pdfTextExtractor.js";
 import { extractDocxText } from "../../../utils/docxTextExtractor.js";
 import { extractHtmlText } from "../../../utils/htmlTextExtractor.js";
@@ -212,6 +213,7 @@ export default function ChatPage() {
   const storageUploadControllerRef = useRef(null);
   const [storageFileBusy, setStorageFileBusy] = useState("");
   const [error, setError] = useState("");
+  const [apiErrorDetails, setApiErrorDetails] = useState(null);
 
   const [conversationId, setConversationId] = useState(null);
   const [conversations, setConversations] = useState([]);
@@ -1170,6 +1172,7 @@ export default function ChatPage() {
     setSelectedVideo(null);
     setWebsiteUrl("");
     setError("");
+    setApiErrorDetails(null);
     const outgoingMessageId = globalThis.crypto?.randomUUID?.() || `chat-message-${Date.now()}`;
     setMessages((previous) => [...previous, { id: outgoingMessageId, idempotencyKey: outgoingMessageId, processingStatus: "pending", storageAttachments: [], role: "user", content: [message, imagesToSend.length ? `[Images attached: ${imagesToSend.map((item) => item.fileName).join(", ")}]` : "", allDocumentsToSend.length ? `[Documents attached: ${allDocumentsToSend.map((item) => item.fileName).join(", ")}]` : "", htmlDocumentsToSend.length ? `[HTML documents attached: ${htmlDocumentsToSend.map((item) => item.fileName).join(", ")}]` : "", ebookToSend ? `[eBook attached: ${ebookToSend.fileName}]` : "", mhtmlToSend ? `[MHTML web archive attached: ${mhtmlToSend.fileName}]` : "", emailToSend ? `[Email attached: ${emailToSend.fileName}]` : "", outlookMsgToSend ? `[Outlook MSG attached: ${outlookMsgToSend.fileName}]` : "", pstToSend ? `[Outlook PST mailbox attached: ${pstToSend.fileName}]` : "", mboxToSend ? `[MBOX mailbox attached: ${mboxToSend.fileName}]` : "", spreadsheetsToSend.length ? `[Spreadsheets attached: ${spreadsheetsToSend.map((item) => item.fileName).join(", ")}]` : "", structuredDataToSend.length ? `[Structured data attached: ${structuredDataToSend.map((item) => item.fileName).join(", ")}]` : "", presentationToSend ? `[Presentation attached: ${presentationToSend.fileName}]` : "", developerProjectToSend ? `[Developer project attached: ${developerProjectToSend.fileName}]` : "", developerFilesToSend.length ? `[Developer source files attached: ${developerFilesToSend.map((item) => item.fileName).join(", ")}]` : "", audioToSend ? `[Audio attached: ${audioToSend.fileName}]` : "", videoToSend ? `[Video attached: ${videoToSend.fileName}]` : "", websiteUrlToSend ? `[Website URL: ${websiteUrlToSend}]` : ""].filter(Boolean).join("\n"), imagePreviews: imagesToSend.map((image) => image.dataUrl), hasAttachments: Boolean(imagesToSend.length || allDocumentsToSend.length || htmlDocumentsToSend.length || ebookToSend || mhtmlToSend || emailToSend || outlookMsgToSend || pstToSend || mboxToSend || spreadsheetsToSend.length || structuredDataToSend.length || presentationToSend || developerProjectToSend || developerFilesToSend.length || audioToSend || videoToSend || websiteUrlToSend), attachmentNames: [...storageCandidates.map((item) => item.fileName), ...(websiteUrlToSend ? [websiteUrlToSend] : [])].filter(Boolean), markdownAttachment: markdownToSend ? { fileName: markdownToSend.fileName, textContent: markdownToSend.textContent } : null }]);
     setLoading(true);
@@ -1316,6 +1319,7 @@ export default function ChatPage() {
       if (audioToSend) setSelectedAudio(audioToSend);
       if (videoToSend) setSelectedVideo(videoToSend);
       if (websiteUrlToSend) setWebsiteUrl(websiteUrlToSend);
+      setApiErrorDetails({ status: err?.status, code: err?.code, name: err?.name });
       setError(err.message || "Unable to connect to the AI server. Please try again.");
     } finally {
       if (progressPollTimer) window.clearInterval(progressPollTimer);
@@ -1645,6 +1649,7 @@ export default function ChatPage() {
     if (!requestText) return;
     setLoading(true);
     setError("");
+    setApiErrorDetails(null);
     try {
       const token = getToken();
       const result = await secureApiRequest("/ai/chat", {
@@ -1679,6 +1684,7 @@ export default function ChatPage() {
       }]);
     } catch (retryError) {
       setMessages((previous) => previous.map((item) => item.id === userMessage.id ? { ...item, processingStatus: "failed", processingError: retryError.message || "Unable to retry this message." } : item));
+      setApiErrorDetails({ status: retryError?.status, code: retryError?.code, name: retryError?.name });
       setError(retryError.message || "Unable to retry this message.");
     } finally {
       setLoading(false);
@@ -2110,23 +2116,19 @@ export default function ChatPage() {
         </section>
 
         {/* Error */}
-        {error && (
+        {(apiErrorDetails || error) && (
           <div className="mx-auto w-full max-w-3xl px-4">
-            <div
-              role="alert"
-              className="flex items-start justify-between gap-3 rounded-lg border border-red-900 bg-red-950/50 px-4 py-3 text-sm text-red-300"
-            >
-              <span>{error}</span>
-
-              <button
-                type="button"
-                onClick={() => setError("")}
-                className="shrink-0 text-red-300 hover:text-white"
-                aria-label="Dismiss error"
-              >
-                ×
-              </button>
-            </div>
+            {apiErrorDetails ? (
+              <ApiErrorNotice
+                error={apiErrorDetails}
+                onDismiss={() => { setApiErrorDetails(null); setError(""); }}
+              />
+            ) : (
+              <div role="alert" className="flex items-start justify-between gap-3 rounded-lg border border-red-900 bg-red-950/50 px-4 py-3 text-sm text-red-300">
+                <span>{error}</span>
+                <button type="button" onClick={() => setError("")} className="shrink-0 text-red-300 hover:text-white" aria-label="Dismiss error">×</button>
+              </div>
+            )}
           </div>
         )}
 
