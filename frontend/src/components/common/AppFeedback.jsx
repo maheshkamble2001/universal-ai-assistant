@@ -91,6 +91,74 @@ export function NotFoundScreen() {
 }
 
 
+
+function getApiErrorPresentation(error) {
+  const status = Number(error?.status || error?.response?.status);
+  const code = String(error?.code || "");
+  const isTimeout = code === "ETIMEDOUT" || code === "ECONNABORTED" ||
+    error?.name === "TimeoutError" || error?.name === "AbortError";
+
+  if (isTimeout) {
+    return {
+      eyebrow: "AETHER · REQUEST TIMEOUT",
+      title: "The request took too long",
+      message: "The server did not respond in time. Check your connection and try again.",
+    };
+  }
+  if (status === 503 || status === 502 || status === 504) {
+    return {
+      eyebrow: "AETHER · SERVICE UNAVAILABLE",
+      title: "Aether is temporarily unavailable",
+      message: "The service may be restarting or under heavy load. Please wait a moment and try again.",
+    };
+  }
+  if (status >= 500) {
+    return {
+      eyebrow: "AETHER · SERVER ERROR",
+      title: "The server couldn’t complete this request",
+      message: "Something went wrong on the server. Your current screen is safe; try the request again shortly.",
+    };
+  }
+  return {
+    eyebrow: "AETHER · REQUEST ERROR",
+    title: "We couldn’t complete that request",
+    message: "Please try again. If the problem continues, contact your administrator.",
+  };
+}
+
+export function ApiErrorScreen({ error, onRetry, onDismiss }) {
+  const presentation = getApiErrorPresentation(error);
+  const status = Number(error?.status || error?.response?.status);
+
+  return (
+    <main className="aether-error-screen" role="alert">
+      <section className="aether-error-card">
+        <div className="aether-error-symbol" aria-hidden="true">
+          {Number.isFinite(status) && status >= 500 ? "5xx" : "!"}
+        </div>
+        <p className="aether-error-eyebrow">{presentation.eyebrow}</p>
+        <h1>{presentation.title}</h1>
+        <p className="aether-error-message">{presentation.message}</p>
+        <div className="aether-error-actions">
+          {onRetry && (
+            <button type="button" className="aether-error-primary" onClick={onRetry}>
+              Try again
+            </button>
+          )}
+          {onDismiss && (
+            <button type="button" className="aether-error-secondary" onClick={onDismiss}>
+              Go back
+            </button>
+          )}
+        </div>
+        {Number.isFinite(status) && status > 0 && (
+          <p className="aether-error-help">Error reference: HTTP {status}</p>
+        )}
+      </section>
+    </main>
+  );
+}
+
 export function NetworkErrorScreen({ onRetry }) {
   return (
     <main className="aether-error-screen" role="alert">
