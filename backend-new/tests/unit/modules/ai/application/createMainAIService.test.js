@@ -382,3 +382,28 @@ test("does not silently fall back when Groq transcription is not configured", as
     (error) => error.code === "AI_AUDIO_PROVIDER_NOT_CONFIGURED" && error.statusCode === 503,
   );
 });
+
+
+test("exposes Groq audio translation without changing the Claude Main AI identity", async () => {
+  let received;
+  const service = createMainAIService({
+    env: { ANTHROPIC_API_KEY: "test-key" },
+    audioTranscriptionUtility: {
+      transcribe: async () => ({ transcript: "नमस्कार", provider: "Groq", model: "whisper-large-v3" }),
+      translate: async (input) => { received = input; return { transcript: "Hello", translatedLanguage: "en", provider: "Groq", model: "whisper-large-v3" }; },
+    },
+  });
+  const result = await service.translateAudio({ data: "YXVkaW8=", mimeType: "audio/wav", fileName: "voice.wav" });
+  assert.deepEqual(received, { data: "YXVkaW8=", mimeType: "audio/wav", fileName: "voice.wav" });
+  assert.equal(result.transcript, "Hello");
+  assert.equal(result.translatedLanguage, "en");
+  assert.equal((await service.getStatus()).model, "claude-haiku-5-5");
+});
+
+test("reports a clear error when Groq audio translation utility is unavailable", async () => {
+  const service = createMainAIService({ env: { ANTHROPIC_API_KEY: "test-key" } });
+  await assert.rejects(service.translateAudio({ data: "YXVkaW8=", mimeType: "audio/wav" }), {
+    code: "AI_AUDIO_TRANSLATION_NOT_CONFIGURED",
+    statusCode: 503,
+  });
+});
