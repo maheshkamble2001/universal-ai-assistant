@@ -58,12 +58,12 @@ export function createGroqAudioTranscriptionUtility({
   client = null,
   GroqClient,
   credentialResolver = null,
-  model = env.GROQ_AUDIO_TRANSCRIPTION_MODEL || DEFAULT_MODEL,
+  model = DEFAULT_MODEL,
   timeoutMs = 90_000,
   onRateLimitHeaders = null,
 } = {}) {
   if (!ALLOWED_MODELS.has(model)) {
-    throw new TypeError("GROQ_AUDIO_TRANSCRIPTION_MODEL must be whisper-large-v3 or whisper-large-v3-turbo.");
+    throw new TypeError("model must be whisper-large-v3 or whisper-large-v3-turbo.");
   }
   if (!Number.isFinite(timeoutMs) || timeoutMs < 1) throw new TypeError("timeoutMs must be a positive number.");
 
