@@ -28,16 +28,26 @@ export async function createGitHubRepositoryRuntime({
     fetchImpl,
   });
 
-  async function readRepository({ owner, repo, ref, path } = {}) {
+  async function createClient({ owner, repo } = {}) {
     const token = await tokenService.getToken({ owner, repo });
-    const client = createGitHubRESTClient({ token, fetchImpl });
+    return createGitHubRESTClient({ token, fetchImpl });
+  }
+
+  async function readRepository({ owner, repo, ref, path } = {}) {
+    const client = await createClient({ owner, repo });
     const reader = createGitHubRepositoryReader({ client, limits });
     return reader.read({ owner, repo, ref, path });
+  }
+
+  async function listBranches({ owner, repo } = {}) {
+    const client = await createClient({ owner, repo });
+    return client.listRepositoryBranches({ owner, repo });
   }
 
   return Object.freeze({
     enabled: true,
     readRepository,
+    listBranches,
     clearTokenCache: tokenService.clearCache,
   });
 }
