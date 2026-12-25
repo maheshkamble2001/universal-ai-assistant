@@ -360,3 +360,74 @@ export function EmailOtpCompletePreviewPage() {
     <Link to="/login" className="mt-5 flex h-12 w-full items-center justify-center rounded-xl border border-border text-sm font-semibold text-foreground transition hover:bg-muted/50">Return to login</Link>
   </AuthFrame>;
 }
+
+
+export function PasskeyEntryPage() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [email, setEmail] = useState(location.state?.identifier || "");
+  const [error, setError] = useState("");
+
+  function handleContinue(event) {
+    event.preventDefault();
+    const normalizedEmail = email.trim();
+    if (normalizedEmail && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/.test(normalizedEmail)) {
+      setError("Enter a valid email address or leave this field empty.");
+      return;
+    }
+    navigate("/sign-in/passkey/verify", { state: { email: normalizedEmail, demo: true } });
+  }
+
+  return <AuthFrame eyebrow="Passkey sign-in · Step 1 of 2" title="Get ready to use your passkey" description="A passkey lets you sign in with a device screen lock, fingerprint or face recognition. Enter your account email if you want to identify the account first." footer={<>Use another method? <Link to="/login/continue" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Choose sign-in method</Link></>}>
+    <div className="mb-6 flex items-center gap-2" aria-label="Passkey sign-in progress"><span className="h-1.5 flex-1 rounded-full bg-emerald-600" /><span className="h-1.5 flex-1 rounded-full bg-muted" /><span className="ml-1 text-[10px] font-semibold text-muted-foreground">1 / 2</span></div>
+    <div className="mb-5 grid grid-cols-3 gap-2">
+      {["Fingerprint","Face ID","Screen lock"].map((item,index) => <div key={item} className="rounded-xl border border-border bg-muted/30 px-2 py-3 text-center"><span className="text-xl text-emerald-700 dark:text-emerald-300">{["◉","◎","▣"][index]}</span><p className="mt-1 text-[10px] font-medium text-muted-foreground">{item}</p></div>)}
+    </div>
+    <form className="space-y-4" onSubmit={handleContinue} noValidate>
+      <label className="block space-y-2"><span className="text-sm font-semibold text-foreground">Account email <span className="font-normal text-muted-foreground">(optional)</span></span><input type="email" inputMode="email" autoComplete="email" value={email} onChange={event => { setEmail(event.target.value); setError(""); }} placeholder="you@example.com" className="h-12 w-full rounded-xl border border-border bg-background px-4 text-sm text-foreground outline-none transition placeholder:text-muted-foreground/65 focus:border-emerald-700 focus:ring-4 focus:ring-emerald-700/10" /></label>
+      {error ? <p role="alert" className="rounded-lg border border-red-300/60 bg-red-50 px-3 py-2.5 text-xs text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300">{error}</p> : null}
+      <button type="submit" className="flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#075f3f]">Continue <span className="ml-2" aria-hidden="true">→</span></button>
+      <p className="text-center text-[11px] leading-5 text-muted-foreground">Preview only. This step does not access your device or create a passkey.</p>
+    </form>
+  </AuthFrame>;
+}
+
+export function PasskeyVerificationPreviewPage() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const email = location.state?.email || "";
+  const [message, setMessage] = useState("");
+
+  if (!location.state?.demo) {
+    return <AuthFrame eyebrow="Passkey sign-in" title="Start with your account" description="Enter the passkey sign-in flow first." footer={<Link to="/sign-in/passkey" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Back to passkey setup</Link>}>
+      <Link to="/sign-in/passkey" className="flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] text-sm font-semibold text-white">Continue</Link>
+    </AuthFrame>;
+  }
+
+  return <AuthFrame eyebrow="Passkey sign-in · Step 2 of 2" title="Verify with your device" description="In a connected passkey flow, your browser would ask your device to verify you. This preview does not open a real authentication prompt." footer={<>Need a different option? <Link to="/login/continue" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Choose another method</Link></>}>
+    <div className="mb-6 flex items-center gap-2" aria-label="Passkey sign-in progress"><span className="h-1.5 flex-1 rounded-full bg-emerald-600" /><span className="h-1.5 flex-1 rounded-full bg-emerald-600" /><span className="ml-1 text-[10px] font-semibold text-muted-foreground">2 / 2</span></div>
+    {email ? <div className="mb-4 rounded-xl border border-border bg-muted/30 px-4 py-3"><p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Account</p><p className="mt-1 break-all text-sm font-semibold text-foreground">{email}</p></div> : null}
+    <div className="rounded-2xl border border-dashed border-emerald-700/30 bg-muted/30 p-6 text-center">
+      <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border border-emerald-700/15 bg-card text-3xl text-emerald-700 shadow-sm dark:text-emerald-300">◉</div>
+      <p className="mt-4 text-sm font-semibold text-foreground">Your device is ready to verify</p>
+      <p className="mt-2 text-xs leading-5 text-muted-foreground">Use the device's biometric sensor, screen lock or PIN when real passkey authentication is enabled.</p>
+    </div>
+    <button type="button" onClick={() => { setMessage("Preview acknowledged. No device prompt was opened and no identity was verified."); navigate("/sign-in/passkey/complete", { state: { email, demo: true } }); }} className="mt-5 flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#075f3f]">Continue to preview result <span className="ml-2" aria-hidden="true">→</span></button>
+    {message ? <p role="status" className="mt-3 text-center text-xs text-muted-foreground">{message}</p> : null}
+    <p className="mt-4 text-center text-[11px] leading-5 text-muted-foreground">Demo only. No WebAuthn request, biometric check or session creation occurs.</p>
+  </AuthFrame>;
+}
+
+export function PasskeyCompletePreviewPage() {
+  const location = useLocation();
+  const email = location.state?.email || "";
+  return <AuthFrame eyebrow="Passkey sign-in · Preview complete" title="Passkey flow preview completed" description="You have reviewed the device verification step. No passkey authentication has taken place and you are not signed in." footer={<>Want to use another sign-in method? <Link to="/login/continue" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">View sign-in options</Link></>}>
+    <div className="rounded-2xl border border-emerald-800/15 bg-emerald-50/60 p-5 text-center dark:border-emerald-300/15 dark:bg-emerald-950/20">
+      <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-2xl text-emerald-700 shadow-sm dark:bg-emerald-900/40 dark:text-emerald-200">✓</div>
+      <h2 className="mt-4 text-sm font-semibold text-foreground">Preview complete</h2>
+      {email ? <p className="mt-2 break-all text-sm font-semibold text-emerald-800 dark:text-emerald-200">{email}</p> : null}
+      <p className="mt-2 text-xs leading-5 text-muted-foreground">Real passkey registration, challenge verification and secure session handling are still required.</p>
+    </div>
+    <Link to="/login" className="mt-5 flex h-12 w-full items-center justify-center rounded-xl border border-border text-sm font-semibold text-foreground transition hover:bg-muted/50">Return to login</Link>
+  </AuthFrame>;
+}
