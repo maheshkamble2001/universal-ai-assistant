@@ -38,6 +38,9 @@ const GitHubSignInCompletePreviewPage = lazy(() => import("../features/auth/comp
 const FacebookSignInEntryPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.FacebookSignInEntryPage })));
 const FacebookSignInAuthorizationPreviewPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.FacebookSignInAuthorizationPreviewPage })));
 const FacebookSignInCompletePreviewPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.FacebookSignInCompletePreviewPage })));
+const LinkedInSignInEntryPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.LinkedInSignInEntryPage })));
+const LinkedInSignInAuthorizationPreviewPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.LinkedInSignInAuthorizationPreviewPage })));
+const LinkedInSignInCompletePreviewPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.LinkedInSignInCompletePreviewPage })));
 const PhoneOtpEntryPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.PhoneOtpEntryPage })));
 const PhoneOtpVerificationPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.PhoneOtpVerificationPage })));
 const PhoneOtpCompletePreviewPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.PhoneOtpCompletePreviewPage })));
@@ -134,6 +137,9 @@ export default function AppRoutes() {
       <Route path="/sign-in/facebook" element={<FacebookSignInEntryPage />} />
       <Route path="/sign-in/facebook/authorize" element={<FacebookSignInAuthorizationPreviewPage />} />
       <Route path="/sign-in/facebook/complete" element={<FacebookSignInCompletePreviewPage />} />
+      <Route path="/sign-in/linkedin" element={<LinkedInSignInEntryPage />} />
+      <Route path="/sign-in/linkedin/authorize" element={<LinkedInSignInAuthorizationPreviewPage />} />
+      <Route path="/sign-in/linkedin/complete" element={<LinkedInSignInCompletePreviewPage />} />
       <Route path="/sign-in/phone-otp" element={<PhoneOtpEntryPage />} />
       <Route path="/sign-in/phone-otp/verify" element={<PhoneOtpVerificationPage />} />
       <Route path="/sign-in/phone-otp/complete" element={<PhoneOtpCompletePreviewPage />} />
