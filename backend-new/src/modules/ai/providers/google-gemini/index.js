@@ -23,3 +23,5 @@ export {
   normalizeGoogleGeminiError,
   resolveGoogleGeminiCredentials,
 } from "./utility.js";
+
+export { createGeminiLiveAudioUtility } from "./liveAudioUtility.js";
