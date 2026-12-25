@@ -61,3 +61,19 @@ test("server storage does not resolve unknown ids or follow symlinks",async()=>{
   await fs.rm(outside,{recursive:true,force:true});
  }
 });
+
+test("server storage classifies recorded webm files under audio and preserves audio MIME type",async()=>{
+ const root=await fs.mkdtemp(path.join(os.tmpdir(),"uaa-audio-storage-"));
+ try{
+  await createStorageDirectoryStructure({rootPath:root});
+  await fs.writeFile(path.join(root,"audio","original","recording.webm"),Buffer.from("audio bytes"));
+  const service=createServerStorageService({rootPath:root});
+  const audio=await service.list({category:"audio"});
+  assert.equal(audio.items.length,1);
+  assert.equal(audio.items[0].category,"audio");
+  assert.equal(audio.items[0].mimeType,"audio/webm");
+  const fetched=await service.resolveFile(audio.items[0].id);
+  assert.equal(fetched.mimeType,"audio/webm");
+  assert.equal(await fs.readFile(fetched.absolutePath,"utf8"),"audio bytes");
+ }finally{await fs.rm(root,{recursive:true,force:true});}
+});
