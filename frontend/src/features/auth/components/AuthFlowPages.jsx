@@ -774,13 +774,24 @@ export function GitHubSignInAuthorizationPreviewPage() {
 export function GitHubSignInCompletePreviewPage() {
   const location = useLocation();
   const account = location.state?.account || "";
+
+  if (!location.state?.demo) {
+    return <AuthFrame eyebrow="GitHub sign-in" title="Start with GitHub" description="Complete the GitHub sign-in preview steps before viewing this result." footer={<Link to="/sign-in/github" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Back to GitHub sign-in</Link>}>
+      <Link to="/sign-in/github" className="flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] text-sm font-semibold text-white">Start GitHub sign-in</Link>
+    </AuthFrame>;
+  }
+
   return <AuthFrame eyebrow="GitHub sign-in · Step 3 of 3" title="GitHub sign-in preview completed" description="You have reviewed the GitHub sign-in steps. No GitHub account was connected and you are not signed in." footer={<>Want another sign-in method? <Link to="/login/continue" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">View sign-in options</Link></>}>
     <div className="mb-6 flex items-center gap-2" aria-label="GitHub sign-in progress"><span className="h-1.5 flex-1 rounded-full bg-emerald-600" /><span className="h-1.5 flex-1 rounded-full bg-emerald-600" /><span className="h-1.5 flex-1 rounded-full bg-emerald-600" /><span className="ml-1 text-[10px] font-semibold text-muted-foreground">3 / 3</span></div>
     <div className="rounded-2xl border border-emerald-800/15 bg-emerald-50/60 p-5 text-center dark:border-emerald-300/15 dark:bg-emerald-950/20">
       <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#171717] text-3xl text-white shadow-sm" aria-hidden="true">⌘</div>
       <h2 className="mt-4 text-sm font-semibold text-foreground">Preview complete</h2>
       {account ? <p className="mt-2 break-all text-sm font-semibold text-emerald-800 dark:text-emerald-200">{account}</p> : null}
-      <p className="mt-2 text-xs leading-5 text-muted-foreground">Real sign-in requires GitHub OAuth App configuration, exact callback URL, state validation, secure code exchange, token handling and session creation.</p>
+      <p className="mt-2 text-xs leading-5 text-muted-foreground">Real sign-in requires a registered GitHub OAuth App, an exact callback URL, unpredictable state validation, server-side authorization-code exchange with the client secret kept private, least-privilege scopes, verification of the returned GitHub identity, and secure Aether session creation.</p>
+      <div className="mt-4 space-y-2 border-t border-emerald-800/10 pt-4 text-left dark:border-emerald-300/10">
+        <p className="text-xs font-semibold text-foreground">Security requirements</p>
+        <p className="text-[11px] leading-5 text-muted-foreground">Never expose the OAuth client secret in the browser. Validate the callback state to prevent request forgery, request only read:user and user:email when needed, and never request repository or organization access for basic sign-in.</p>
+      </div>
     </div>
     <Link to="/login" className="mt-5 flex h-12 w-full items-center justify-center rounded-xl border border-border text-sm font-semibold text-foreground transition hover:bg-muted/50">Return to login</Link>
   </AuthFrame>;
