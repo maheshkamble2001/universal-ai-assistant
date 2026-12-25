@@ -689,13 +689,18 @@ export function MicrosoftSignInAuthorizationPreviewPage() {
 export function MicrosoftSignInCompletePreviewPage() {
   const location = useLocation();
   const email = location.state?.email || "";
+  if (!location.state?.demo) {
+    return <AuthFrame eyebrow="Microsoft sign-in" title="Preview not started" description="Complete the Microsoft account preview steps first." footer={<Link to="/sign-in/microsoft" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Start Microsoft sign-in</Link>}>
+      <Link to="/sign-in/microsoft" className="flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] text-sm font-semibold text-white">Start Microsoft preview</Link>
+    </AuthFrame>;
+  }
   return <AuthFrame eyebrow="Microsoft sign-in · Step 3 of 3" title="Microsoft sign-in preview completed" description="You have reviewed the Microsoft account connection steps. No Microsoft account was connected and you are not signed in." footer={<>Want to try another method? <Link to="/login/continue" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">View sign-in options</Link></>}>
     <div className="mb-6 flex items-center gap-2" aria-label="Microsoft sign-in progress"><span className="h-1.5 flex-1 rounded-full bg-emerald-600" /><span className="h-1.5 flex-1 rounded-full bg-emerald-600" /><span className="h-1.5 flex-1 rounded-full bg-emerald-600" /><span className="ml-1 text-[10px] font-semibold text-muted-foreground">3 / 3</span></div>
     <div className="rounded-2xl border border-emerald-800/15 bg-emerald-50/60 p-5 text-center dark:border-emerald-300/15 dark:bg-emerald-950/20">
       <div className="mx-auto grid h-14 w-14 grid-cols-2 gap-0.5 rounded-2xl bg-white p-3 shadow-sm dark:bg-emerald-900/40"><span className="bg-[#f25022]" /><span className="bg-[#7fba00]" /><span className="bg-[#00a4ef]" /><span className="bg-[#ffb900]" /></div>
       <h2 className="mt-4 text-sm font-semibold text-foreground">Preview complete</h2>
       {email ? <p className="mt-2 break-all text-sm font-semibold text-emerald-800 dark:text-emerald-200">{email}</p> : null}
-      <p className="mt-2 text-xs leading-5 text-muted-foreground">Real sign-in requires Microsoft Entra app registration, redirect URI validation, state/nonce checks, token verification and secure session creation.</p>
+      <p className="mt-2 text-xs leading-5 text-muted-foreground">Real sign-in requires Microsoft Entra app registration, exact redirect URI and tenant configuration, state/nonce validation, ID-token signature and issuer/audience checks, and secure session creation.</p>
     </div>
     <Link to="/login" className="mt-5 flex h-12 w-full items-center justify-center rounded-xl border border-border text-sm font-semibold text-foreground transition hover:bg-muted/50">Return to login</Link>
   </AuthFrame>;
