@@ -44,10 +44,15 @@ export async function createGitHubRepositoryRuntime({
     return client.listRepositoryBranches({ owner, repo, page, perPage });
   }
 
+  async function listRepositories({ page, perPage } = {}) {
+    return tokenService.listRepositories({ page, perPage });
+  }
+
   return Object.freeze({
     enabled: true,
     readRepository,
     listBranches,
+    listRepositories,
     clearTokenCache: tokenService.clearCache,
   });
 }
