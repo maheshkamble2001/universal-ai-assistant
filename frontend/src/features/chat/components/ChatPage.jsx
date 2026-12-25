@@ -21,6 +21,7 @@ import TextMessageInputEnvironment from "./input-environments/messages/TextMessa
 import ChatMessageEnvironment from "./ChatMessageEnvironment.jsx";
 import MarkdownMessage from "./MarkdownMessage.jsx";
 import InputAttachmentActions from "./input-environments/shared/InputAttachmentActions.jsx";
+import GitHubRepositoryModal from "./GitHubRepositoryModal.jsx";
 import AudioInputEnvironment from "./input-environments/shared/AudioInputEnvironment.jsx";
 import LiveAudioPanel from "./LiveAudioPanel.jsx";
 import AttachmentPreviewContent from "./input-environments/shared/AttachmentPreviewContent.jsx";
@@ -2608,6 +2609,7 @@ export default function ChatPage() {
                 aria-label={inputPickerOpen ? "Close file and tool options" : "Attach files or open tools"} className="chat-composer-action chat-composer-attach">
                 {inputPickerOpen ? <X aria-hidden="true" size={18} strokeWidth={2} /> : <Paperclip aria-hidden="true" size={18} strokeWidth={2} />}
               </button>
+              <GitHubRepositoryModal onUseInChat={(repositoryContext) => setInput(repositoryContext)} disabled={loading} />
               <div className="ml-auto flex items-center gap-2">
                 <button type="button" onClick={() => setAudioWorkspaceOpen(true)} disabled={loading || audioRecording}
                   title="Open audio workspace" aria-label="Open audio workspace"
