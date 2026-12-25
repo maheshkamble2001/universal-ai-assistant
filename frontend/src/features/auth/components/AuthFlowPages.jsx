@@ -1416,7 +1416,7 @@ export function MicrosoftSignInAuthorizationPreviewPage() {
 export function MicrosoftSignInCompletePreviewPage() {
   const location = useLocation();
   const email = location.state?.email || "";
-  if (!location.state?.demo || !location.state?.authorizationPreviewComplete) {
+  if (!location.state?.demo || location.state?.authorizationPreviewComplete !== true) {
     return <AuthFrame eyebrow="Microsoft sign-in" title="Preview not started" description="Complete the Microsoft account preview steps first." footer={<Link to="/sign-in/microsoft" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Start Microsoft sign-in</Link>}>
       <Link to="/sign-in/microsoft" className="flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] text-sm font-semibold text-white">Start Microsoft preview</Link>
     </AuthFrame>;
@@ -1502,7 +1502,7 @@ export function GitHubSignInCompletePreviewPage() {
   const location = useLocation();
   const account = location.state?.account || "";
 
-  if (!location.state?.demo || !location.state?.authorizationPreviewComplete) {
+  if (!location.state?.demo || location.state?.authorizationPreviewComplete !== true) {
     return <AuthFrame eyebrow="GitHub sign-in" title="Start with GitHub" description="Complete the GitHub sign-in preview steps before viewing this result." footer={<Link to="/sign-in/github" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Back to GitHub sign-in</Link>}>
       <Link to="/sign-in/github" className="flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] text-sm font-semibold text-white">Start GitHub sign-in</Link>
     </AuthFrame>;
@@ -1590,7 +1590,7 @@ export function LinkedInSignInCompletePreviewPage() {
   const location = useLocation();
   const email = location.state?.email || "";
 
-  if (!location.state?.demo || !location.state?.authorizationPreviewComplete) {
+  if (!location.state?.demo || location.state?.authorizationPreviewComplete !== true) {
     return <AuthFrame eyebrow="LinkedIn sign-in" title="Start with LinkedIn" description="Complete the LinkedIn sign-in preview steps before viewing this result." footer={<Link to="/sign-in/linkedin" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Back to LinkedIn sign-in</Link>}>
       <Link to="/sign-in/linkedin" className="flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] text-sm font-semibold text-white">Start LinkedIn sign-in</Link>
     </AuthFrame>;
