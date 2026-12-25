@@ -399,6 +399,66 @@ export function SignupGoogleCompletePreviewPage() {
   </AuthFrame>;
 }
 
+
+export function SignupMicrosoftEntryPage() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [email, setEmail] = useState(location.state?.email || "");
+  const [error, setError] = useState("");
+
+  function handleContinue(event) {
+    event.preventDefault();
+    const normalizedEmail = email.trim();
+    if (normalizedEmail && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/.test(normalizedEmail)) {
+      setError("Enter a valid Microsoft account email or leave this field empty.");
+      return;
+    }
+    navigate("/signup/microsoft/authorize", { state: { email: normalizedEmail, demo: true } });
+  }
+
+  return <AuthFrame eyebrow="Microsoft registration · Step 1 of 3" title="Create account with Microsoft" description="Choose the Microsoft account you would use to register with Aether." footer={<>Already have an account? <Link to="/login" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Sign in</Link></>}>
+    <div className="mb-6 flex items-center gap-2" aria-label="Microsoft registration progress"><span className="h-1.5 flex-1 rounded-full bg-emerald-600" /><span className="h-1.5 flex-1 rounded-full bg-muted" /><span className="h-1.5 flex-1 rounded-full bg-muted" /><span className="ml-1 text-[10px] font-semibold text-muted-foreground">1 / 3</span></div>
+    <div className="mb-5 flex items-center gap-3 rounded-2xl border border-border bg-muted/30 p-4"><span className="flex h-11 w-11 items-center justify-center rounded-xl border border-border bg-card text-lg font-bold text-[#2563EB] shadow-sm">▦</span><div><p className="text-sm font-semibold text-foreground">Microsoft Account</p><p className="mt-0.5 text-xs text-muted-foreground">Personal or work identity provider</p></div></div>
+    <form className="space-y-4" onSubmit={handleContinue} noValidate>
+      <label className="block space-y-2"><span className="text-sm font-semibold text-foreground">Microsoft account email <span className="font-normal text-muted-foreground">(optional)</span></span><input type="email" inputMode="email" autoComplete="email" value={email} onChange={event => { setEmail(event.target.value); setError(""); }} placeholder="you@outlook.com" className="h-12 w-full rounded-xl border border-border bg-background px-4 text-sm text-foreground outline-none transition placeholder:text-muted-foreground/65 focus:border-emerald-700 focus:ring-4 focus:ring-emerald-700/10" /></label>
+      {error ? <p role="alert" className="rounded-lg border border-red-300/60 bg-red-50 px-3 py-2.5 text-xs text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300">{error}</p> : null}
+      <button type="submit" className="flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#075f3f]">Continue <span className="ml-2" aria-hidden="true">→</span></button>
+      <p className="text-center text-[11px] leading-5 text-muted-foreground">UI preview only. Aether will not contact Microsoft or access your account.</p>
+    </form>
+  </AuthFrame>;
+}
+
+export function SignupMicrosoftAuthorizationPreviewPage() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const email = location.state?.email || "";
+  if (!location.state?.demo) {
+    return <AuthFrame eyebrow="Microsoft registration" title="Start with Microsoft" description="Begin the Microsoft registration preview from its first step." footer={<Link to="/signup/microsoft" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Back to Microsoft registration</Link>}><Link to="/signup/microsoft" className="flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] text-sm font-semibold text-white">Continue</Link></AuthFrame>;
+  }
+  return <AuthFrame eyebrow="Microsoft registration · Step 2 of 3" title="Review account connection" description="A real Microsoft identity flow would show Microsoft's secure sign-in and consent experience. This page is an explanation-only preview." footer={<>Use another method? <Link to="/signup" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">View sign-up options</Link></>}>
+    <div className="mb-6 flex items-center gap-2" aria-label="Microsoft registration progress"><span className="h-1.5 flex-1 rounded-full bg-emerald-600" /><span className="h-1.5 flex-1 rounded-full bg-emerald-600" /><span className="h-1.5 flex-1 rounded-full bg-muted" /><span className="ml-1 text-[10px] font-semibold text-muted-foreground">2 / 3</span></div>
+    <div className="rounded-2xl border border-border bg-card p-5"><div className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-background text-lg font-bold text-[#2563EB]">▦</span><div><p className="text-sm font-semibold text-foreground">Create your Aether account</p><p className="text-xs text-muted-foreground">Microsoft connection preview</p></div></div>
+      {email ? <div className="mt-4 rounded-xl bg-muted/50 px-3 py-3"><p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Selected account (preview)</p><p className="mt-1 break-all text-sm font-semibold text-foreground">{email}</p></div> : <p className="mt-4 rounded-xl bg-muted/50 px-3 py-3 text-xs leading-5 text-muted-foreground">No account selected. A real Microsoft sign-in screen would appear here.</p>}
+      <div className="mt-4 space-y-2 border-t border-border pt-4 text-xs leading-5 text-muted-foreground"><p className="font-semibold text-foreground">Identity information requested</p><p>• Basic profile identity and display name</p><p>• Email address, when provided by the identity provider</p><p>• Organization/tenant context only when required by configured account policy</p><p>No Outlook, OneDrive or other Microsoft data access is requested in this preview.</p></div>
+    </div>
+    <button type="button" onClick={() => navigate("/signup/microsoft/complete", { state: { email, demo: true, authorizationPreviewComplete: true } })} className="mt-5 flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#075f3f]">Continue to preview result <span className="ml-2" aria-hidden="true">→</span></button>
+    <p className="mt-3 text-center text-[11px] leading-5 text-muted-foreground">Demo only. No Microsoft redirect, consent or token exchange occurs.</p>
+  </AuthFrame>;
+}
+
+export function SignupMicrosoftCompletePreviewPage() {
+  const location = useLocation();
+  const email = location.state?.email || "";
+  if (!location.state?.demo || !location.state?.authorizationPreviewComplete) {
+    return <AuthFrame eyebrow="Microsoft registration" title="Preview not completed" description="Complete the Microsoft account connection preview first." footer={<Link to="/signup/microsoft" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Start Microsoft registration</Link>}><Link to="/signup/microsoft" className="flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] text-sm font-semibold text-white">Start Microsoft preview</Link></AuthFrame>;
+  }
+  return <AuthFrame eyebrow="Microsoft registration · Step 3 of 3" title="Microsoft registration preview completed" description="You have reviewed the Microsoft registration steps. No Microsoft account was connected and no Aether account was created." footer={<>Want another method? <Link to="/signup" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">View sign-up options</Link></>}>
+    <div className="mb-6 flex items-center gap-2" aria-label="Microsoft registration progress"><span className="h-1.5 flex-1 rounded-full bg-emerald-600" /><span className="h-1.5 flex-1 rounded-full bg-emerald-600" /><span className="h-1.5 flex-1 rounded-full bg-emerald-600" /><span className="ml-1 text-[10px] font-semibold text-muted-foreground">3 / 3</span></div>
+    <div className="rounded-2xl border border-amber-300/70 bg-amber-50/70 p-5 text-center dark:border-amber-800/50 dark:bg-amber-950/20"><div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-xl font-bold text-[#2563EB] shadow-sm">▦</div><h2 className="mt-4 text-sm font-semibold text-foreground">Preview complete</h2>{email ? <p className="mt-2 break-all text-sm font-semibold text-foreground">{email}</p> : null}<p className="mt-2 text-xs leading-5 text-muted-foreground">Real registration requires configured Microsoft identity platform OAuth, server-side authorization-code exchange, ID-token validation, tenant/account policy checks, and secure session issuance. No credentials or tokens were handled in this preview.</p></div>
+    <Link to="/signup" className="mt-5 flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] text-sm font-semibold text-white">Return to sign-up options</Link>
+  </AuthFrame>;
+}
+
 export function SignupMethodPage() {
   const { method } = useParams();
   const selected = signupMethods.find(item => item.id === method);
@@ -410,6 +470,7 @@ export function SignupMethodPage() {
     </div>
     {method === "email" ? <Link to="/signup/email/details" className="mt-5 flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] text-sm font-semibold text-white transition hover:bg-[#075f3f]">Continue with Email <span className="ml-2" aria-hidden="true">→</span></Link> : null}
     {method === "google" ? <Link to="/signup/google" className="mt-5 flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] text-sm font-semibold text-white transition hover:bg-[#075f3f]">Continue with Google <span className="ml-2" aria-hidden="true">→</span></Link> : null}
+    {method === "microsoft" ? <Link to="/signup/microsoft" className="mt-5 flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] text-sm font-semibold text-white transition hover:bg-[#075f3f]">Continue with Microsoft <span className="ml-2" aria-hidden="true">→</span></Link> : null}
     <Link to="/signup" className="mt-3 flex h-12 w-full items-center justify-center rounded-xl border border-border text-sm font-semibold text-foreground transition hover:bg-muted/50">Choose a different method</Link>
     <p className="mt-3 text-center text-[11px] leading-5 text-muted-foreground">UI preview only. No account is created and no external authentication service is contacted.</p>
   </AuthFrame>;
