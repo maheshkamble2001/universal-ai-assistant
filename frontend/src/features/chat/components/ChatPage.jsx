@@ -2584,7 +2584,7 @@ export default function ChatPage() {
                 ? `Message ${selectedProfile.name}...`
                 : "Message your AI assistant..."}
               disabled={loading}
-              maxLength={4000}
+              maxLength={120_000}
             />
             {audioRecording && (
               <section className="chat-audio-recording-panel mb-2 flex w-full min-w-0 flex-wrap items-center gap-3 rounded-2xl border border-emerald-700/40 bg-gradient-to-r from-emerald-950/70 via-gray-900 to-gray-950 px-3 py-3 shadow-[0_12px_34px_rgba(5,150,105,0.12)] sm:px-4" aria-label="Audio recording controls">
