@@ -78,6 +78,49 @@ test("returns Main AI status without secret fields", async () => {
   assert.equal(res.body.data.configured, true);
 });
 
+test("transcribes voice input using the requested language preference without generating a chat reply", async () => {
+  let transcriptionInput;
+  const controller = createMainAIController({
+    mainAIService: {
+      getStatus: () => ({}),
+      generate: async () => { throw new Error("Voice dictation must not invoke chat generation."); },
+      transcribeAudio: async (input) => {
+        transcriptionInput = input;
+        return { transcript: "नमस्कार, कसे आहात?", provider: "Groq", model: "whisper-large-v3" };
+      },
+    },
+  });
+  const wav = Buffer.alloc(12);
+  wav.write("RIFF", 0, "ascii");
+  wav.write("WAVE", 8, "ascii");
+  const res = responseRecorder();
+
+  await controller.transcribeAudio({
+    auth: { userId: 42 },
+    requestId: "req-voice-dictation",
+    body: {
+      audio: { fileName: "voice-input.wav", dataUrl: `data:audio/wav;base64,${wav.toString("base64")}` },
+      responseLanguage: "auto",
+    },
+  }, res);
+
+  assert.equal(res.statusCode, 200, JSON.stringify(res.body));
+  assert.equal(res.body.data.transcript, "नमस्कार, कसे आहात?");
+  assert.equal(transcriptionInput.responseLanguage, "auto");
+  assert.equal(transcriptionInput.mimeType, "audio/wav");
+  assert.equal(transcriptionInput.fileName, "voice-input.wav");
+});
+
+test("rejects unsupported voice transcription language preferences", async () => {
+  const controller = createMainAIController({
+    mainAIService: { getStatus: () => ({}), generate: async () => ({}), transcribeAudio: async () => ({ transcript: "ignored" }) },
+  });
+  const res = responseRecorder();
+  await controller.transcribeAudio({ body: { responseLanguage: "fr" } }, res);
+  assert.equal(res.statusCode, 400);
+  assert.equal(res.body.code, "CHAT_LANGUAGE_INVALID");
+});
+
 test("returns generated chat response", async () => {
   const controller = createMainAIController({ mainAIService: { getStatus: () => ({}), generate: async (input) => ({ provider: "Anthropic Claude", reply: `Echo: ${input.message}` }) } });
   const res = responseRecorder();
