@@ -359,7 +359,7 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
   }
   const repositoryArchiveUnderstandingService=createRepositoryArchiveUnderstandingService({
    zipExtractionUtility:createZipExtractionUtility(),
-   contentReader:createRepositoryContentReader(),
+   contentReader:createRepositoryContentReader({limits:{maxTotalTextCharacters:90_000}}),
   });
   api.use("/ai",createMainAIRouter({authenticate:identityRuntime.authenticate,mainAIService,chatAIUtilityService,progressService:aiProgressService,chatDataService,activityService,serverStorageRoot:config.serverStorageRoot,providerManager:storageRuntime.providerManager,knowledgeAcquisitionAbility,knowledgeDraftService,ideaGenerationAbility,problemSolvingAbility,researchAbility,criticalThinkingAbility,goalPlanningAbility,progressTrackingAbility,communicationAbility,toolUsageAbility,selfImprovementEvolutionAbility,liveAudioSessionService,repositoryArchiveUnderstandingService}));
   api.use("/admin/ai-utilities",createAdminAIUtilityRouter({authenticate:identityRuntime.authenticate,utilityService:aiUtilityService,logger}));
