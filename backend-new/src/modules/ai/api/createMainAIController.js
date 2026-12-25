@@ -24,6 +24,7 @@ import { processChatWebsite, analyzeChatWebsite } from "../application/processCh
 import { parseChatPresentation, extractChatPresentation } from "../application/processChatPresentation.js";
 import { processChatImages } from "../application/processChatImages.js";
 import { classifyUniversalChatRequest } from "../services/universalInputIntake.js";
+import { MAX_CHAT_MESSAGE_CHARS } from "../application/tokenBudgetPolicy.js";
 
 
 const MAX_EXTRACTED_CHARS = 100_000;
@@ -758,7 +759,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         if (htmlDocuments.length) for (const item of htmlDocuments) await recordHtmlDocumentEvent("ai.chat.html_document.validation_failed", "FAILURE", { fileName: item.fileName, code: "CHAT_ATTACHMENTS_TOTAL_TOO_LARGE", totalAttachmentBytes: combinedAttachmentBytes });
         return res.status(413).json({ success: false, code: "CHAT_ATTACHMENTS_TOTAL_TOO_LARGE", message: "All attached files together must be 40 MB or smaller." });
       }
-      if ((!message && images.length === 0 && documents.length === 0 && htmlDocuments.length === 0 && !ebook && !mhtml && !email && !outlookMsg && !pst && !mbox && spreadsheets.length === 0 && structuredData.length === 0 && !presentation && developerProjects.length === 0 && developerFiles.length === 0 && !audio && !video && !website) || message.length > 4000) {
+      if ((!message && images.length === 0 && documents.length === 0 && htmlDocuments.length === 0 && !ebook && !mhtml && !email && !outlookMsg && !pst && !mbox && spreadsheets.length === 0 && structuredData.length === 0 && !presentation && developerProjects.length === 0 && developerFiles.length === 0 && !audio && !video && !website) || message.length > MAX_CHAT_MESSAGE_CHARS) {
         console.warn("[Aether Chat API] Request validation failed", JSON.stringify({
           requestId,
           code: "CHAT_MESSAGE_INVALID",
@@ -766,9 +767,9 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
             ? "MESSAGE_OR_ATTACHMENT_REQUIRED"
             : "MESSAGE_TOO_LONG",
           messageLength: message.length,
-          maxMessageLength: 4000,
+          maxMessageLength: MAX_CHAT_MESSAGE_CHARS,
         }));
-        return res.status(400).json({ success: false, code: "CHAT_MESSAGE_INVALID", message: "Enter a message or attach an image, document, HTML web document, EPUB eBook, MHTML web archive, EML/Outlook MSG email or PST mailbox, spreadsheet, JSON/XML file, PPTX presentation, audio, video, website URL or developer project ZIP. Messages must not exceed 4000 characters." });
+        return res.status(400).json({ success: false, code: "CHAT_MESSAGE_INVALID", message: "Enter a message or attach an image, document, HTML web document, EPUB eBook, MHTML web archive, EML/Outlook MSG email or PST mailbox, spreadsheet, JSON/XML file, PPTX presentation, audio, video, website URL or developer project ZIP. Messages must not exceed 120,000 characters." });
       }
       const responseLanguage = req.body?.responseLanguage ?? "auto";
       if (!["auto", "en", "mr", "hi"].includes(responseLanguage)) {
