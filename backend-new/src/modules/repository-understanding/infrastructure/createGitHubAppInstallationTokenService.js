@@ -11,11 +11,7 @@ function base64Url(value) {
 function createAppJWT({ appId, privateKey, now = Date.now }) {
   const issuedAt = Math.floor(now() / 1000) - 60;
   const header = base64Url(JSON.stringify({ alg: "RS256", typ: "JWT" }));
-  const payload = base64Url(JSON.stringify({
-    iat: issuedAt,
-    exp: issuedAt + 9 * 60,
-    iss: appId,
-  }));
+  const payload = base64Url(JSON.stringify({ iat: issuedAt, exp: issuedAt + 9 * 60, iss: appId }));
   const unsigned = header + "." + payload;
   const signer = createSign("RSA-SHA256");
   signer.update(unsigned);
@@ -64,37 +60,19 @@ export function createGitHubAppInstallationTokenService({
     return response.json();
   }
 
-  async function getToken({ owner, repo } = {}) {
-    const repositoryOwner = String(owner ?? "").trim();
-    const repositoryName = String(repo ?? "").trim();
-    const validPart = /^[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?$/;
-    if (!validPart.test(repositoryOwner) || !validPart.test(repositoryName)
-      || repositoryOwner === "." || repositoryOwner === ".."
-      || repositoryName === "." || repositoryName === "..") {
-      throw Object.assign(new Error("A valid GitHub owner and repository are required."), {
-        code: "GITHUB_REPOSITORY_INPUT_INVALID",
-        statusCode: 400,
-      });
-    }
-
-    const cacheKey = repositoryOwner.toLowerCase() + "/" + repositoryName.toLowerCase();
-    const cached = cache.get(cacheKey);
-    if (cached && cached.expiresAt - TOKEN_REFRESH_MARGIN_MS > now()) return cached.token;
-
-    const appJWT = createAppJWT({ appId: applicationId, privateKey: signingKey, now });
-    const installation = await request(
-      API_BASE + "/repos/" + encodeURIComponent(repositoryOwner) + "/" + encodeURIComponent(repositoryName) + "/installation",
-      { token: appJWT },
-    );
-    if (!Number.isSafeInteger(installation?.id) || installation.id < 1) {
-      throw Object.assign(new Error("GitHub App installation was not found for this repository."), {
+  async function getInstallationToken(installationId) {
+    if (!Number.isSafeInteger(installationId) || installationId < 1) {
+      throw Object.assign(new Error("A valid GitHub App installation is required."), {
         code: "GITHUB_APP_INSTALLATION_NOT_FOUND",
         statusCode: 404,
       });
     }
+    const cached = cache.get("installation:" + installationId);
+    if (cached && cached.expiresAt - TOKEN_REFRESH_MARGIN_MS > now()) return cached.token;
 
+    const appJWT = createAppJWT({ appId: applicationId, privateKey: signingKey, now });
     const access = await request(
-      API_BASE + "/app/installations/" + installation.id + "/access_tokens",
+      API_BASE + "/app/installations/" + installationId + "/access_tokens",
       { method: "POST", token: appJWT },
     );
     if (typeof access?.token !== "string" || !access.token.trim()) {
@@ -110,14 +88,97 @@ export function createGitHubAppInstallationTokenService({
         statusCode: 502,
       });
     }
-
-    cache.set(cacheKey, { token: access.token, expiresAt });
+    cache.set("installation:" + installationId, { token: access.token, expiresAt });
     return access.token;
+  }
+
+  async function getToken({ owner, repo } = {}) {
+    const repositoryOwner = String(owner ?? "").trim();
+    const repositoryName = String(repo ?? "").trim();
+    const validPart = /^[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?$/;
+    if (!validPart.test(repositoryOwner) || !validPart.test(repositoryName)
+      || repositoryOwner === "." || repositoryOwner === ".."
+      || repositoryName === "." || repositoryName === "..") {
+      throw Object.assign(new Error("A valid GitHub owner and repository are required."), {
+        code: "GITHUB_REPOSITORY_INPUT_INVALID",
+        statusCode: 400,
+      });
+    }
+
+    const cacheKey = repositoryOwner.toLowerCase() + "/" + repositoryName.toLowerCase();
+    const cached = cache.get("repository:" + cacheKey);
+    if (cached && cached.expiresAt - TOKEN_REFRESH_MARGIN_MS > now()) return cached.token;
+
+    const appJWT = createAppJWT({ appId: applicationId, privateKey: signingKey, now });
+    const installation = await request(
+      API_BASE + "/repos/" + encodeURIComponent(repositoryOwner) + "/" + encodeURIComponent(repositoryName) + "/installation",
+      { token: appJWT },
+    );
+    if (!Number.isSafeInteger(installation?.id) || installation.id < 1) {
+      throw Object.assign(new Error("GitHub App installation was not found for this repository."), {
+        code: "GITHUB_APP_INSTALLATION_NOT_FOUND",
+        statusCode: 404,
+      });
+    }
+    const token = await getInstallationToken(installation.id);
+    const cachedInstallationToken = cache.get("installation:" + installation.id);
+    cache.set("repository:" + cacheKey, { token, expiresAt: cachedInstallationToken.expiresAt });
+    return token;
+  }
+
+  async function listRepositories({ page = 1, perPage = 100 } = {}) {
+    if (!Number.isSafeInteger(page) || page < 1
+      || !Number.isSafeInteger(perPage) || perPage < 1 || perPage > 100) {
+      throw Object.assign(new Error("Repository page must be positive and perPage must be between 1 and 100."), {
+        code: "GITHUB_REPOSITORY_PAGINATION_INVALID",
+        statusCode: 400,
+      });
+    }
+    const appJWT = createAppJWT({ appId: applicationId, privateKey: signingKey, now });
+    const installations = await request(
+      API_BASE + "/app/installations?per_page=100&page=1",
+      { token: appJWT },
+    );
+    if (!Array.isArray(installations)) {
+      throw Object.assign(new Error("GitHub returned an invalid installation list."), {
+        code: "GITHUB_APP_INSTALLATIONS_RESPONSE_INVALID",
+        statusCode: 502,
+      });
+    }
+
+    const repositoryPages = await Promise.all(installations
+      .filter((installation) => Number.isSafeInteger(installation?.id) && installation.id > 0)
+      .map(async (installation) => {
+        const token = await getInstallationToken(installation.id);
+        return request(
+          API_BASE + "/installation/repositories?per_page=" + perPage + "&page=" + page,
+          { token },
+        );
+      }));
+    const repositories = repositoryPages.flatMap((result) => Array.isArray(result?.repositories) ? result.repositories : []);
+    return Object.freeze({
+      repositories: repositories.map((repository) => ({
+        id: repository.id,
+        name: repository.name,
+        fullName: repository.full_name,
+        owner: repository.owner?.login || null,
+        description: repository.description || null,
+        private: Boolean(repository.private),
+        visibility: repository.visibility || (repository.private ? "private" : "public"),
+        defaultBranch: repository.default_branch || null,
+        archived: Boolean(repository.archived),
+        htmlUrl: repository.html_url || null,
+      })),
+      page,
+      perPage,
+      hasNextPage: repositoryPages.some((result) => Array.isArray(result?.repositories) && result.repositories.length === perPage)
+        || installations.length === 100,
+    });
   }
 
   function clearCache() {
     cache.clear();
   }
 
-  return Object.freeze({ getToken, clearCache });
+  return Object.freeze({ getToken, listRepositories, clearCache });
 }
