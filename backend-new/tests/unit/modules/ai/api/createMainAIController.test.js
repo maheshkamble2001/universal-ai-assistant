@@ -562,3 +562,79 @@ test("extracts HTML documents and records parser-provided title metadata", async
   assert.equal(extractedEvent.details.titlePresent, true);
   assert.equal(extractedEvent.details.descriptionPresent, true);
 });
+
+test("analyzes an inline video before passing its text report to Main AI", async () => {
+  const videoBytes = Buffer.from("0000ftypisom0000video-payload");
+  const videoData = videoBytes.toString("base64");
+  let analyzedVideo;
+  let generatedInput;
+  const auditEvents = [];
+  const controller = createMainAIController({
+    activityService: { record: async (event) => { auditEvents.push(event); } },
+    mainAIService: {
+      getStatus: () => ({}),
+      analyzeVideo: async (input) => {
+        analyzedVideo = input;
+        return { analysis: "00:00 — A person enters the room.", provider: "Google Gemini", model: "gemini-2.5-flash" };
+      },
+      generate: async (input) => { generatedInput = input; return { reply: "The video shows a person entering the room." }; },
+    },
+  });
+  const res = responseRecorder();
+
+  await controller.chat({
+    body: {
+      message: "Summarize this video",
+      responseLanguage: "en",
+      video: { fileName: "scene.mp4", dataUrl: `data:video/mp4;base64,${videoData}` },
+    },
+    requestId: "req-inline-video",
+  }, res);
+
+  assert.equal(res.statusCode, 200, JSON.stringify(res.body));
+  assert.deepEqual(analyzedVideo, { data: videoData, mimeType: "video/mp4", responseLanguage: "en" });
+  const videoDocument = generatedInput.documents.find((item) => item.inputType === "video_analysis");
+  assert.equal(videoDocument.fileName, "scene.mp4");
+  assert.equal(videoDocument.text, "00:00 — A person enters the room.");
+  assert.equal(auditEvents.some((event) => event.action === "ai.chat.video.analysis_extracted" && event.details.model === "gemini-2.5-flash"), true);
+});
+
+test("resolves a Storage-backed video reference before Gemini video analysis", async () => {
+  const videoBytes = Buffer.from("0000ftypisom0000stored-video");
+  const fileId = createStorageFileReference("supabase-storage", "users/42/videos/original/scene.mp4");
+  let analyzedVideo;
+  const controller = createMainAIController({
+    providerManager: {
+      getFile: async ({ key }, providerId) => {
+        assert.equal(providerId, "supabase-storage");
+        assert.equal(key, "users/42/videos/original/scene.mp4");
+        return { body: videoBytes, contentType: "video/mp4" };
+      },
+    },
+    mainAIService: {
+      getStatus: () => ({}),
+      analyzeVideo: async (input) => {
+        analyzedVideo = input;
+        return { analysis: "A vehicle moves along the road.", provider: "Google Gemini", model: "gemini-2.5-flash" };
+      },
+      generate: async () => ({ reply: "A vehicle moves along the road." }),
+    },
+  });
+  const res = responseRecorder();
+
+  await controller.chat({
+    auth: { userId: 42, roleId: 2 },
+    body: {
+      message: "Describe this stored video",
+      storageAttachments: [{ id: fileId, fileName: "scene.mp4", inputField: "video" }],
+    },
+    requestId: "req-storage-video",
+  }, res);
+
+  assert.equal(res.statusCode, 200, JSON.stringify(res.body));
+  assert.deepEqual(analyzedVideo, {
+    data: videoBytes.toString("base64"),
+    mimeType: "video/mp4",
+    responseLanguage: "auto",
+  });
+});
