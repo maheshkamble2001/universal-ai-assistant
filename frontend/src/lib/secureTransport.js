@@ -327,3 +327,60 @@ export async function testEncryptionRoundTrip(message = 'Hello Universal AI Assi
     throw error;
   }
 }
+
+
+/**
+ * Authenticated encrypted-session GET that leaves an SSE response stream open.
+ * Unlike secureApiRequest, this returns the raw Response so callers can read
+ * text/event-stream incrementally without buffering or JSON decryption.
+ */
+export async function secureApiStreamRequest(endpoint, options = {}) {
+  const method = String(options.method || "GET").toUpperCase();
+  if (method !== "GET") throw new TypeError("Streaming requests currently support GET only.");
+  const token = options.token || null;
+  const sessionOptions = { anonymousSession: options.anonymousSession === true };
+  let session = await getSession(token, sessionOptions);
+
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const headers = { ...(options.headers || {}) };
+    if (token) headers.Authorization = "Bearer " + token;
+    if (session) headers[SESSION_HEADER] = session.id;
+    Object.assign(headers, csrfHeaders(method));
+    const response = await fetch(await buildRequestUrl(endpoint, session, method), {
+      method,
+      headers,
+      credentials: "include",
+      ...(options.signal ? { signal: options.signal } : {}),
+    });
+    const contentType = response.headers.get("content-type") || "";
+    if (contentType.includes("application/json")) {
+      let payload = await response.json().catch(() => null);
+      if (session && payload?.version === 1) {
+        try { payload = await decryptPayload(payload, session.key); }
+        catch { throw new Error("Unable to decrypt the live event stream response."); }
+      }
+      if (session && payload?.code === SESSION_REQUIRED_CODE && attempt === 0) {
+        activeSession = null;
+        sessionPromise = null;
+        sessionPromiseToken = null;
+        session = await getSession(token, sessionOptions);
+        continue;
+      }
+      if (!response.ok || payload?.success === false) {
+        const error = new Error(payload?.message || "Live event stream request failed (" + response.status + ").");
+        error.status = response.status;
+        error.data = payload;
+        throw error;
+      }
+      throw new Error("The server returned JSON instead of a live event stream.");
+    }
+    if (!response.ok) {
+      throw new Error("Live event stream request failed (" + response.status + ").");
+    }
+    if (!contentType.toLowerCase().includes("text/event-stream")) {
+      throw new Error("The server did not open a text/event-stream response.");
+    }
+    return response;
+  }
+  throw new Error("Unable to renew the encrypted API session for the live event stream.");
+}
