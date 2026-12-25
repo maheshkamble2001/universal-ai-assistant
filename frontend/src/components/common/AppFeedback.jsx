@@ -1,4 +1,5 @@
 import { Component, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 
 function AetherMark({ small = false }) {
   return (
@@ -66,6 +67,24 @@ export function ErrorScreen({ onRetry, title = "Something went wrong", message =
           </button>
         </div>
         <p className="aether-error-help">Your work may not have been saved. If this keeps happening, contact your administrator.</p>
+      </section>
+    </main>
+  );
+}
+
+
+export function NotFoundScreen() {
+  return (
+    <main className="aether-error-screen" role="main">
+      <section className="aether-error-card">
+        <div className="aether-error-symbol" aria-hidden="true">404</div>
+        <p className="aether-error-eyebrow">AETHER · PAGE NOT FOUND</p>
+        <h1>This page doesn’t exist</h1>
+        <p className="aether-error-message">The link may be incorrect, or the page may have moved. Check the address and try again.</p>
+        <div className="aether-error-actions">
+          <Link className="aether-error-primary" to="/login">Go to sign in</Link>
+          <button type="button" className="aether-error-secondary" onClick={() => window.history.back()}>Go back</button>
+        </div>
       </section>
     </main>
   );
