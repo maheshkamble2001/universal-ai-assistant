@@ -61,23 +61,26 @@ export function createMainAIRouter({ authenticate, mainAIService = createMainAIS
     res.status(200);
     res.set({ "Content-Type": "text/event-stream", "Cache-Control": "no-cache, no-transform", Connection: "keep-alive", "X-Accel-Buffering": "no" });
     res.flushHeaders?.();
-    res.write("retry: 2000\\n\\n");
+    res.write("retry: 2000\n\n");
     let unsubscribe = () => {};
+    let heartbeat = null;
     try {
       unsubscribe = liveAudioSessionService.subscribe({
         userId: req.auth?.userId,
         sessionId: req.params.sessionId,
         after: Number(req.get("Last-Event-ID") || req.query.after || 0),
         listener: (event) => {
-          if (!res.writableEnded) res.write(`id: ${event.id}\\nevent: ${event.type}\\ndata: ${JSON.stringify(event.data)}\\n\\n`);
+          if (res.writableEnded) return;
+          res.write(`id: ${event.id}\nevent: ${event.type}\ndata: ${JSON.stringify(event.data)}\n\n`);
+          if (event.type === "closed") { if (heartbeat) clearInterval(heartbeat); unsubscribe(); res.end(); }
         },
       });
     } catch (error) {
-      res.write(`event: error\\ndata: ${JSON.stringify({ code: error?.code || "LIVE_AUDIO_EVENTS_FAILED", message: error?.message || "Live Audio events are unavailable." })}\\n\\n`);
+      res.write(`event: error\ndata: ${JSON.stringify({ code: error?.code || "LIVE_AUDIO_EVENTS_FAILED", message: error?.message || "Live Audio events are unavailable." })}\n\n`);
       return res.end();
     }
-    const heartbeat = setInterval(() => { if (!res.writableEnded) res.write(": keep-alive\\n\\n"); }, 15000);
-    res.on("close", () => { clearInterval(heartbeat); unsubscribe(); });
+    heartbeat = setInterval(() => { if (!res.writableEnded) res.write(": keep-alive\n\n"); }, 15000);
+    res.on("close", () => { if (heartbeat) clearInterval(heartbeat); unsubscribe(); });
   });
 
   router.post("/live-audio/sessions/:sessionId/input", authenticate, async (req, res) => {
