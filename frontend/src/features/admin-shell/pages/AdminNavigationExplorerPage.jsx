@@ -122,7 +122,19 @@ export default function AdminNavigationExplorerPage() {
               className={`absolute flex items-center gap-3 rounded-xl border px-3 text-left shadow-sm transition-all ${node.type === "group" ? "border-slate-700 bg-slate-900 text-white hover:bg-slate-800" : node.type === "section" ? "border-emerald-700/30 bg-emerald-700/10 text-foreground hover:border-emerald-600" : planned ? "cursor-not-allowed border-border/70 bg-card/60 text-muted-foreground/60" : "border-border bg-card text-foreground hover:border-emerald-600 hover:bg-emerald-700/5"} ${current || selected ? "ring-2 ring-emerald-500 ring-offset-2 ring-offset-background" : ""}`}
               style={{ left: node.x, top: node.y, width: node.w, height: node.h }}>
               <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-base font-bold ${node.type === "group" ? "bg-white/10 text-emerald-300" : node.type === "section" ? "bg-emerald-700/10 text-emerald-700 dark:text-emerald-300" : "bg-background text-muted-foreground"}`}>{node.type === "group" ? "▤" : node.type === "section" ? node.icon : planned ? "·" : "↗"}</span>
-              <span className="min-w-0 flex-1"><span className={`block truncate ${node.type === "section" ? "text-sm font-bold" : "text-[13px] font-medium"}`}>{node.label}</span>{node.type === "section" && <span className="mt-1 block text-[11px] text-muted-foreground">{node.count} pages <span className="px-1">·</span>{node.open ? "Expanded" : "Collapsed"}</span>}{node.type === "child" && <span className={`mt-1 block text-[10px] font-semibold uppercase tracking-wider ${planned ? "text-muted-foreground/60" : "text-emerald-700 dark:text-emerald-400"}`}>{planned ? "Coming soon" : "Open page"}</span></span>
+              <span className="min-w-0 flex-1">
+                <span className={`block truncate ${node.type === "section" ? "text-sm font-bold" : "text-[13px] font-medium"}`}>{node.label}</span>
+                {node.type === "section" ? (
+                  <span className="mt-1 block text-[11px] text-muted-foreground">
+                    {node.count} pages <span className="px-1">·</span>{node.open ? "Expanded" : "Collapsed"}
+                  </span>
+                ) : null}
+                {node.type === "child" ? (
+                  <span className={`mt-1 block text-[10px] font-semibold uppercase tracking-wider ${planned ? "text-muted-foreground/60" : "text-emerald-700 dark:text-emerald-400"}`}>
+                    {planned ? "Coming soon" : "Open page"}
+                  </span>
+                ) : null}
+              </span>
               {node.type === "group" && <span className="text-[9px] font-bold uppercase tracking-wider text-emerald-300">Group</span>}
             </button>;
           })}
