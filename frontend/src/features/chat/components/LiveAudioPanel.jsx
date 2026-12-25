@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { secureApiRequest, secureApiStreamRequest } from "../../../../lib/secureTransport.js";
+import { secureApiRequest, secureApiStreamRequest } from "../../../lib/secureTransport.js";
 
 function encodePcmBase64(samples) {
   const pcm = new Int16Array(samples.length);
