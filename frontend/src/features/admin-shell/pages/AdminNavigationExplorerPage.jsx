@@ -77,6 +77,11 @@ export default function AdminNavigationExplorerPage() {
     return null;
   }, [location.pathname]);
 
+  useEffect(() => {
+    const current = adminNavigation.find((section) => section.path === location.pathname || section.children?.some((item) => item.path === location.pathname));
+    if (current) setPipelineExpanded((items) => items.includes(current.id) ? items : [...items, current.id]);
+  }, [location.pathname]);
+
   function clickNode(node) {
     setSelectedNode(node.id);
     if (node.type === "group") { setGroupFilter(node.label); setFocusId(""); return; }
@@ -151,9 +156,8 @@ export default function AdminNavigationExplorerPage() {
             <span className="flex-1 truncate text-left">All navigation</span>
             <span className="text-[10px] font-semibold uppercase tracking-wider opacity-70">{adminNavigation.length}</span>
           </button>
-          {groups.map((group, groupIndex) => {
+          {groups.map((group) => {
             const groupSections = adminNavigation.filter((section) => (section.group || "Administration") === group);
-            const groupSelected = groupFilter === group;
             return (
               <div key={group}>
                 <div className="flex items-center gap-3 px-2 pb-1 pt-5 first:pt-2">
