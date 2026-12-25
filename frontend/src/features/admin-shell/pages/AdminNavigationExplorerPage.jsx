@@ -62,6 +62,10 @@ export default function AdminNavigationExplorerPage() {
   const [selectedSection, setSelectedSection] = useState("");
   const [selectedNode, setSelectedNode] = useState("");
   const [focusId, setFocusId] = useState("");
+  const [pipelineExpanded, setPipelineExpanded] = useState(() => {
+    const current = adminNavigation.find((section) => section.path === location.pathname || section.children?.some((item) => item.path === location.pathname));
+    return current ? [current.id] : [];
+  });
   const groups = useMemo(() => [...new Set(adminNavigation.map((item) => item.group || "Administration"))], []);
   const graph = useMemo(() => makeGraph(expanded, search.trim().toLowerCase(), groupFilter, focusId, viewportWidth), [expanded, search, groupFilter, focusId, viewportWidth]);
   const active = useMemo(() => {
@@ -122,31 +126,88 @@ export default function AdminNavigationExplorerPage() {
 
     <section className="flex min-h-0 flex-1 gap-3 overflow-hidden rounded-2xl">
       <aside className="flex w-60 shrink-0 flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-sm xl:w-72">
-        <div className="border-b border-border bg-gradient-to-br from-emerald-950/[0.08] to-transparent px-4 py-4">
-          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-700 dark:text-emerald-400">Independent navigation</p>
-          <h3 className="mt-1 text-base font-bold text-foreground">Pipeline</h3>
-          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">Select a stage to inspect its navigation flow.</p>
-        </div>
-        <div className="min-h-0 flex-1 overflow-y-auto p-3">
-          <button type="button" onClick={() => { setGroupFilter("all"); setFocusId(""); setPan({ x: 0, y: 0 }); }} className={`mb-3 flex w-full items-center gap-3 rounded-xl border px-3 py-3 text-left transition-all ${groupFilter === "all" ? "border-emerald-500 bg-emerald-600/10 text-emerald-800 shadow-sm dark:text-emerald-300" : "border-border bg-background text-foreground hover:border-emerald-500/50 hover:bg-emerald-600/5"}`}>
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-700 text-sm font-bold text-white">⌘</span>
-            <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">All stages</span><span className="mt-0.5 block text-[10px] text-muted-foreground">{adminNavigation.length} navigation areas</span></span>
-            <span className="text-emerald-600">›</span>
-          </button>
-          <div className="relative ml-4 border-l-2 border-emerald-700/20 pl-4">
-            {groups.map((group, index) => {
-              const count = adminNavigation.filter((item) => (item.group || "Administration") === group).length;
-              const selected = groupFilter === group;
-              return <button key={group} type="button" onClick={() => { setGroupFilter(group); setFocusId(""); setPan({ x: 0, y: 0 }); }} className={`group relative mb-2 flex w-full items-center gap-2.5 rounded-xl border px-3 py-3 text-left transition-all duration-200 ${selected ? "border-emerald-500 bg-emerald-600/10 shadow-[0_8px_20px_-14px_rgba(16,185,129,0.8)]" : "border-transparent bg-background/70 hover:border-border hover:bg-emerald-600/5"}`}>
-                <span className={`absolute -left-[22px] top-1/2 h-3 w-3 -translate-y-1/2 rounded-full border-2 ${selected ? "border-emerald-600 bg-emerald-500 ring-4 ring-emerald-500/15" : "border-emerald-700/30 bg-card group-hover:border-emerald-500"}`}></span>
-                <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-xs font-bold ${selected ? "bg-emerald-700 text-white" : "bg-muted text-muted-foreground group-hover:bg-emerald-700/10 group-hover:text-emerald-700"}`}>{String(index + 1).padStart(2, "0")}</span>
-                <span className="min-w-0 flex-1"><span className={`block text-xs font-semibold leading-snug ${selected ? "text-emerald-800 dark:text-emerald-300" : "text-foreground"}`}>{group}</span><span className="mt-1 block text-[10px] text-muted-foreground">{count} areas</span></span>
-                <span className={`text-lg transition-transform ${selected ? "translate-x-0.5 text-emerald-600" : "text-muted-foreground/50 group-hover:translate-x-0.5"}`}>›</span>
-              </button>;
-            })}
+        <style>{`
+          @keyframes pipelineTreeReveal {
+            from { opacity: 0; transform: translateY(-5px); }
+            to { opacity: 1; transform: translateY(0); }
+          }
+          .pipeline-tree-reveal { animation: pipelineTreeReveal .24s ease-out both; }
+          @media (prefers-reduced-motion: reduce) {
+            .pipeline-tree-reveal { animation: none; }
+          }
+        `}</style>
+        <div className="admin-sidebar-header relative flex items-center gap-3 overflow-hidden border-b border-border px-4 py-4">
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-br from-emerald-700/10 via-transparent to-transparent" />
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-500/30 bg-gradient-to-br from-emerald-500/20 to-slate-900 text-emerald-300 shadow-sm">⌘</div>
+          <div className="min-w-0 flex-1 leading-tight">
+            <h3 className="truncate text-sm font-bold tracking-tight text-foreground">Pipeline</h3>
+            <p className="mt-0.5 truncate text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground/80">Navigation tree</p>
           </div>
+          <span className="h-2 w-2 rounded-full bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,.8)] motion-safe:animate-pulse" />
         </div>
-        <div className="border-t border-border px-4 py-3 text-[10px] text-muted-foreground">Pipeline is independent from tabs and page content.</div>
+        <nav aria-label="Pipeline navigation" className="admin-sidebar-scroll flex-1 space-y-1 overflow-y-auto px-3 pb-4">
+          <button type="button" onClick={() => { setGroupFilter("all"); setFocusId(""); setPan({ x: 0, y: 0 }); }} className={`group relative mb-2 flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-all duration-200 ${groupFilter === "all" ? "is-active bg-primary text-primary-foreground shadow-sm" : "text-foreground hover:bg-emerald-700/10 hover:text-emerald-800 dark:hover:text-emerald-300"}`}>
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-700/10 text-lg">✦</span>
+            <span className="flex-1 truncate text-left">All navigation</span>
+            <span className="text-[10px] font-semibold uppercase tracking-wider opacity-70">{adminNavigation.length}</span>
+          </button>
+          {groups.map((group, groupIndex) => {
+            const groupSections = adminNavigation.filter((section) => (section.group || "Administration") === group);
+            const groupSelected = groupFilter === group;
+            return (
+              <div key={group}>
+                <div className="flex items-center gap-3 px-2 pb-1 pt-5 first:pt-2">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground/65">{group}</p>
+                  <div className="h-px flex-1 bg-border/70" />
+                </div>
+                {groupSections.map((section) => {
+                  const sectionExpanded = pipelineExpanded.includes(section.id);
+                  const sectionActive = section.children?.some((item) => item.path === location.pathname) || section.path === location.pathname;
+                  const sectionSelected = selectedSection === section.id || sectionActive;
+                  return (
+                    <section key={section.id} className="space-y-0.5">
+                      {section.path ? (
+                        <button type="button" onClick={() => { setGroupFilter(group); setFocusId(""); clickNode({ ...section, type: "section" }); }} className={`admin-nav-link group relative flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium transition-all duration-200 ${sectionActive ? "is-active bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:bg-emerald-700/10 hover:text-emerald-800 dark:hover:text-emerald-300"}`}>
+                          <span className="admin-active-indicator" aria-hidden="true" />
+                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-background/60 text-lg transition-transform duration-200 group-hover:scale-110">{section.icon || "▦"}</span>
+                          <span className="min-w-0 flex-1 truncate">{section.label}</span>
+                        </button>
+                      ) : (
+                        <>
+                          <button type="button" aria-expanded={sectionExpanded} onClick={() => { setGroupFilter(group); setFocusId(""); setSelectedSection(section.id); setSelectedNode(section.id); setPipelineExpanded((current) => current.includes(section.id) ? current.filter((id) => id !== section.id) : [...current, section.id]); setExpanded((current) => { const next = new Set(current); next.has(section.id) ? next.delete(section.id) : next.add(section.id); return next; }); }} className={`group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition-all duration-200 ${sectionSelected ? "bg-emerald-700/10 text-emerald-800 dark:text-emerald-300" : "text-foreground hover:bg-background"}`}>
+                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-background/60 text-lg transition-transform duration-200 group-hover:scale-110">{section.icon || "▦"}</span>
+                            <span className="min-w-0 flex-1 truncate">{section.label}</span>
+                            <span className={`text-xs transition-transform duration-300 ${sectionExpanded ? "rotate-90" : ""}`}>›</span>
+                          </button>
+                          {sectionExpanded && (
+                            <div className="pipeline-tree-reveal ml-5 space-y-0.5 border-l border-border/70 pl-3">
+                              {(section.children || []).map((item) => {
+                                const itemActive = item.path === location.pathname;
+                                const planned = !item.path;
+                                return planned ? (
+                                  <div key={item.id} aria-disabled="true" title="Planned for a future development phase" className="flex cursor-not-allowed items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground/60">
+                                    <span className="truncate">{item.label}</span>
+                                    <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-muted-foreground">Soon</span>
+                                  </div>
+                                ) : (
+                                  <button key={item.id} type="button" onClick={() => { setGroupFilter(group); setFocusId(""); clickNode({ ...item, type: "child", sectionId: section.id, status: "ACTIVE" }); }} className={`group/sub relative flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm transition-all duration-150 ${itemActive ? "bg-emerald-700/10 font-semibold text-emerald-800 dark:text-emerald-300" : "text-muted-foreground hover:translate-x-0.5 hover:bg-background hover:text-foreground"}`}>
+                                    {item.icon ? <span className="text-sm opacity-80" aria-hidden="true">{item.icon}</span> : <span className="h-1 w-1 rounded-full bg-current opacity-40" aria-hidden="true" />}
+                                    <span className="truncate">{item.label}</span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </>
+                      )}
+                    </section>
+                  );
+                })}
+              </div>
+            );
+          })}
+        </nav>
+        <div className="border-t border-border px-4 py-3 text-[10px] text-muted-foreground">Tree navigation · Animated branches</div>
       </aside>
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-border bg-background shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-card/90 px-3 py-2.5 sm:px-4">
