@@ -3,6 +3,7 @@ import { Navigate, Outlet, Route, Routes } from "react-router-dom";
 import { AdminLayout } from "../features/admin-shell/layout";
 import ProtectedRoute from "./ProtectedRoute";
 import MasterAdminRoute from "./MasterAdminRoute";
+import { NotFoundScreen } from "../components/common/AppFeedback";
 
 const Login = lazy(() => import("../features/auth"));
 const PasswordLoginPage = lazy(() => import("../features/auth/components/LoginPage.jsx").then((module) => ({ default: module.PasswordLoginPage })));
@@ -274,7 +275,7 @@ export default function AppRoutes() {
       </Route>
 
       <Route path="/" element={<Navigate to="/login" replace />} />
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route path="*" element={<NotFoundScreen />} />
     </Routes>
   );
 }
