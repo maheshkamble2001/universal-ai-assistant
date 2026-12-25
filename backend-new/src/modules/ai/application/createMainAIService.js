@@ -110,6 +110,7 @@ export function createMainAIService({
   credentialResolver = null,
   orchestrator = null,
   activityService = null,
+  audioTranscriptionUtility = null,
 } = {}) {
   if (promptOptimizerService && typeof promptOptimizerService.optimize !== "function") {
     throw new TypeError("promptOptimizerService must expose optimize().");
