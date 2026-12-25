@@ -638,3 +638,45 @@ test("resolves a Storage-backed video reference before Gemini video analysis", a
     responseLanguage: "auto",
   });
 });
+
+test("routes ZIP chat uploads through the repository understanding service", async () => {
+  let generatedInput;
+  let understood;
+  const controller = createMainAIController({
+    repositoryArchiveUnderstandingService: {
+      understandBuffer: async ({ bytes, fileName }) => {
+        understood = { bytes, fileName };
+        return {
+          archive: { totalExtractedBytes: 128 },
+          repository: {
+            text: "PROJECT FILE TREE\\nsrc/index.js\\npackage.json\\n\\nPROJECT CONTENT\\nexport const answer = 42;",
+            fileTree: ["src/index.js", "package.json"],
+            summary: { includedFiles: 2, skippedFiles: 1, discoveredFiles: 3 },
+          },
+        };
+      },
+    },
+    mainAIService: {
+      getStatus: () => ({}),
+      generate: async (input) => { generatedInput = input; return { reply: "Repository understood" }; },
+    },
+  });
+  const zip = createStoredZip([["project/src/index.js", "export const answer = 42;"]]);
+  const res = responseRecorder();
+
+  await controller.chat({
+    body: {
+      message: "Explain this repository",
+      developerProjects: [{ fileName: "project.zip", dataUrl: `data:application/zip;base64,${zip.toString("base64")}` }],
+    },
+    requestId: "req-repository-understanding",
+  }, res);
+
+  assert.equal(res.statusCode, 200, JSON.stringify(res.body));
+  assert.equal(understood.fileName, "project.zip");
+  assert.deepEqual(understood.bytes, zip);
+  const archive = generatedInput.documents.find((item) => item.fileName === "project.zip");
+  assert.match(archive.text, /export const answer = 42/);
+  assert.deepEqual(archive.fileTree, ["src/index.js", "package.json"]);
+  assert.equal(archive.repositorySummary.includedFiles, 2);
+});
