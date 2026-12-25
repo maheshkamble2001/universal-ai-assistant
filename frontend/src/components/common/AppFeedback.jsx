@@ -90,6 +90,50 @@ export function NotFoundScreen() {
   );
 }
 
+
+export function NetworkErrorScreen({ onRetry }) {
+  return (
+    <main className="aether-error-screen" role="alert">
+      <section className="aether-error-card">
+        <div className="aether-error-symbol" aria-hidden="true">!</div>
+        <p className="aether-error-eyebrow">AETHER · CONNECTION NOTICE</p>
+        <h1>You’re offline</h1>
+        <p className="aether-error-message">Aether can’t reach online services because this device has no internet connection. Check your connection and try again.</p>
+        <div className="aether-error-actions">
+          <button type="button" className="aether-error-primary" onClick={onRetry}>Try again</button>
+        </div>
+        <p className="aether-error-help">Your existing local data has not been intentionally changed by this screen.</p>
+      </section>
+    </main>
+  );
+}
+
+export function NetworkStatusGuard({ children }) {
+  const [isOnline, setIsOnline] = useState(() =>
+    typeof navigator === "undefined" ? true : navigator.onLine
+  );
+
+  useEffect(() => {
+    const handleOnline = () => setIsOnline(true);
+    const handleOffline = () => setIsOnline(false);
+    window.addEventListener("online", handleOnline);
+    window.addEventListener("offline", handleOffline);
+    return () => {
+      window.removeEventListener("online", handleOnline);
+      window.removeEventListener("offline", handleOffline);
+    };
+  }, []);
+
+  const handleRetry = () => {
+    const online = typeof navigator === "undefined" ? true : navigator.onLine;
+    setIsOnline(online);
+    if (online) window.location.reload();
+  };
+
+  if (!isOnline) return <NetworkErrorScreen onRetry={handleRetry} />;
+  return children;
+}
+
 export class AppErrorBoundary extends Component {
   state = { hasError: false };
 
