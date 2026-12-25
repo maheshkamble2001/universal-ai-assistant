@@ -3,7 +3,7 @@ import rateLimit from "express-rate-limit";
 import { createMainAIController } from "./createMainAIController.js";
 import { createMainAIService } from "../application/createMainAIService.js";
 
-export function createMainAIRouter({ authenticate, mainAIService = createMainAIService(), chatAIUtilityService = null, progressService = null, chatDataService = null, activityService = null, serverStorageRoot = null, providerManager = null, knowledgeAcquisitionAbility = null, knowledgeDraftService = null, ideaGenerationAbility = null, problemSolvingAbility = null, researchAbility = null, criticalThinkingAbility = null, goalPlanningAbility = null, progressTrackingAbility = null, communicationAbility = null, toolUsageAbility = null, selfImprovementEvolutionAbility = null } = {}) {
+export function createMainAIRouter({ authenticate, mainAIService = createMainAIService(), chatAIUtilityService = null, progressService = null, chatDataService = null, activityService = null, serverStorageRoot = null, providerManager = null, knowledgeAcquisitionAbility = null, knowledgeDraftService = null, ideaGenerationAbility = null, problemSolvingAbility = null, researchAbility = null, criticalThinkingAbility = null, goalPlanningAbility = null, progressTrackingAbility = null, communicationAbility = null, toolUsageAbility = null, selfImprovementEvolutionAbility = null, liveAudioSessionService = null } = {}) {
   if (typeof authenticate !== "function") {
     throw new TypeError("Authentication middleware is required.");
   }
@@ -42,6 +42,66 @@ export function createMainAIRouter({ authenticate, mainAIService = createMainAIS
         code: error?.code || "CHAT_PROFILES_REQUEST_FAILED",
         message: error?.message || "AI Profiles could not be loaded.",
       });
+    }
+  });
+
+  router.post("/live-audio/sessions", authenticate, async (req, res) => {
+    if (!liveAudioSessionService) return res.status(503).json({ success: false, code: "LIVE_AUDIO_UNAVAILABLE", message: "Live Audio is temporarily unavailable." });
+    try {
+      const data = await liveAudioSessionService.create({ userId: req.auth?.userId, mode: req.body?.mode || "conversation" });
+      return res.status(201).json({ success: true, data });
+    } catch (error) {
+      const status = Number(error?.statusCode);
+      return res.status(status >= 400 && status <= 599 ? status : 502).json({ success: false, code: error?.code || "LIVE_AUDIO_SESSION_CREATE_FAILED", message: error?.message || "Live Audio session could not be created." });
+    }
+  });
+
+  router.get("/live-audio/sessions/:sessionId/events", authenticate, (req, res) => {
+    if (!liveAudioSessionService) return res.status(503).json({ success: false, code: "LIVE_AUDIO_UNAVAILABLE", message: "Live Audio is temporarily unavailable." });
+    res.status(200);
+    res.set({ "Content-Type": "text/event-stream", "Cache-Control": "no-cache, no-transform", Connection: "keep-alive", "X-Accel-Buffering": "no" });
+    res.flushHeaders?.();
+    res.write("retry: 2000\\n\\n");
+    let unsubscribe = () => {};
+    try {
+      unsubscribe = liveAudioSessionService.subscribe({
+        userId: req.auth?.userId,
+        sessionId: req.params.sessionId,
+        after: Number(req.get("Last-Event-ID") || req.query.after || 0),
+        listener: (event) => {
+          if (!res.writableEnded) res.write(`id: ${event.id}\\nevent: ${event.type}\\ndata: ${JSON.stringify(event.data)}\\n\\n`);
+        },
+      });
+    } catch (error) {
+      res.write(`event: error\\ndata: ${JSON.stringify({ code: error?.code || "LIVE_AUDIO_EVENTS_FAILED", message: error?.message || "Live Audio events are unavailable." })}\\n\\n`);
+      return res.end();
+    }
+    const heartbeat = setInterval(() => { if (!res.writableEnded) res.write(": keep-alive\\n\\n"); }, 15000);
+    res.on("close", () => { clearInterval(heartbeat); unsubscribe(); });
+  });
+
+  router.post("/live-audio/sessions/:sessionId/input", authenticate, async (req, res) => {
+    if (!liveAudioSessionService) return res.status(503).json({ success: false, code: "LIVE_AUDIO_UNAVAILABLE", message: "Live Audio is temporarily unavailable." });
+    try {
+      await liveAudioSessionService.send({
+        userId: req.auth?.userId, sessionId: req.params.sessionId,
+        type: req.body?.type, data: req.body?.data, mimeType: req.body?.mimeType, text: req.body?.text,
+      });
+      return res.status(202).json({ success: true });
+    } catch (error) {
+      const status = Number(error?.statusCode);
+      return res.status(status >= 400 && status <= 599 ? status : 502).json({ success: false, code: error?.code || "LIVE_AUDIO_INPUT_FAILED", message: error?.message || "Live Audio input could not be sent." });
+    }
+  });
+
+  router.delete("/live-audio/sessions/:sessionId", authenticate, async (req, res) => {
+    if (!liveAudioSessionService) return res.status(503).json({ success: false, code: "LIVE_AUDIO_UNAVAILABLE", message: "Live Audio is temporarily unavailable." });
+    try {
+      const data = await liveAudioSessionService.close({ userId: req.auth?.userId, sessionId: req.params.sessionId });
+      return res.status(200).json({ success: true, data });
+    } catch (error) {
+      const status = Number(error?.statusCode);
+      return res.status(status >= 400 && status <= 599 ? status : 502).json({ success: false, code: error?.code || "LIVE_AUDIO_SESSION_CLOSE_FAILED", message: error?.message || "Live Audio session could not be closed." });
     }
   });
 
