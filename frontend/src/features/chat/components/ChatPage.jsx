@@ -2538,8 +2538,19 @@ export default function ChatPage() {
               <div className="ml-auto flex items-center gap-2">
                 <button
                   type="button"
+                  onClick={toggleAudioRecording}
+                  disabled={loading || voiceListening}
+                  aria-pressed={audioRecording}
+                  title={audioRecording ? "Stop audio recording" : "Record audio"}
+                  aria-label={audioRecording ? "Stop audio recording" : "Record audio"}
+                  className={`chat-composer-action chat-composer-record ${audioRecording ? "is-listening" : ""}`}
+                >
+                  {audioRecording ? <Square aria-hidden="true" size={15} fill="currentColor" /> : <Mic aria-hidden="true" size={18} strokeWidth={2} />}
+                </button>
+                <button
+                  type="button"
                   onClick={toggleVoiceInput}
-                  disabled={loading}
+                  disabled={loading || audioRecording}
                   aria-pressed={voiceListening}
                   title={voiceListening ? "Stop voice input" : "Start voice input"}
                   aria-label={voiceListening ? "Stop voice input" : "Start voice input"}
