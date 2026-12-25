@@ -1581,7 +1581,7 @@ export function LinkedInSignInAuthorizationPreviewPage() {
         <p className="text-[10px] leading-5 text-muted-foreground">Connections, messages, contacts, job activity and other LinkedIn data are not part of this sign-in design.</p>
       </div>
     </div>
-    <button type="button" onClick={() => navigate("/sign-in/linkedin/complete", { state: { email, demo: true } })} className="mt-5 flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#075f3f]">Continue to preview result <span className="ml-2" aria-hidden="true">→</span></button>
+    <button type="button" onClick={() => navigate("/sign-in/linkedin/complete", { state: { email, demo: true, authorizationPreviewComplete: true } })} className="mt-5 flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#075f3f]">Continue to preview result <span className="ml-2" aria-hidden="true">→</span></button>
     <p className="mt-3 text-center text-[11px] leading-5 text-muted-foreground">Demo only. No LinkedIn redirect, consent, authorization code or identity token is created.</p>
   </AuthFrame>;
 }
@@ -1590,7 +1590,7 @@ export function LinkedInSignInCompletePreviewPage() {
   const location = useLocation();
   const email = location.state?.email || "";
 
-  if (!location.state?.demo) {
+  if (!location.state?.demo || !location.state?.authorizationPreviewComplete) {
     return <AuthFrame eyebrow="LinkedIn sign-in" title="Start with LinkedIn" description="Complete the LinkedIn sign-in preview steps before viewing this result." footer={<Link to="/sign-in/linkedin" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Back to LinkedIn sign-in</Link>}>
       <Link to="/sign-in/linkedin" className="flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] text-sm font-semibold text-white">Start LinkedIn sign-in</Link>
     </AuthFrame>;
