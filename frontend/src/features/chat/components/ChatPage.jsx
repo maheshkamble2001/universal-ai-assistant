@@ -1282,7 +1282,7 @@ export default function ChatPage() {
           } catch { /* polling is best-effort; the chat response remains authoritative */ }
           finally { progressPollInFlight = false; }
         };
-        void pollProgress();
+        // Let /ai/chat register the progress record before the first poll.
         progressPollTimer = window.setInterval(pollProgress, 900);
       }
 
@@ -1363,7 +1363,7 @@ export default function ChatPage() {
       if (audioToSend) setSelectedAudio(audioToSend);
       if (videoToSend) setSelectedVideo(videoToSend);
       if (websiteUrlToSend) setWebsiteUrl(websiteUrlToSend);
-      setApiErrorDetails({ status: err?.status, code: err?.code, name: err?.name });
+      setApiErrorDetails({ status: err?.status, code: err?.code || err?.data?.code || null, name: err?.name });
       setError(err.message || "Unable to connect to the AI server. Please try again.");
     } finally {
       if (progressPollTimer) window.clearInterval(progressPollTimer);
