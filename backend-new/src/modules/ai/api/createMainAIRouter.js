@@ -10,6 +10,7 @@ export function createMainAIRouter({ authenticate, mainAIService = createMainAIS
 
   const router = Router();
   const githubRepositoryLimiter = rateLimit({ windowMs: 10 * 60 * 1000, limit: 5, standardHeaders: "draft-8", legacyHeaders: false, message: { success: false, code: "GITHUB_REPOSITORY_RATE_LIMITED", message: "Too many GitHub repository read requests. Please try again later." } });
+  const githubRepositoryBrowseLimiter = rateLimit({ windowMs: 10 * 60 * 1000, limit: 30, standardHeaders: "draft-8", legacyHeaders: false, message: { success: false, code: "GITHUB_REPOSITORY_BROWSE_RATE_LIMITED", message: "Too many GitHub repository browsing requests. Please try again later." } });
   const chatLimiter = rateLimit({ windowMs: 10 * 60 * 1000, limit: 10, standardHeaders: "draft-8", legacyHeaders: false, message: { success: false, code: "CHAT_RATE_LIMITED", message: "Too many chat requests. Please try again later." } });
   const knowledgeLimiter = rateLimit({ windowMs: 10 * 60 * 1000, limit: 12, standardHeaders: "draft-8", legacyHeaders: false, message: { success: false, code: "KNOWLEDGE_RATE_LIMITED", message: "Too many knowledge structuring requests. Please try again later." } });
   const ideaLimiter = rateLimit({ windowMs: 10 * 60 * 1000, limit: 10, standardHeaders: "draft-8", legacyHeaders: false, message: { success: false, code: "IDEA_GENERATION_RATE_LIMITED", message: "Too many idea generation requests. Please try again later." } });
@@ -111,8 +112,8 @@ export function createMainAIRouter({ authenticate, mainAIService = createMainAIS
 
   router.get("/status", authenticate, controller.status);
   router.get("/progress/:progressId", authenticate, controller.progress);
-  router.get("/repositories/github", githubRepositoryLimiter, authenticate, controller.listGitHubRepositories);
-  router.get("/repositories/github/branches", githubRepositoryLimiter, authenticate, controller.listGitHubRepositoryBranches);
+  router.get("/repositories/github", githubRepositoryBrowseLimiter, authenticate, controller.listGitHubRepositories);
+  router.get("/repositories/github/branches", githubRepositoryBrowseLimiter, authenticate, controller.listGitHubRepositoryBranches);
   router.post("/repositories/github/read", githubRepositoryLimiter, authenticate, controller.readGitHubRepository);
   router.post("/chat", chatLimiter, authenticate, controller.chat);
   router.post("/goals/plan", goalPlanningLimiter, authenticate, async (req, res) => {
