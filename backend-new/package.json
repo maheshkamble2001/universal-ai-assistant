@@ -108,7 +108,7 @@
     "test:repository-content-reader": "node --test src/modules/repository-understanding/infrastructure/repositoryContentReader.test.js",
     "test:repository-archive-understanding": "node --test src/modules/repository-understanding/application/repositoryArchiveUnderstandingService.test.js",
     "test:repository-understanding-chat": "node --test src/modules/repository-understanding/application/repositoryArchiveUnderstandingService.test.js tests/unit/modules/ai/application/processChatDeveloperProjects.test.js tests/unit/modules/ai/api/createMainAIController.test.js",
-    "test:github-repository-reader": "node --test src/modules/repository-understanding/infrastructure/createGitHubAppInstallationTokenService.test.js src/modules/repository-understanding/infrastructure/createGitHubRepositoryReader.test.js tests/unit/modules/task-collections/createGitHubRESTClient.test.js"
+    "test:github-repository-reader": "node --test src/modules/repository-understanding/infrastructure/createGitHubAppInstallationTokenService.test.js src/modules/repository-understanding/infrastructure/createGitHubRepositoryRuntime.test.js src/modules/repository-understanding/infrastructure/createGitHubRepositoryReader.test.js tests/unit/modules/task-collections/createGitHubRESTClient.test.js"
   },
   "engines": {
     "node": ">=20.9.0"
