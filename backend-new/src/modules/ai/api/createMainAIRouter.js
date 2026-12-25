@@ -116,6 +116,7 @@ export function createMainAIRouter({ authenticate, mainAIService = createMainAIS
   router.get("/repositories/github/branches", githubRepositoryBrowseLimiter, authenticate, controller.listGitHubRepositoryBranches);
   router.post("/repositories/github/read", githubRepositoryLimiter, authenticate, controller.readGitHubRepository);
   router.post("/chat", chatLimiter, authenticate, controller.chat);
+  router.post("/transcribe-audio", chatLimiter, authenticate, controller.transcribeAudio);
   router.post("/goals/plan", goalPlanningLimiter, authenticate, async (req, res) => {
     if (!goalPlanningAbility) return res.status(503).json({ success: false, code: "GOAL_PLANNING_UNAVAILABLE", message: "Goal planning is temporarily unavailable." });
     try {
