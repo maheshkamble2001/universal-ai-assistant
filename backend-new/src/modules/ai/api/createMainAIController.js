@@ -28,7 +28,7 @@ import { classifyUniversalChatRequest } from "../services/universalInputIntake.j
 
 const MAX_EXTRACTED_CHARS = 100_000;
 
-export function createMainAIController({ mainAIService, chatAIUtilityService = null, progressService = null, chatDataService = null, activityService = null, serverStorageRoot = null, providerManager = null } = {}) {
+export function createMainAIController({ mainAIService, chatAIUtilityService = null, progressService = null, chatDataService = null, activityService = null, serverStorageRoot = null, providerManager = null, repositoryArchiveUnderstandingService = null } = {}) {
   if (!mainAIService || typeof mainAIService.generate !== "function") {
     throw new TypeError("Main AI service is required.");
   }
@@ -421,6 +421,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           developerProjectsProvided: req.body?.developerProjects !== undefined,
           totalExtractedChars,
           recordEvent: recordDeveloperEvent,
+          repositoryArchiveUnderstandingService,
         });
         developerProjects = processedDeveloperProjects.developerProjects;
         totalDeveloperProjectBytes = processedDeveloperProjects.totalDeveloperProjectBytes;
