@@ -15,6 +15,8 @@ const ResetPasswordPage = lazy(() => import("../features/auth/components/AuthFlo
 const VerifyEmailPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.VerifyEmailPage })));
 const AlternativeSignInPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.AlternativeSignInPage })));
 const EmailOtpEntryPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.EmailOtpEntryPage })));
+const EmailOtpVerificationPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.EmailOtpVerificationPage })));
+const EmailOtpCompletePreviewPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.EmailOtpCompletePreviewPage })));
 const PhoneOtpEntryPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.PhoneOtpEntryPage })));
 const PhoneOtpVerificationPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.PhoneOtpVerificationPage })));
 const PhoneOtpCompletePreviewPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.PhoneOtpCompletePreviewPage })));
@@ -88,6 +90,8 @@ export default function AppRoutes() {
       <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route path="/verify-email" element={<VerifyEmailPage />} />
       <Route path="/sign-in/email-otp" element={<EmailOtpEntryPage />} />
+      <Route path="/sign-in/email-otp/verify" element={<EmailOtpVerificationPage />} />
+      <Route path="/sign-in/email-otp/complete" element={<EmailOtpCompletePreviewPage />} />
       <Route path="/sign-in/phone-otp" element={<PhoneOtpEntryPage />} />
       <Route path="/sign-in/phone-otp/verify" element={<PhoneOtpVerificationPage />} />
       <Route path="/sign-in/phone-otp/complete" element={<PhoneOtpCompletePreviewPage />} />
