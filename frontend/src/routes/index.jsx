@@ -29,6 +29,9 @@ const GoogleSignInCompletePreviewPage = lazy(() => import("../features/auth/comp
 const MicrosoftSignInEntryPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.MicrosoftSignInEntryPage })));
 const MicrosoftSignInAuthorizationPreviewPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.MicrosoftSignInAuthorizationPreviewPage })));
 const MicrosoftSignInCompletePreviewPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.MicrosoftSignInCompletePreviewPage })));
+const AppleSignInEntryPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.AppleSignInEntryPage })));
+const AppleSignInAuthorizationPreviewPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.AppleSignInAuthorizationPreviewPage })));
+const AppleSignInCompletePreviewPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.AppleSignInCompletePreviewPage })));
 const PhoneOtpEntryPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.PhoneOtpEntryPage })));
 const PhoneOtpVerificationPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.PhoneOtpVerificationPage })));
 const PhoneOtpCompletePreviewPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.PhoneOtpCompletePreviewPage })));
@@ -116,6 +119,9 @@ export default function AppRoutes() {
       <Route path="/sign-in/microsoft" element={<MicrosoftSignInEntryPage />} />
       <Route path="/sign-in/microsoft/authorize" element={<MicrosoftSignInAuthorizationPreviewPage />} />
       <Route path="/sign-in/microsoft/complete" element={<MicrosoftSignInCompletePreviewPage />} />
+      <Route path="/sign-in/apple" element={<AppleSignInEntryPage />} />
+      <Route path="/sign-in/apple/authorize" element={<AppleSignInAuthorizationPreviewPage />} />
+      <Route path="/sign-in/apple/complete" element={<AppleSignInCompletePreviewPage />} />
       <Route path="/sign-in/phone-otp" element={<PhoneOtpEntryPage />} />
       <Route path="/sign-in/phone-otp/verify" element={<PhoneOtpVerificationPage />} />
       <Route path="/sign-in/phone-otp/complete" element={<PhoneOtpCompletePreviewPage />} />
