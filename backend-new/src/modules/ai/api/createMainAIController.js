@@ -52,9 +52,22 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
       }
       try {
         const data = await progressService.get(progressId, req.auth?.userId);
-        if (!data) return res.status(404).json({ success: false, code: "AI_PROGRESS_NOT_FOUND", message: "Progress was not found or has expired." });
+        if (!data) {
+          console.warn("[Aether AI Progress] Progress record not found", JSON.stringify({
+            requestId: req.requestId || req.id || req.headers?.["x-request-id"] || null,
+            progressId,
+            statusCode: 404,
+          }));
+          return res.status(404).json({ success: false, code: "AI_PROGRESS_NOT_FOUND", message: "Progress was not found or has expired." });
+        }
         return res.status(200).json({ success: true, data });
-      } catch {
+      } catch (error) {
+        console.error("[Aether AI Progress] Progress lookup failed", JSON.stringify({
+          requestId: req.requestId || req.id || req.headers?.["x-request-id"] || null,
+          progressId,
+          errorName: String(error?.name || "Error").slice(0, 100),
+          errorCode: String(error?.code || "AI_PROGRESS_UNAVAILABLE").slice(0, 120),
+        }));
         return res.status(503).json({ success: false, code: "AI_PROGRESS_UNAVAILABLE", message: "AI progress is temporarily unavailable." });
       }
     },
@@ -215,6 +228,24 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
       let message = typeof req.body?.message === "string" ? req.body.message.trim() : "";
       const actorUserId = req.auth?.userId ?? null;
       const requestId = req.requestId || req.id || req.headers?.["x-request-id"] || null;
+      const requestStartedAt = Date.now();
+      console.info("[Aether Chat API] Request received", JSON.stringify({
+        requestId,
+        route: "POST /api/ai/chat",
+        method: req.method,
+        hasMessage: Boolean(message),
+        messageLength: message.length,
+        attachmentFields: ["images", "documents", "htmlDocuments", "ebook", "mhtml", "email", "outlookMsg", "mbox", "spreadsheets", "structuredData", "presentation", "developerProjects", "developerFiles", "audio", "video", "website", "storageAttachments"]
+          .filter((field) => req.body?.[field] !== undefined),
+      }));
+      res.once("finish", () => {
+        console.info("[Aether Chat API] Request completed", JSON.stringify({
+          requestId,
+          route: "POST /api/ai/chat",
+          statusCode: res.statusCode,
+          durationMs: Date.now() - requestStartedAt,
+        }));
+      });
       const inputInventory = classifyUniversalChatRequest(req.body || {});
       const storageReferences = req.body?.storageAttachments;
       let persistedUserMessage = null;
@@ -808,7 +839,6 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         }
       }
       let aiResponseGenerated = false;
-      const requestStartedAt = Date.now();
       try {
         if (website) {
           websiteAnalysisDocument = await analyzeChatWebsite({
