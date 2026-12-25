@@ -246,14 +246,67 @@ export function ResetPasswordPage() {
 }
 export function VerifyEmailPage() {
   const location = useLocation();
+  const navigate = useNavigate();
   const email = location.state?.email || "";
-  if (!location.state?.demo || !email) {
-    return <AuthFrame eyebrow="Email verification" title="Start account creation" description="Create your Aether account first to open the email verification step." footer={<Link to="/signup" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Back to sign up</Link>}>
-      <Link to="/signup" className="flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] text-sm font-semibold text-white">Create account</Link>
+  const name = location.state?.name || "";
+  const [code, setCode] = useState("");
+  const [error, setError] = useState("");
+  const [resendPreview, setResendPreview] = useState(false);
+  const [previewComplete, setPreviewComplete] = useState(false);
+
+  if (!location.state?.demo || !email || !location.state?.passwordConfigured) {
+    return <AuthFrame eyebrow="Email verification" title="Complete the earlier steps" description="Enter your details and create a password before opening email verification." footer={<Link to="/signup" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Back to sign up</Link>}>
+      <Link to="/signup/email/details" className="flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] text-sm font-semibold text-white">Continue account setup</Link>
     </AuthFrame>;
   }
-  return <AuthFrame eyebrow="Email verification" title="Check your inbox" description="The verification code entry and resend actions are visual placeholders until signup is connected." footer={<>Already verified? <Link to="/login" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Continue to sign in</Link></>}>
-    <div className="space-y-5"><div className="rounded-xl border border-border bg-background p-4 text-center"><div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-xl text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">✉</div><p className="mt-3 text-sm font-semibold text-foreground">Enter verification code</p><p className="mt-1 text-xs text-muted-foreground">We’ll send a code to your registered email.</p><div className="mt-4 grid grid-cols-6 gap-2">{Array.from({length:6},(_,i)=><div key={i} className="flex h-11 items-center justify-center rounded-lg border border-border bg-card text-sm text-muted-foreground">—</div>)}</div></div><button type="button" title="Email verification will be enabled later" className={`h-12 w-full rounded-xl bg-[#08734b] text-sm font-semibold text-white ${disabledAction}`}>Verify email — coming soon</button><p className="text-center text-xs text-muted-foreground">Didn’t receive the code? <span className="font-semibold">Resend code</span></p></div>
+
+  function handlePreview(event) {
+    event.preventDefault();
+    if (!/^\\d{6}$/.test(code)) {
+      setError("Enter a six-digit code to continue.");
+      return;
+    }
+    setError("");
+    setPreviewComplete(true);
+  }
+
+  return <AuthFrame eyebrow="Email registration · Step 4" title={previewComplete ? "Verification step complete" : "Verify your email"} description={previewComplete ? "You have reached the end of the email registration preview." : "Enter the six-digit code that will be sent to your email when authentication is connected."} footer={<>Need to use another email? <Link to="/signup/email/details" state={{ name, email, demo: true }} className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Back to details</Link></>}>
+    <div className="mb-6 flex items-center gap-2" aria-label="Email registration progress">
+      <span className="h-1.5 flex-1 rounded-full bg-emerald-600" />
+      <span className="h-1.5 flex-1 rounded-full bg-emerald-600" />
+      <span className="h-1.5 flex-1 rounded-full bg-emerald-600" />
+      <span className="h-1.5 flex-1 rounded-full bg-emerald-600" />
+      <span className="ml-1 text-[10px] font-semibold text-muted-foreground">4 / 4</span>
+    </div>
+    {previewComplete ? <div className="space-y-4">
+      <div className="rounded-2xl border border-emerald-800/15 bg-emerald-50/60 p-5 text-center dark:border-emerald-300/15 dark:bg-emerald-950/20">
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-2xl text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-200">✓</div>
+        <h2 className="mt-4 text-sm font-semibold text-foreground">Email step preview completed</h2>
+        <p className="mt-2 break-all text-sm font-semibold text-emerald-800 dark:text-emerald-200">{email}</p>
+        <p className="mt-2 text-xs leading-5 text-muted-foreground">This is only a local UI demonstration. The code was not checked by a server and your account has not been created.</p>
+      </div>
+      <Link to="/login" className="flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] text-sm font-semibold text-white transition hover:bg-[#075f3f]">Return to sign in</Link>
+    </div> : <div className="space-y-5">
+      <div className="rounded-xl border border-border bg-background p-4 text-center">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-xl text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">✉</div>
+        <p className="mt-3 text-sm font-semibold text-foreground">Code destination</p>
+        <p className="mt-1 break-all text-xs font-semibold text-emerald-800 dark:text-emerald-200">{email}</p>
+        <p className="mt-2 text-xs text-muted-foreground">Enter the six-digit code from your inbox.</p>
+      </div>
+      <form className="space-y-4" onSubmit={handlePreview} noValidate>
+        <label className="block space-y-2">
+          <span className="text-sm font-medium text-foreground">Email verification code</span>
+          <input type="text" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={event => { setCode(event.target.value.replace(/\\D/g, "").slice(0, 6)); setError(""); }} maxLength={6} placeholder="Enter 6-digit code" className="h-14 w-full rounded-xl border border-border bg-background px-4 text-center text-xl font-semibold tracking-[0.45em] text-foreground outline-none transition placeholder:text-sm placeholder:font-normal placeholder:tracking-normal focus:border-emerald-700 focus:ring-4 focus:ring-emerald-700/10" />
+        </label>
+        {error ? <p role="alert" className="rounded-lg border border-red-300/60 bg-red-50 px-3 py-2.5 text-xs text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300">{error}</p> : null}
+        <button type="submit" className="flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#075f3f] focus:outline-none focus:ring-2 focus:ring-emerald-600/40">Continue <span className="ml-2" aria-hidden="true">→</span></button>
+      </form>
+      <div className="flex flex-col items-center gap-2 text-center">
+        <button type="button" onClick={() => setResendPreview(true)} className="text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Resend code</button>
+        {resendPreview ? <p role="status" className="text-[11px] text-muted-foreground">Resend preview selected. No email has been sent.</p> : null}
+      </div>
+      <p className="text-center text-[11px] leading-5 text-muted-foreground">UI preview only. No OTP is sent, delivered, or verified by a server.</p>
+    </div>}
   </AuthFrame>;
 }
 
