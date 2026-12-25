@@ -16,25 +16,25 @@ function makeGraph(expanded, query, groupFilter, focusId) {
       .filter((section) => !query || section.label.toLowerCase().includes(query) || section.children?.some((child) => child.label.toLowerCase().includes(query)));
     if (!sections.length) return;
     const x = 56, groupY = y, groupId = `group-${index}`;
-    nodes.push({ id: groupId, type: "group", label: group, x, y: groupY, w: 440, h: 44 });
+    nodes.push({ id: groupId, type: "group", label: group, x, y: groupY, w: 440, h: 38 });
     visibleGroups.push({ label: group, x, y: groupY });
-    y += 66;
+    y += 60;
     sections.forEach((section) => {
       const sectionMatch = query && section.label.toLowerCase().includes(query);
       const matchingChildren = (section.children || []).filter((child) => !query || sectionMatch || child.label.toLowerCase().includes(query));
       const children = matchingChildren.slice(0, 1);
       const open = expanded.has(section.id) || Boolean(query);
       const sectionX = x + 12, sectionY = y;
-      const sn = { id: section.id, type: "section", label: section.label, icon: section.icon || "▦", x: sectionX, y: sectionY, w: 440, h: 52, open, count: section.children?.length || 0, visibleCount: children.length, path: section.path };
+      const sn = { id: section.id, type: "section", label: section.label, icon: section.icon || "▦", x: sectionX, y: sectionY, w: 440, h: 46, open, count: section.children?.length || 0, visibleCount: children.length, path: section.path };
       nodes.push(sn);
-      edges.push({ id: `e-${groupId}-${section.id}`, x1: x + 220, y1: groupY + 44, x2: sectionX + 220, y2: sectionY });
+      edges.push({ id: `e-${groupId}-${section.id}`, x1: x + 220, y1: groupY + 38, x2: sectionX + 220, y2: sectionY });
       y += 66;
       if (open && children.length) {
         const child = children[0];
         const childX = sectionX + 28, childY = y;
-        const cn = { id: child.id, type: "child", label: child.label, icon: child.icon || "↳", x: childX, y: childY, w: 412, h: 44, path: child.path, status: child.path ? "ACTIVE" : "PLANNED", sectionId: section.id };
+        const cn = { id: child.id, type: "child", label: child.label, icon: child.icon || "↳", x: childX, y: childY, w: 412, h: 40, path: child.path, status: child.path ? "ACTIVE" : "PLANNED", sectionId: section.id };
         nodes.push(cn);
-        edges.push({ id: `e-${section.id}-${child.id}`, x1: sectionX + 220, y1: sectionY + 52, x2: childX + 206, y2: childY });
+        edges.push({ id: `e-${section.id}-${child.id}`, x1: sectionX + 220, y1: sectionY + 46, x2: childX + 206, y2: childY });
         y += 58;
       } else {
         y += 14;
@@ -130,16 +130,6 @@ export default function AdminNavigationExplorerPage() {
               <span className={`relative z-10 flex shrink-0 items-center justify-center text-base font-bold shadow-inner transition-all duration-300 group-hover:-translate-y-0.5 group-hover:scale-110 group-hover:rotate-3 motion-reduce:transform-none ${node.type === "group" ? "h-7 w-7 rounded-md bg-emerald-700/10 text-emerald-700 dark:text-emerald-300" : node.type === "section" ? "h-8 w-8 rounded-lg bg-background/60 text-emerald-700 dark:text-emerald-300" : "h-6 w-6 rounded-md bg-background/60 text-muted-foreground"}` }>{node.type === "group" ? "▤" : node.type === "section" ? node.icon : planned ? "·" : "↗"}</span>
               <span className="relative z-10 min-w-0 flex-1">
                 <span className={`block truncate ${node.type === "group" ? "text-[10px] font-bold uppercase tracking-[0.16em]" : node.type === "section" ? "text-sm font-semibold" : "text-[13px] font-medium"}`}>{node.label}</span>
-                {node.type === "section" ? (
-                  <span className="mt-0.5 block text-[10px] text-muted-foreground">
-                    {node.open ? "Expanded" : "Open section"}
-                  </span>
-                ) : null}
-                {node.type === "child" ? (
-                  <span className={`mt-1 block text-[10px] font-semibold uppercase tracking-wider ${planned ? "text-muted-foreground/60" : "text-emerald-700 dark:text-emerald-400"}`}>
-                    {planned ? "Coming soon" : "Open page"}
-                  </span>
-                ) : null}
               </span>
               {node.type === "group" && <span className="relative z-10 text-[9px] font-semibold uppercase tracking-wider opacity-60">Group</span>}
             </button>;
