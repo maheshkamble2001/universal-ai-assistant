@@ -67,6 +67,45 @@ export function SignupPage() {
   </AuthFrame>;
 }
 
+export function SignupEmailDetailsPage() {
+  const navigate = useNavigate();
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [error, setError] = useState("");
+
+  function handleContinue(event) {
+    event.preventDefault();
+    const normalizedName = name.trim();
+    const normalizedEmail = email.trim();
+    if (normalizedName.length < 2) {
+      setError("Enter your full name to continue.");
+      return;
+    }
+    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/.test(normalizedEmail)) {
+      setError("Enter a valid email address.");
+      return;
+    }
+    navigate("/signup/email/password", { state: { name: normalizedName, email: normalizedEmail, demo: true } });
+  }
+
+  return <AuthFrame eyebrow="Email registration · Step 2" title="Your basic details" description="Enter the name you want to use on Aether and the email address for your account." footer={<>Already have an account? <Link to="/login" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Sign in</Link></>}>
+    <div className="mb-6 flex items-center gap-2" aria-label="Email registration progress">
+      <span className="h-1.5 flex-1 rounded-full bg-emerald-600" />
+      <span className="h-1.5 flex-1 rounded-full bg-emerald-600" />
+      <span className="h-1.5 flex-1 rounded-full bg-muted" />
+      <span className="ml-1 text-[10px] font-semibold text-muted-foreground">2 / 3</span>
+    </div>
+    <form className="space-y-4" onSubmit={handleContinue} noValidate>
+      <label className="block space-y-2"><span className="text-sm font-medium text-foreground">Full name</span><input value={name} onChange={event => { setName(event.target.value); setError(""); }} autoComplete="name" required placeholder="Enter your full name" className="h-12 w-full rounded-xl border border-border bg-background px-4 text-sm text-foreground outline-none transition focus:border-emerald-700 focus:ring-4 focus:ring-emerald-700/10" /></label>
+      <label className="block space-y-2"><span className="text-sm font-medium text-foreground">Email address</span><input type="email" inputMode="email" value={email} onChange={event => { setEmail(event.target.value); setError(""); }} autoComplete="email" required placeholder="you@example.com" className="h-12 w-full rounded-xl border border-border bg-background px-4 text-sm text-foreground outline-none transition focus:border-emerald-700 focus:ring-4 focus:ring-emerald-700/10" /></label>
+      {error ? <p role="alert" className="rounded-lg border border-red-300/60 bg-red-50 px-3 py-2.5 text-xs text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300">{error}</p> : null}
+      <button type="submit" className="flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#075f3f] focus:outline-none focus:ring-2 focus:ring-emerald-600/40">Continue <span className="ml-2" aria-hidden="true">→</span></button>
+      <Link to="/signup" className="flex h-11 w-full items-center justify-center rounded-xl border border-border text-sm font-semibold text-foreground transition hover:bg-muted/50">Change registration method</Link>
+      <p className="text-center text-[11px] leading-5 text-muted-foreground">UI preview only. No email is sent and these details are not submitted to a server.</p>
+    </form>
+  </AuthFrame>;
+}
+
 export function SignupMethodPage() {
   const { method } = useParams();
   const selected = signupMethods.find(item => item.id === method);
@@ -74,9 +113,10 @@ export function SignupMethodPage() {
   return <AuthFrame eyebrow={`Create your account · ${selected.title}`} title={selected.title} description={selected.detail} footer={<>Want to use another method? <Link to="/signup" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">View all sign-up options</Link></>}>
     <div className="rounded-2xl border border-border bg-muted/20 p-5">
       <div className="flex items-center gap-3"><span className="flex h-12 w-12 items-center justify-center rounded-xl bg-card text-xl font-semibold text-foreground shadow-sm">{selected.icon}</span><div><p className="text-sm font-semibold text-foreground">{selected.title}</p><p className="text-xs text-muted-foreground">Registration method selected</p></div></div>
-      <p className="mt-4 text-xs leading-5 text-muted-foreground">This method is selected. Its registration details, verification and account setup will be added as separate screens in the next steps.</p>
+      <p className="mt-4 text-xs leading-5 text-muted-foreground">{method === "email" ? "Next, add your name and email address. Password creation and email verification will be separate steps." : "This registration path will be built as a sequence of small, separate screens."}</p>
     </div>
-    <Link to="/signup" className="mt-5 flex h-12 w-full items-center justify-center rounded-xl border border-border text-sm font-semibold text-foreground transition hover:bg-muted/50">Choose a different method</Link>
+    {method === "email" ? <Link to="/signup/email/details" className="mt-5 flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] text-sm font-semibold text-white transition hover:bg-[#075f3f]">Continue with Email <span className="ml-2" aria-hidden="true">→</span></Link> : null}
+    <Link to="/signup" className="mt-3 flex h-12 w-full items-center justify-center rounded-xl border border-border text-sm font-semibold text-foreground transition hover:bg-muted/50">Choose a different method</Link>
     <p className="mt-3 text-center text-[11px] leading-5 text-muted-foreground">UI preview only. No account is created and no external authentication service is contacted.</p>
   </AuthFrame>;
 }
