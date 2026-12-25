@@ -56,6 +56,35 @@ test("composes GitHub App authentication, REST client and repository reader", as
   assert.equal(calls.some((call) => call.authorization === "Bearer installation-token"), true);
 });
 
+test("lists branches for the selected repository through the GitHub App runtime", async () => {
+  const privateKey = createPrivateKey();
+  const calls = [];
+  const fetchImpl = async (url, options = {}) => {
+    const parsed = new URL(url);
+    calls.push({ path: parsed.pathname, method: options.method || "GET" });
+    if (parsed.pathname === "/repos/acme/widget/installation") return response(200, { id: 77 });
+    if (parsed.pathname === "/app/installations/77/access_tokens") {
+      return response(201, { token: "installation-token", expires_at: new Date(Date.now() + 60 * 60_000).toISOString() });
+    }
+    if (parsed.pathname === "/repos/acme/widget/branches") {
+      return response(200, [{ name: "main", commit: { sha: "main-sha" }, protected: true }, { name: "feature/reader", commit: { sha: "feature-sha" }, protected: false }]);
+    }
+    throw new Error("Unexpected GitHub request: " + parsed.pathname);
+  };
+  const runtime = await createGitHubRepositoryRuntime({
+    appId: "12345",
+    privateKeyPath: "C:/secure/github-app.pem",
+    readFileImpl: async () => privateKey,
+    fetchImpl,
+  });
+  const branches = await runtime.listBranches({ owner: "acme", repo: "widget" });
+  assert.deepEqual(branches, [
+    { name: "main", commitSha: "main-sha", protected: true },
+    { name: "feature/reader", commitSha: "feature-sha", protected: false },
+  ]);
+  assert.deepEqual(calls.map((call) => call.method), ["GET", "POST", "GET"]);
+});
+
 test("returns null when GitHub App integration is not configured", async () => {
   assert.equal(await createGitHubRepositoryRuntime(), null);
 });
