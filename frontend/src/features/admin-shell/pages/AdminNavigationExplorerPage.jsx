@@ -15,34 +15,34 @@ function makeGraph(expanded, query, groupFilter, focusId) {
       .filter((section) => !focusId || section.id === focusId)
       .filter((section) => !query || section.label.toLowerCase().includes(query) || section.children?.some((child) => child.label.toLowerCase().includes(query)));
     if (!sections.length) return;
-    const x = 64, groupY = y, groupId = `group-${index}`;
-    nodes.push({ id: groupId, type: "group", label: group, x, y: groupY, w: 560, h: 72 });
+    const x = 56, groupY = y, groupId = `group-${index}`;
+    nodes.push({ id: groupId, type: "group", label: group, x, y: groupY, w: 440, h: 44 });
     visibleGroups.push({ label: group, x, y: groupY });
-    y += 100;
+    y += 66;
     sections.forEach((section) => {
       const sectionMatch = query && section.label.toLowerCase().includes(query);
       const matchingChildren = (section.children || []).filter((child) => !query || sectionMatch || child.label.toLowerCase().includes(query));
       const children = matchingChildren.slice(0, 1);
       const open = expanded.has(section.id) || Boolean(query);
-      const sectionX = x + 64, sectionY = y;
-      const sn = { id: section.id, type: "section", label: section.label, icon: section.icon || "▦", x: sectionX, y: sectionY, w: 1420, h: 82, open, count: section.children?.length || 0, visibleCount: children.length, path: section.path };
+      const sectionX = x + 12, sectionY = y;
+      const sn = { id: section.id, type: "section", label: section.label, icon: section.icon || "▦", x: sectionX, y: sectionY, w: 440, h: 52, open, count: section.children?.length || 0, visibleCount: children.length, path: section.path };
       nodes.push(sn);
-      edges.push({ id: `e-${groupId}-${section.id}`, x1: x + 280, y1: groupY + 72, x2: sectionX + 710, y2: sectionY });
-      y += 98;
+      edges.push({ id: `e-${groupId}-${section.id}`, x1: x + 220, y1: groupY + 44, x2: sectionX + 220, y2: sectionY });
+      y += 66;
       if (open && children.length) {
         const child = children[0];
-        const childX = sectionX + 72, childY = y;
-        const cn = { id: child.id, type: "child", label: child.label, icon: child.icon || "↳", x: childX, y: childY, w: 1320, h: 72, path: child.path, status: child.path ? "ACTIVE" : "PLANNED", sectionId: section.id };
+        const childX = sectionX + 28, childY = y;
+        const cn = { id: child.id, type: "child", label: child.label, icon: child.icon || "↳", x: childX, y: childY, w: 412, h: 44, path: child.path, status: child.path ? "ACTIVE" : "PLANNED", sectionId: section.id };
         nodes.push(cn);
-        edges.push({ id: `e-${section.id}-${child.id}`, x1: sectionX + 710, y1: sectionY + 82, x2: childX + 660, y2: childY });
-        y += 94;
+        edges.push({ id: `e-${section.id}-${child.id}`, x1: sectionX + 220, y1: sectionY + 52, x2: childX + 206, y2: childY });
+        y += 58;
       } else {
         y += 14;
       }
     });
     y += 18;
   });
-  return { nodes, edges, groups: visibleGroups, width: 1600, height: Math.max(900, y + 40) };
+  return { nodes, edges, groups: visibleGroups, width: 1100, height: Math.max(900, y + 32) };
 }
 
 export default function AdminNavigationExplorerPage() {
@@ -125,14 +125,14 @@ export default function AdminNavigationExplorerPage() {
             const current = node.path === location.pathname;
             const selected = selectedNode === node.id;
             return <button key={node.id} type="button" disabled={planned} onClick={() => clickNode(node)} title={planned ? "Planned for a future development phase" : node.path || node.label}
-              className={`group absolute isolate flex items-center gap-3 overflow-hidden rounded-2xl border px-3 text-left shadow-[0_5px_14px_-8px_rgba(15,23,42,0.45)] transform-gpu [transform-style:preserve-3d] [backface-visibility:hidden] [transform:perspective(1000px)_rotateX(0deg)_rotateY(0deg)_translateZ(0)] transition-[transform,box-shadow,border-color,background-color] duration-300 ease-out motion-reduce:transform-none motion-reduce:transition-none ${planned ? "cursor-not-allowed border-border/70 bg-card/60 text-muted-foreground/60 opacity-75" : "hover:-translate-y-1 hover:shadow-[0_18px_35px_-18px_rgba(16,185,129,0.65)] hover:[transform:perspective(1000px)_rotateX(3deg)_rotateY(-2deg)_translateY(-5px)_translateZ(10px)] active:translate-y-0 active:scale-[0.99]"} ${node.type === "group" ? "border-slate-700 bg-gradient-to-br from-slate-800 via-slate-900 to-black text-white hover:border-emerald-400/70" : node.type === "section" ? "border-emerald-700/30 bg-gradient-to-br from-emerald-500/15 via-card to-card text-foreground hover:border-emerald-500" : planned ? "" : "border-border bg-gradient-to-br from-card via-card to-emerald-500/[0.04] text-foreground hover:border-emerald-500 hover:bg-emerald-700/5"} ${current || selected ? "z-10 border-emerald-500 shadow-[0_0_0_1px_rgba(16,185,129,0.35),0_16px_36px_-16px_rgba(16,185,129,0.8)] ring-2 ring-emerald-500/80 ring-offset-2 ring-offset-background" : ""}`}
+              className={`group absolute isolate flex items-center gap-3 overflow-hidden rounded-xl border px-3 text-left shadow-[0_4px_12px_-8px_rgba(15,23,42,0.45)] transform-gpu [transform-style:preserve-3d] [backface-visibility:hidden] [transform:perspective(1000px)_rotateX(0deg)_rotateY(0deg)_translateZ(0)] transition-[transform,box-shadow,border-color,background-color] duration-300 ease-out motion-reduce:transform-none motion-reduce:transition-none ${planned ? "cursor-not-allowed border-border/70 bg-card/60 text-muted-foreground/60 opacity-75" : "hover:-translate-y-1 hover:shadow-[0_18px_35px_-18px_rgba(16,185,129,0.65)] hover:[transform:perspective(1000px)_rotateX(3deg)_rotateY(-2deg)_translateY(-5px)_translateZ(10px)] active:translate-y-0 active:scale-[0.99]"} ${node.type === "group" ? "border-transparent bg-transparent text-muted-foreground shadow-none hover:bg-emerald-700/5 hover:text-emerald-700 dark:hover:text-emerald-300" : node.type === "section" ? "border-border/70 bg-card text-foreground hover:border-emerald-500 hover:bg-emerald-700/5" : planned ? "" : "border-transparent bg-card/70 text-muted-foreground hover:border-emerald-500/40 hover:bg-emerald-700/5 hover:text-foreground"} ${current || selected ? "z-10 border-emerald-500 shadow-[0_0_0_1px_rgba(16,185,129,0.35),0_16px_36px_-16px_rgba(16,185,129,0.8)] ring-2 ring-emerald-500/80 ring-offset-2 ring-offset-background" : ""}`}
               style={{ left: node.x, top: node.y, width: node.w, height: node.h }}>
-              <span className={`relative z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-base font-bold shadow-inner transition-all duration-300 group-hover:-translate-y-0.5 group-hover:scale-110 group-hover:rotate-3 motion-reduce:transform-none ${node.type === "group" ? "bg-white/10 text-emerald-300 ring-1 ring-white/10" : node.type === "section" ? "bg-emerald-700/10 text-emerald-700 ring-1 ring-emerald-600/10 dark:text-emerald-300" : "bg-background text-muted-foreground ring-1 ring-border"}` }>{node.type === "group" ? "▤" : node.type === "section" ? node.icon : planned ? "·" : "↗"}</span>
+              <span className={`relative z-10 flex shrink-0 items-center justify-center text-base font-bold shadow-inner transition-all duration-300 group-hover:-translate-y-0.5 group-hover:scale-110 group-hover:rotate-3 motion-reduce:transform-none ${node.type === "group" ? "h-7 w-7 rounded-md bg-emerald-700/10 text-emerald-700 dark:text-emerald-300" : node.type === "section" ? "h-8 w-8 rounded-lg bg-background/60 text-emerald-700 dark:text-emerald-300" : "h-6 w-6 rounded-md bg-background/60 text-muted-foreground"}` }>{node.type === "group" ? "▤" : node.type === "section" ? node.icon : planned ? "·" : "↗"}</span>
               <span className="relative z-10 min-w-0 flex-1">
-                <span className={`block truncate ${node.type === "section" ? "text-sm font-bold" : "text-[13px] font-medium"}`}>{node.label}</span>
+                <span className={`block truncate ${node.type === "group" ? "text-[10px] font-bold uppercase tracking-[0.16em]" : node.type === "section" ? "text-sm font-semibold" : "text-[13px] font-medium"}`}>{node.label}</span>
                 {node.type === "section" ? (
-                  <span className="mt-1 block text-[11px] text-muted-foreground">
-                    {node.visibleCount} of {node.count} pages shown <span className="px-1">·</span>{node.open ? "Expanded" : "Collapsed"}
+                  <span className="mt-0.5 block text-[10px] text-muted-foreground">
+                    {node.open ? "Expanded" : "Open section"}
                   </span>
                 ) : null}
                 {node.type === "child" ? (
@@ -141,7 +141,7 @@ export default function AdminNavigationExplorerPage() {
                   </span>
                 ) : null}
               </span>
-              {node.type === "group" && <span className="relative z-10 rounded-full border border-emerald-300/20 bg-emerald-300/10 px-2 py-1 text-[9px] font-bold uppercase tracking-wider text-emerald-300 transition-colors group-hover:bg-emerald-300/20">Group</span>}
+              {node.type === "group" && <span className="relative z-10 text-[9px] font-semibold uppercase tracking-wider opacity-60">Group</span>}
             </button>;
           })}
         </div>
