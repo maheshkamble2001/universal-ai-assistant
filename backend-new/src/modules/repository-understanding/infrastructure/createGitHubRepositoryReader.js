@@ -135,7 +135,14 @@ export function createGitHubRepositoryReader({ client, limits: customLimits = {}
 
       for (const entry of orderedEntries) {
         const entryPath = String(entry?.path ?? "");
-        if (!entryPath || validatePath(entryPath) !== entryPath) {
+        let normalizedEntryPath = "";
+        try {
+          normalizedEntryPath = validatePath(entryPath);
+        } catch {
+          skipped.push({ path: entryPath || directoryPath, reason: "invalid-repository-path" });
+          continue;
+        }
+        if (!entryPath || normalizedEntryPath !== entryPath) {
           skipped.push({ path: entryPath || directoryPath, reason: "invalid-repository-path" });
           continue;
         }
@@ -168,6 +175,10 @@ export function createGitHubRepositoryReader({ client, limits: customLimits = {}
           skipped.push({ path: entryPath, reason: "file-size-limit" });
           continue;
         }
+        if (Number.isSafeInteger(entry.size) && readBytes + entry.size > limits.maxTotalReadBytes) {
+          skipped.push({ path: entryPath, reason: "total-read-size-limit" });
+          continue;
+        }
         if (readBytes >= limits.maxTotalReadBytes) {
           skipped.push({ path: entryPath, reason: "total-read-size-limit" });
           continue;
@@ -190,6 +201,7 @@ export function createGitHubRepositoryReader({ client, limits: customLimits = {}
             skipped.push({ path: entryPath, reason: "total-read-size-limit" });
             continue;
           }
+          readBytes += bytes;
           if (content.includes("\u0000") || content.includes("\uFFFD")) {
             skipped.push({ path: entryPath, reason: "binary-or-invalid-text-content" });
             continue;
@@ -204,7 +216,6 @@ export function createGitHubRepositoryReader({ client, limits: customLimits = {}
             skipped.push({ path: entryPath, reason: "empty-content" });
             continue;
           }
-          readBytes += bytes;
           textCharacters += text.length;
           fileTree.push(entryPath);
           files.push(Object.freeze({
