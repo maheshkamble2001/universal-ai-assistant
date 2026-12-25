@@ -34,6 +34,7 @@ import {createGroqAudioTranscriptionUtility} from "../modules/ai/providers/groq/
 import {createGeminiPromptOptimizerExecutor} from "../modules/ai/application/createGeminiPromptOptimizerExecutor.js";
 import {createGeminiTtsRouter} from "../modules/ai/api/createGeminiTtsRouter.js";
 import {createGeminiLiveAudioUtility} from "../modules/ai/providers/google-gemini/liveAudioUtility.js";
+import {createLiveAudioSessionService} from "../modules/ai/application/createLiveAudioSessionService.js";
 import {createGoogleAIModelRouter} from "../modules/ai/api/createGoogleAIModelRouter.js";
 import {createAIProviderRegistryRouter} from "../modules/ai/api/createAIProviderRegistryRouter.js";
 import {createProviderManagementRouter} from "../modules/provider-management/api/createProviderManagementRouter.js";
@@ -275,6 +276,7 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
   const groqAudioTranscriptionUtility=createGroqAudioTranscriptionUtility({credentialResolver,onRateLimitHeaders:providerRateLimitTelemetry?.record});
   const geminiLiveAudioUtility=createGeminiLiveAudioUtility({credentialResolver});
   const mainAIService=createMainAIService({promptOptimizerService,credentialResolver,orchestrator:aiOrchestrator,activityService,audioTranscriptionUtility:groqAudioTranscriptionUtility,liveAudioUtility:geminiLiveAudioUtility});
+  const liveAudioSessionService=createLiveAudioSessionService({mainAIService});
   const knowledgeAcquisitionAbility=createKnowledgeAcquisitionAbility({mainAIService});
   const ideaGenerationAbility=createIdeaGenerationAbility({mainAIService});
   const problemSolvingAbility=createProblemSolvingAbility({mainAIService});
@@ -352,7 +354,7 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
     message:"User Settings could not initialize. Check database connectivity and backend startup logs."
    }));
   }
-  api.use("/ai",createMainAIRouter({authenticate:identityRuntime.authenticate,mainAIService,chatAIUtilityService,progressService:aiProgressService,chatDataService,activityService,serverStorageRoot:config.serverStorageRoot,providerManager:storageRuntime.providerManager,knowledgeAcquisitionAbility,knowledgeDraftService,ideaGenerationAbility,problemSolvingAbility,researchAbility,criticalThinkingAbility,goalPlanningAbility,progressTrackingAbility,communicationAbility,toolUsageAbility,selfImprovementEvolutionAbility}));
+  api.use("/ai",createMainAIRouter({authenticate:identityRuntime.authenticate,mainAIService,chatAIUtilityService,progressService:aiProgressService,chatDataService,activityService,serverStorageRoot:config.serverStorageRoot,providerManager:storageRuntime.providerManager,knowledgeAcquisitionAbility,knowledgeDraftService,ideaGenerationAbility,problemSolvingAbility,researchAbility,criticalThinkingAbility,goalPlanningAbility,progressTrackingAbility,communicationAbility,toolUsageAbility,selfImprovementEvolutionAbility,liveAudioSessionService}));
   api.use("/admin/ai-utilities",createAdminAIUtilityRouter({authenticate:identityRuntime.authenticate,utilityService:aiUtilityService,logger}));
   api.use("/ai/utilities",createChatAIUtilityRouter({authenticate:identityRuntime.authenticate,utilityService:chatAIUtilityService,promptOptimizerService}));
   api.use("/ai/google-models",createGoogleAIModelRouter({authenticate:identityRuntime.authenticate}));
