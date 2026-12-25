@@ -577,3 +577,78 @@ export function GoogleSignInCompletePreviewPage() {
     <Link to="/login" className="mt-5 flex h-12 w-full items-center justify-center rounded-xl border border-border text-sm font-semibold text-foreground transition hover:bg-muted/50">Return to login</Link>
   </AuthFrame>;
 }
+
+
+export function MicrosoftSignInEntryPage() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [email, setEmail] = useState(location.state?.identifier || "");
+  const [error, setError] = useState("");
+
+  function handleContinue(event) {
+    event.preventDefault();
+    const normalizedEmail = email.trim();
+    if (normalizedEmail && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/.test(normalizedEmail)) {
+      setError("Enter a valid Microsoft account email or leave this field empty.");
+      return;
+    }
+    navigate("/sign-in/microsoft/authorize", { state: { email: normalizedEmail, demo: true } });
+  }
+
+  return <AuthFrame eyebrow="Microsoft sign-in · Step 1 of 3" title="Continue with Microsoft" description="Use a Microsoft personal, work or school account to access Aether. You can optionally enter the account email you want to use." footer={<>Want another option? <Link to="/login/continue" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Choose sign-in method</Link></>}>
+    <div className="mb-6 flex items-center gap-2" aria-label="Microsoft sign-in progress"><span className="h-1.5 flex-1 rounded-full bg-emerald-600" /><span className="h-1.5 flex-1 rounded-full bg-muted" /><span className="h-1.5 flex-1 rounded-full bg-muted" /><span className="ml-1 text-[10px] font-semibold text-muted-foreground">1 / 3</span></div>
+    <div className="mb-5 flex items-center gap-3 rounded-2xl border border-border bg-muted/30 p-4">
+      <span className="grid h-11 w-11 grid-cols-2 gap-0.5 rounded-lg p-1.5 shadow-sm"><span className="bg-[#f25022]" /><span className="bg-[#7fba00]" /><span className="bg-[#00a4ef]" /><span className="bg-[#ffb900]" /></span>
+      <div><p className="text-sm font-semibold text-foreground">Microsoft Account</p><p className="mt-0.5 text-xs text-muted-foreground">Personal, work or school identity</p></div>
+    </div>
+    <form className="space-y-4" onSubmit={handleContinue} noValidate>
+      <label className="block space-y-2"><span className="text-sm font-semibold text-foreground">Microsoft account email <span className="font-normal text-muted-foreground">(optional)</span></span><input type="email" inputMode="email" autoComplete="email" value={email} onChange={event => { setEmail(event.target.value); setError(""); }} placeholder="you@outlook.com" className="h-12 w-full rounded-xl border border-border bg-background px-4 text-sm text-foreground outline-none transition placeholder:text-muted-foreground/65 focus:border-emerald-700 focus:ring-4 focus:ring-emerald-700/10" /></label>
+      {error ? <p role="alert" className="rounded-lg border border-red-300/60 bg-red-50 px-3 py-2.5 text-xs text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300">{error}</p> : null}
+      <button type="submit" className="flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#075f3f]">Continue <span className="ml-2" aria-hidden="true">→</span></button>
+      <p className="text-center text-[11px] leading-5 text-muted-foreground">UI preview only. Aether will not contact Microsoft or access your account.</p>
+    </form>
+  </AuthFrame>;
+}
+
+export function MicrosoftSignInAuthorizationPreviewPage() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const email = location.state?.email || "";
+
+  if (!location.state?.demo) {
+    return <AuthFrame eyebrow="Microsoft sign-in" title="Start with Microsoft" description="Begin the Microsoft sign-in flow from its first step." footer={<Link to="/sign-in/microsoft" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Back to Microsoft sign-in</Link>}>
+      <Link to="/sign-in/microsoft" className="flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] text-sm font-semibold text-white">Continue</Link>
+    </AuthFrame>;
+  }
+
+  return <AuthFrame eyebrow="Microsoft sign-in · Step 2 of 3" title="Review Microsoft account access" description="In a real OAuth flow, Microsoft would show its secure account picker and consent screen. This preview outlines the identity information without connecting to Microsoft." footer={<>Prefer a different provider? <Link to="/login/continue" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Choose another method</Link></>}>
+    <div className="mb-6 flex items-center gap-2" aria-label="Microsoft sign-in progress"><span className="h-1.5 flex-1 rounded-full bg-emerald-600" /><span className="h-1.5 flex-1 rounded-full bg-emerald-600" /><span className="h-1.5 flex-1 rounded-full bg-muted" /><span className="ml-1 text-[10px] font-semibold text-muted-foreground">2 / 3</span></div>
+    <div className="rounded-2xl border border-border bg-card p-5">
+      <div className="flex items-center gap-3"><span className="grid h-10 w-10 grid-cols-2 gap-0.5 rounded-lg border border-border bg-background p-2"><span className="bg-[#f25022]" /><span className="bg-[#7fba00]" /><span className="bg-[#00a4ef]" /><span className="bg-[#ffb900]" /></span><div><p className="text-sm font-semibold text-foreground">Continue to Aether</p><p className="text-xs text-muted-foreground">Microsoft identity connection preview</p></div></div>
+      {email ? <div className="mt-4 rounded-xl bg-muted/50 px-3 py-3"><p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Selected account (preview)</p><p className="mt-1 break-all text-sm font-semibold text-foreground">{email}</p></div> : <p className="mt-4 rounded-xl bg-muted/50 px-3 py-3 text-xs leading-5 text-muted-foreground">No account selected. A real Microsoft account picker would appear here.</p>}
+      <div className="mt-4 space-y-3 border-t border-border pt-4">
+        <p className="text-xs font-semibold text-foreground">Requested identity information</p>
+        <div className="flex items-start gap-2 text-xs leading-5 text-muted-foreground"><span className="text-emerald-700 dark:text-emerald-300">✓</span><span>Basic profile details and a stable account identifier.</span></div>
+        <div className="flex items-start gap-2 text-xs leading-5 text-muted-foreground"><span className="text-emerald-700 dark:text-emerald-300">✓</span><span>Email address, when available and permitted by the configured identity scopes.</span></div>
+        <p className="text-[10px] leading-5 text-muted-foreground">No Outlook, OneDrive, Teams or other Microsoft data access is requested in this preview.</p>
+      </div>
+    </div>
+    <button type="button" onClick={() => navigate("/sign-in/microsoft/complete", { state: { email, demo: true } })} className="mt-5 flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#075f3f]">Continue to preview result <span className="ml-2" aria-hidden="true">→</span></button>
+    <p className="mt-3 text-center text-[11px] leading-5 text-muted-foreground">Demo only. No Microsoft redirect, OAuth consent or token exchange occurs.</p>
+  </AuthFrame>;
+}
+
+export function MicrosoftSignInCompletePreviewPage() {
+  const location = useLocation();
+  const email = location.state?.email || "";
+  return <AuthFrame eyebrow="Microsoft sign-in · Step 3 of 3" title="Microsoft sign-in preview completed" description="You have reviewed the Microsoft account connection steps. No Microsoft account was connected and you are not signed in." footer={<>Want to try another method? <Link to="/login/continue" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">View sign-in options</Link></>}>
+    <div className="mb-6 flex items-center gap-2" aria-label="Microsoft sign-in progress"><span className="h-1.5 flex-1 rounded-full bg-emerald-600" /><span className="h-1.5 flex-1 rounded-full bg-emerald-600" /><span className="h-1.5 flex-1 rounded-full bg-emerald-600" /><span className="ml-1 text-[10px] font-semibold text-muted-foreground">3 / 3</span></div>
+    <div className="rounded-2xl border border-emerald-800/15 bg-emerald-50/60 p-5 text-center dark:border-emerald-300/15 dark:bg-emerald-950/20">
+      <div className="mx-auto grid h-14 w-14 grid-cols-2 gap-0.5 rounded-2xl bg-white p-3 shadow-sm dark:bg-emerald-900/40"><span className="bg-[#f25022]" /><span className="bg-[#7fba00]" /><span className="bg-[#00a4ef]" /><span className="bg-[#ffb900]" /></div>
+      <h2 className="mt-4 text-sm font-semibold text-foreground">Preview complete</h2>
+      {email ? <p className="mt-2 break-all text-sm font-semibold text-emerald-800 dark:text-emerald-200">{email}</p> : null}
+      <p className="mt-2 text-xs leading-5 text-muted-foreground">Real sign-in requires Microsoft Entra app registration, redirect URI validation, state/nonce checks, token verification and secure session creation.</p>
+    </div>
+    <Link to="/login" className="mt-5 flex h-12 w-full items-center justify-center rounded-xl border border-border text-sm font-semibold text-foreground transition hover:bg-muted/50">Return to login</Link>
+  </AuthFrame>;
+}
