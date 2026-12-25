@@ -731,7 +731,7 @@ export function ForgotPasswordPage() {
       setError("Enter a valid email address to continue.");
       return;
     }
-    navigate("/forgot-password/check-email", { state: { email: value, demo: true } });
+    navigate("/forgot-password/check-email", { state: { email: value, demo: true, recoveryStepComplete: true } });
   }
 
   return <AuthFrame eyebrow="Account recovery · Step 1 of 2" title="Find your account" description="Enter the email address associated with your Aether account. We’ll show the next recovery step." footer={<>Remember your password? <Link to="/login" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Back to sign in</Link></>}>
@@ -748,7 +748,7 @@ export function ForgotPasswordPage() {
 export function PasswordRecoverySentPage() {
   const location = useLocation();
   const email = location.state?.email || "";
-  if (!location.state?.demo || !email) {
+  if (!location.state?.demo || !email || location.state?.recoveryStepComplete !== true) {
     return <AuthFrame eyebrow="Account recovery" title="Start password recovery" description="Enter your account email to begin the recovery preview." footer={<Link to="/forgot-password" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Back to recovery</Link>}>
       <Link to="/forgot-password" className="flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] text-sm font-semibold text-white">Enter recovery email</Link>
     </AuthFrame>;
@@ -762,7 +762,7 @@ export function PasswordRecoverySentPage() {
       <p className="mt-2 text-xs leading-5 text-muted-foreground">In the connected flow, a secure reset link will be sent to this address. For now, nothing has been sent.</p>
     </div>
     <div className="mt-5 space-y-3">
-      <Link to="/reset-password" state={{ email, demo: true }} className="flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#075f3f]">Preview next: create new password <span className="ml-2" aria-hidden="true">→</span></Link>
+      <Link to="/reset-password" state={{ email, demo: true, recoveryInstructionsPreviewComplete: true }} className="flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#075f3f]">Preview next: create new password <span className="ml-2" aria-hidden="true">→</span></Link>
       <Link to="/login" className="flex h-11 w-full items-center justify-center rounded-xl border border-border text-sm font-semibold text-foreground transition hover:bg-muted/50">Return to sign in</Link>
     </div>
   </AuthFrame>;
@@ -770,7 +770,7 @@ export function PasswordRecoverySentPage() {
 export function ResetPasswordPage() {
   const location = useLocation();
   const email = location.state?.email || "";
-  if (!location.state?.demo || !email) {
+  if (!location.state?.demo || !email || location.state?.recoveryInstructionsPreviewComplete !== true) {
     return <AuthFrame eyebrow="Account recovery" title="Start password recovery" description="Complete the email recovery preview before opening the password reset step." footer={<Link to="/forgot-password" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Back to password recovery</Link>}>
       <Link to="/forgot-password" className="flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] text-sm font-semibold text-white">Enter recovery email</Link>
     </AuthFrame>;
