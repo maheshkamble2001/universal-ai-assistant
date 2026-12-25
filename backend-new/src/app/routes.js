@@ -30,6 +30,7 @@ import {createSelfImprovementEvolutionAbility} from "../modules/ai/application/c
 import {createAIProgressService} from "../modules/ai/infrastructure/createAIProgressService.js";
 import {createAIOrchestrator} from "../modules/ai/application/createAIOrchestrator.js";
 import {createDefaultAIProviderRegistry} from "../modules/ai/infrastructure/createDefaultAIProviderRegistry.js";
+import {createGroqAudioTranscriptionUtility} from "../modules/ai/providers/groq/audioTranscriptionUtility.js";
 import {createGeminiPromptOptimizerExecutor} from "../modules/ai/application/createGeminiPromptOptimizerExecutor.js";
 import {createGeminiTtsRouter} from "../modules/ai/api/createGeminiTtsRouter.js";
 import {createGoogleAIModelRouter} from "../modules/ai/api/createGoogleAIModelRouter.js";
@@ -270,7 +271,8 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
    try { aiProgressService=createAIProgressService({redis}); }
    catch(error) { logger?.warn?.("ai.progress.disabled",{code:error?.code||"AI_PROGRESS_INIT_FAILED"}); }
   }
-  const mainAIService=createMainAIService({promptOptimizerService,credentialResolver,orchestrator:aiOrchestrator,activityService});
+  const groqAudioTranscriptionUtility=createGroqAudioTranscriptionUtility({credentialResolver,onRateLimitHeaders:providerRateLimitTelemetry?.record});
+  const mainAIService=createMainAIService({promptOptimizerService,credentialResolver,orchestrator:aiOrchestrator,activityService,audioTranscriptionUtility:groqAudioTranscriptionUtility});
   const knowledgeAcquisitionAbility=createKnowledgeAcquisitionAbility({mainAIService});
   const ideaGenerationAbility=createIdeaGenerationAbility({mainAIService});
   const problemSolvingAbility=createProblemSolvingAbility({mainAIService});
