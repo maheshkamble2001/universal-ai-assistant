@@ -407,3 +407,28 @@ test("reports a clear error when Groq audio translation utility is unavailable",
     statusCode: 503,
   });
 });
+
+
+test("exposes Gemini Live conversation and transcription utilities without replacing Claude Main AI", async () => {
+  const calls = [];
+  const liveAudioUtility = {
+    connectConversation: async (options) => { calls.push(["conversation", options]); return { mode: "conversation" }; },
+    connectTranscription: async (options) => { calls.push(["transcription", options]); return { mode: "transcription" }; },
+  };
+  const service = createMainAIService({ env: { ANTHROPIC_API_KEY: "test-key" }, liveAudioUtility });
+  const conversationOptions = { callbacks: { onmessage() {} } };
+  const conversation = await service.connectLiveAudioConversation(conversationOptions);
+  const transcription = await service.connectLiveAudioTranscription({ config: { responseModalities: ["TEXT"] } });
+  assert.equal(conversation.mode, "conversation");
+  assert.equal(transcription.mode, "transcription");
+  assert.equal(calls[0][0], "conversation");
+  assert.equal(calls[0][1], conversationOptions);
+  assert.deepEqual(calls[1], ["transcription", { config: { responseModalities: ["TEXT"] } }]);
+  assert.equal((await service.getStatus()).model, "claude-haiku-5-5");
+});
+
+test("reports clear errors when Gemini Live utilities are not injected", async () => {
+  const service = createMainAIService({ env: { ANTHROPIC_API_KEY: "test-key" } });
+  await assert.rejects(service.connectLiveAudioConversation(), { code: "AI_LIVE_AUDIO_NOT_CONFIGURED", statusCode: 503 });
+  await assert.rejects(service.connectLiveAudioTranscription(), { code: "AI_LIVE_TRANSCRIPTION_NOT_CONFIGURED", statusCode: 503 });
+});
