@@ -1493,7 +1493,7 @@ export function GitHubSignInAuthorizationPreviewPage() {
         <p className="text-[10px] leading-5 text-muted-foreground">Repository, organization, workflow and code access are not requested in this sign-in design.</p>
       </div>
     </div>
-    <button type="button" onClick={() => navigate("/sign-in/github/complete", { state: { account, demo: true } })} className="mt-5 flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#075f3f]">Continue to preview result <span className="ml-2" aria-hidden="true">→</span></button>
+    <button type="button" onClick={() => navigate("/sign-in/github/complete", { state: { account, demo: true, authorizationPreviewComplete: true } })} className="mt-5 flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#075f3f]">Continue to preview result <span className="ml-2" aria-hidden="true">→</span></button>
     <p className="mt-3 text-center text-[11px] leading-5 text-muted-foreground">Demo only. No GitHub redirect, authorization code or access token is created.</p>
   </AuthFrame>;
 }
@@ -1502,7 +1502,7 @@ export function GitHubSignInCompletePreviewPage() {
   const location = useLocation();
   const account = location.state?.account || "";
 
-  if (!location.state?.demo) {
+  if (!location.state?.demo || !location.state?.authorizationPreviewComplete) {
     return <AuthFrame eyebrow="GitHub sign-in" title="Start with GitHub" description="Complete the GitHub sign-in preview steps before viewing this result." footer={<Link to="/sign-in/github" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Back to GitHub sign-in</Link>}>
       <Link to="/sign-in/github" className="flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] text-sm font-semibold text-white">Start GitHub sign-in</Link>
     </AuthFrame>;
