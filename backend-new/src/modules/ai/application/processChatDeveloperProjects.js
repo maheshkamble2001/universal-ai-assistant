@@ -13,6 +13,7 @@ export async function processChatDeveloperProjects({
   parseInput = parseDeveloperProjectDataUrl,
   extractZip = extractDeveloperProjectZip,
   extractTar = extractDeveloperProjectTar,
+  repositoryArchiveUnderstandingService = null,
 } = {}) {
   const developerProjects = [];
   const inputs = Array.isArray(rawDeveloperProjects) ? rawDeveloperProjects : [];
@@ -51,9 +52,22 @@ export async function processChatDeveloperProjects({
     await record("ai.chat.developer_project.extraction_started", "STARTED", { fileName });
 
     try {
-      const extracted = archiveType === "zip"
-        ? extractZip(bytes)
-        : extractTar(bytes, archiveType === "tar.gz");
+      const extracted = archiveType === "zip" && typeof repositoryArchiveUnderstandingService?.understandBuffer === "function"
+        ? await (async () => {
+          const understood = await repositoryArchiveUnderstandingService.understandBuffer({ bytes, fileName });
+          const repository = understood.repository;
+          return {
+            text: repository.text,
+            includedFiles: repository.summary.includedFiles,
+            skippedEntries: repository.summary.skippedFiles,
+            expandedBytes: understood.archive.totalExtractedBytes,
+            fileTree: repository.fileTree,
+            repositorySummary: repository.summary,
+          };
+        })()
+        : archiveType === "zip"
+          ? extractZip(bytes)
+          : extractTar(bytes, archiveType === "tar.gz");
       if (totalExtractedChars + extracted.text.length > MAX_EXTRACTED_CHARS) {
         throw Object.assign(new Error("Combined extracted files exceed the 100,000 character limit."), {
           code: "CHAT_DEVELOPER_PROJECT_TEXT_TOO_LARGE",
@@ -64,7 +78,8 @@ export async function processChatDeveloperProjects({
       developerProjects.push({
         fileName, mimeType, text: extracted.text, sizeBytes: bytes.length,
         includedFiles: extracted.includedFiles, skippedEntries: extracted.skippedEntries,
-        expandedBytes: extracted.expandedBytes, inputType: "developer_project", archiveType,
+        expandedBytes: extracted.expandedBytes, fileTree: extracted.fileTree || null,
+        repositorySummary: extracted.repositorySummary || null, inputType: "developer_project", archiveType,
       });
       await record("ai.chat.developer_project.extracted", "SUCCESS", {
         fileName, includedFiles: extracted.includedFiles, skippedEntries: extracted.skippedEntries,
