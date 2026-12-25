@@ -247,6 +247,59 @@ export function SignupEmailPreferencesPage() {
   </AuthFrame>;
 }
 
+
+export function SignupEmailReviewPage() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { name = "", email = "", purpose = "not-selected", interests = [] } = location.state || {};
+  const hasValidFlow = location.state?.demo === true && Boolean(name) && Boolean(email) && Array.isArray(interests);
+
+  if (!hasValidFlow) {
+    return <AuthFrame eyebrow="Account review" title="Registration preview required" description="Complete the email signup steps before reviewing your account details." footer={<Link to="/signup" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Back to sign up</Link>}>
+      <Link to="/signup/email/details" className="flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] text-sm font-semibold text-white">Start email registration</Link>
+    </AuthFrame>;
+  }
+
+  const purposeLabels = { personal: "Personal", professional: "Professional", student: "Student", team: "Team", "not-selected": "Not selected" };
+
+  function handleContinue() {
+    navigate("/signup/email/complete", { state: { name, email, demo: true, purpose, interests } });
+  }
+
+  return <AuthFrame eyebrow="Email registration · Step 6" title="Review your account" description="Check the details below before continuing. You can go back and make changes.">
+    <div className="mb-6 flex items-center gap-2" aria-label="Registration progress">
+      {[1, 2, 3, 4, 5, 6].map(step => <span key={step} className={`h-1.5 flex-1 rounded-full ${step <= 6 ? "bg-emerald-600" : "bg-muted"}`} />)}
+      <span className="ml-1 text-[10px] font-semibold text-muted-foreground">6 / 6</span>
+    </div>
+    <div className="space-y-3">
+      <section className="rounded-2xl border border-border bg-background p-4">
+        <div className="flex items-center justify-between gap-3">
+          <h3 className="text-sm font-semibold text-foreground">Personal details</h3>
+          <Link to="/signup/email/details" state={{ name, email, demo: true }} className="text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Edit</Link>
+        </div>
+        <dl className="mt-3 space-y-2 text-sm">
+          <div className="flex justify-between gap-4"><dt className="text-muted-foreground">Name</dt><dd className="text-right font-medium text-foreground">{name}</dd></div>
+          <div className="flex justify-between gap-4"><dt className="text-muted-foreground">Email</dt><dd className="break-all text-right font-medium text-foreground">{email}</dd></div>
+        </dl>
+      </section>
+      <section className="rounded-2xl border border-border bg-background p-4">
+        <div className="flex items-center justify-between gap-3">
+          <h3 className="text-sm font-semibold text-foreground">Account preferences</h3>
+          <Link to="/signup/email/preferences" state={{ name, email, demo: true, emailStepPreviewComplete: true }} className="text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Edit</Link>
+        </div>
+        <dl className="mt-3 space-y-3 text-sm">
+          <div className="flex justify-between gap-4"><dt className="text-muted-foreground">Primary use</dt><dd className="text-right font-medium text-foreground">{purposeLabels[purpose] || "Not selected"}</dd></div>
+          <div><dt className="text-muted-foreground">Interests</dt><dd className="mt-2 flex flex-wrap gap-2">{interests.length ? interests.map(item => <span key={item} className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200">{item}</span>) : <span className="text-foreground">Not selected</span>}</dd></div>
+        </dl>
+      </section>
+    </div>
+    <div className="mt-5 space-y-3">
+      <button type="button" onClick={handleContinue} className="flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#075f3f]">Continue <span className="ml-2" aria-hidden="true">→</span></button>
+      <p className="text-center text-[11px] leading-5 text-muted-foreground">UI preview only. Continuing does not create an account, verify your email, or save information to a server.</p>
+    </div>
+  </AuthFrame>;
+}
+
 export function SignupMethodPage() {
   const { method } = useParams();
   const selected = signupMethods.find(item => item.id === method);
