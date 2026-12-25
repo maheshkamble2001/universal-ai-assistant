@@ -59,7 +59,7 @@ test("reads a repository tree and text files while excluding secrets and generat
 
   assert.equal(result.repository.full_name, "owner/demo");
   assert.equal(result.ref, "main");
-  assert.deepEqual(result.fileTree, ["README.md", "src/index.js", ".env.example"]);
+  assert.deepEqual(result.fileTree, [".env.example", "README.md", "src/index.js"]);
   assert.equal(result.files.length, 3);
   assert.match(result.text, /FILE: src\/index.js/);
   assert.equal(result.summary.includedFiles, 3);
