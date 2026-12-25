@@ -85,8 +85,8 @@ export default function AdminNavigationExplorerPage() {
   }
   function reset() { setZoom(0.72); setPan({ x: 0, y: 0 }); setGroupFilter("all"); setSearch(""); setFocusId(""); }
 
-  return <div className="space-y-4">
-    <section className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-5 lg:flex-row lg:items-center lg:justify-between">
+  return <div className="fixed inset-0 z-[100] flex flex-col gap-3 overflow-hidden bg-background p-3 sm:gap-4 sm:p-4">
+    <section className="flex shrink-0 flex-col gap-4 rounded-2xl border border-border bg-card p-3 shadow-sm sm:p-4 lg:flex-row lg:items-center lg:justify-between">
       <div><p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-emerald-700 dark:text-emerald-400"><span className="h-2 w-2 rounded-full bg-emerald-500"/>Admin architecture explorer</p>
         <h2 className="mt-1 text-xl font-bold text-foreground sm:text-2xl">Navigation Tree & Graph</h2>
         <p className="mt-1 text-sm text-muted-foreground">Explore Admin sections, expand their pages and navigate directly to active routes.</p>
@@ -94,7 +94,7 @@ export default function AdminNavigationExplorerPage() {
       <div className="flex flex-wrap gap-2 text-[11px] font-semibold"><span className="rounded-full border border-emerald-600/30 bg-emerald-600/10 px-3 py-1.5 text-emerald-700 dark:text-emerald-300">Active route</span><span className="rounded-full border border-border px-3 py-1.5 text-muted-foreground">Planned page</span><span className="rounded-full border border-border px-3 py-1.5 text-muted-foreground">Drag to pan</span></div>
     </section>
 
-    <section className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-3 shadow-sm lg:flex-row lg:items-center">
+    <section className="flex shrink-0 flex-col gap-3 rounded-2xl border border-border bg-card p-3 shadow-sm lg:flex-row lg:items-center">
       <label className="relative min-w-0 flex-1"><span className="sr-only">Search navigation</span><span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">⌕</span>
         <input value={search} onChange={(event) => { setSearch(event.target.value); setFocusId(""); }} placeholder="Search Admin pages and sections..." className="h-10 w-full rounded-xl border border-border bg-background pl-9 pr-3 text-sm text-foreground outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/15"/>
       </label>
@@ -106,12 +106,12 @@ export default function AdminNavigationExplorerPage() {
       </div>
     </section>
 
-    <section className="overflow-hidden rounded-2xl border border-border bg-background shadow-sm">
+    <section className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-border bg-background shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-card/90 px-3 py-2.5 sm:px-4">
         <div className="min-w-0 text-xs text-muted-foreground">{active ? <span className="flex flex-wrap gap-1.5"><span>Admin</span><span>/</span><span>{active.group}</span><span>/</span><span>{active.section}</span><span>/</span><strong className="text-foreground">{active.page}</strong></span> : "Admin / Navigation overview"}{focusId && <span className="ml-2 font-semibold text-emerald-700">Focus mode</span>}</div>
         <div className="flex items-center gap-1.5"><button type="button" onClick={() => zoomBy(-0.08)} aria-label="Zoom out" className="h-8 w-8 rounded-lg border border-border font-bold">−</button><span className="w-12 text-center text-xs font-semibold tabular-nums text-muted-foreground">{Math.round(zoom * 100)}%</span><button type="button" onClick={() => zoomBy(0.08)} aria-label="Zoom in" className="h-8 w-8 rounded-lg border border-border font-bold">+</button><button type="button" onClick={reset} className="ml-1 rounded-lg border border-border px-3 py-2 text-xs font-semibold">Reset view</button></div>
       </div>
-      <div className="relative h-[68vh] min-h-[520px] cursor-grab overflow-hidden bg-[radial-gradient(circle,hsl(var(--border))_1px,transparent_1px)] [background-size:22px_22px] active:cursor-grabbing" onPointerDown={beginPan} onPointerMove={movePan} onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}>
+      <div className="relative min-h-0 flex-1 cursor-grab overflow-hidden bg-[radial-gradient(circle,hsl(var(--border))_1px,transparent_1px)] [background-size:22px_22px] active:cursor-grabbing" onPointerDown={beginPan} onPointerMove={movePan} onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}>
         <div className="absolute left-0 top-0 origin-top-left will-change-transform" style={{ width: graph.width, height: graph.height, transform: `translate(${pan.x}px,${pan.y}px) scale(${zoom})` }}>
           <svg className="pointer-events-none absolute inset-0 overflow-visible" width={graph.width} height={graph.height} aria-hidden="true">{graph.edges.map((edge) => <path key={edge.id} d={`M ${edge.x1} ${edge.y1} C ${edge.x1 + 65} ${edge.y1}, ${edge.x2 - 65} ${edge.y2}, ${edge.x2} ${edge.y2}`} fill="none" stroke="currentColor" strokeOpacity=".22" strokeWidth="1.5"/>)}</svg>
           {graph.nodes.map((node) => {
@@ -131,6 +131,6 @@ export default function AdminNavigationExplorerPage() {
         <div className="absolute bottom-3 right-3 max-h-36 w-56 overflow-auto rounded-xl border border-border bg-card/95 p-2 shadow-lg backdrop-blur"><p className="mb-1.5 px-1 text-[9px] font-bold uppercase tracking-[0.14em] text-muted-foreground">Navigation minimap</p><div className="grid grid-cols-2 gap-1">{groups.map((group) => <button key={group} type="button" onClick={() => { const target = graph.groups.find((item) => item.label === group); if (target) { setGroupFilter(group); setFocusId(""); setPan({ x: -target.x * zoom + 40, y: -target.y * zoom + 60 }); } }} className={`truncate rounded-md px-2 py-1.5 text-left text-[9px] font-semibold ${groupFilter === group ? "bg-emerald-700 text-white" : "bg-background text-muted-foreground hover:bg-emerald-700/10"}`}>{group}</button>)}</div></div>
       </div>
     </section>
-    <p className="text-xs leading-relaxed text-muted-foreground">Graph data comes from the existing Admin navigation configuration. Active pages open their existing routes; planned items remain visible but are disabled. No backend or database changes are required.</p>
+
   </div>;
 }
