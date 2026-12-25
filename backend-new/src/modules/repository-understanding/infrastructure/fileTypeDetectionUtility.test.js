@@ -31,7 +31,7 @@ test("prefers strong file signatures over misleading extensions", () => {
 test("detects common image, audio and video signatures", () => {
   assert.equal(detector.detect({ fileName: "x.bin", bytes: Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a]) }).mimeType, "image/png");
   assert.equal(detector.detect({ fileName: "x.bin", bytes: Buffer.from("ID3") }).category, "audio");
-  assert.equal(detector.detect({ fileName: "x.bin", bytes: Buffer.from([0,0,0,12,0x66,0x74,0x79,0x70]) }).category, "video");
+  assert.equal(detector.detect({ fileName: "x.bin", bytes: Buffer.from([0,0,0,12,0x66,0x74,0x79,0x70,0x69,0x73,0x6f,0x6d]) }).category, "video");
 });
 
 test("detects UTF-8 text and rejects unknown binary content", () => {
