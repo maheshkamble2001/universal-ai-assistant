@@ -1,22 +1,24 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { adminNavigation } from "../../../config/adminNavigation";
 
 const COL = 1120;
 const STEP = 64;
 
-function makeGraph(expanded, query, groupFilter, focusId) {
+function makeGraph(expanded, query, groupFilter, focusId, viewportWidth) {
   const groups = [...new Set(adminNavigation.map((item) => item.group || "Administration"))];
   const nodes = [], edges = [], visibleGroups = [];
   let y = 28;
+  const nodeWidth = Math.max(440, Math.min(1480, viewportWidth - 112));
+  const x = Math.max(36, (viewportWidth - nodeWidth) / 2);
   groups.forEach((group, index) => {
     if (groupFilter !== "all" && groupFilter !== group) return;
     const sections = adminNavigation.filter((item) => (item.group || "Administration") === group)
       .filter((section) => !focusId || section.id === focusId)
       .filter((section) => !query || section.label.toLowerCase().includes(query) || section.children?.some((child) => child.label.toLowerCase().includes(query)));
     if (!sections.length) return;
-    const x = 56, groupY = y, groupId = `group-${index}`;
-    nodes.push({ id: groupId, type: "group", label: group, x, y: groupY, w: 440, h: 38 });
+    const groupY = y, groupId = `group-${index}`;
+    nodes.push({ id: groupId, type: "group", label: group, x, y: groupY, w: nodeWidth, h: 42 });
     visibleGroups.push({ label: group, x, y: groupY });
     y += 60;
     sections.forEach((section) => {
@@ -25,28 +27,34 @@ function makeGraph(expanded, query, groupFilter, focusId) {
       const children = matchingChildren.slice(0, 1);
       const open = expanded.has(section.id) || Boolean(query);
       const sectionX = x + 12, sectionY = y;
-      const sn = { id: section.id, type: "section", label: section.label, icon: section.icon || "▦", x: sectionX, y: sectionY, w: 440, h: 46, open, count: section.children?.length || 0, visibleCount: children.length, path: section.path };
+      const sn = { id: section.id, type: "section", label: section.label, icon: section.icon || "▦", x: sectionX, y: sectionY, w: nodeWidth - 12, h: 54, open, count: section.children?.length || 0, visibleCount: children.length, path: section.path };
       nodes.push(sn);
-      edges.push({ id: `e-${groupId}-${section.id}`, from: groupId, to: section.id, x1: x + 220, y1: groupY + 38, x2: sectionX + 220, y2: sectionY });
-      y += 66;
+      edges.push({ id: `e-${groupId}-${section.id}`, from: groupId, to: section.id, x1: x + nodeWidth / 2, y1: groupY + 42, x2: sectionX + (nodeWidth - 12) / 2, y2: sectionY });
+      y += 74;
       if (open && children.length) {
         const child = children[0];
         const childX = sectionX + 28, childY = y;
-        const cn = { id: child.id, type: "child", label: child.label, icon: child.icon || "↳", x: childX, y: childY, w: 412, h: 40, path: child.path, status: child.path ? "ACTIVE" : "PLANNED", sectionId: section.id };
+        const cn = { id: child.id, type: "child", label: child.label, icon: child.icon || "↳", x: childX, y: childY, w: nodeWidth - 56, h: 48, path: child.path, status: child.path ? "ACTIVE" : "PLANNED", sectionId: section.id };
         nodes.push(cn);
-        edges.push({ id: `e-${section.id}-${child.id}`, from: section.id, to: child.id, x1: sectionX + 220, y1: sectionY + 46, x2: childX + 206, y2: childY });
-        y += 58;
+        edges.push({ id: `e-${section.id}-${child.id}`, from: section.id, to: child.id, x1: sectionX + (nodeWidth - 12) / 2, y1: sectionY + 54, x2: childX + (nodeWidth - 56) / 2, y2: childY });
+        y += 66;
       } else {
         y += 14;
       }
     });
     y += 18;
   });
-  return { nodes, edges, groups: visibleGroups, width: 1100, height: Math.max(900, y + 32) };
+  return { nodes, edges, groups: visibleGroups, width: viewportWidth, height: Math.max(900, y + 40) };
 }
 
 export default function AdminNavigationExplorerPage() {
   const navigate = useNavigate(), location = useLocation(), drag = useRef(null);
+  const [viewportWidth, setViewportWidth] = useState(() => typeof window === "undefined" ? 1280 : Math.max(720, window.innerWidth - 32));
+  useEffect(() => {
+    const updateWidth = () => setViewportWidth(Math.max(720, window.innerWidth - 32));
+    window.addEventListener("resize", updateWidth);
+    return () => window.removeEventListener("resize", updateWidth);
+  }, []);
   const [search, setSearch] = useState("");
   const [groupFilter, setGroupFilter] = useState("all");
   const [expanded, setExpanded] = useState(() => new Set(adminNavigation.filter((item) => item.children?.length).map((item) => item.id)));
@@ -55,7 +63,7 @@ export default function AdminNavigationExplorerPage() {
   const [selectedNode, setSelectedNode] = useState("");
   const [focusId, setFocusId] = useState("");
   const groups = useMemo(() => [...new Set(adminNavigation.map((item) => item.group || "Administration"))], []);
-  const graph = useMemo(() => makeGraph(expanded, search.trim().toLowerCase(), groupFilter, focusId), [expanded, search, groupFilter, focusId]);
+  const graph = useMemo(() => makeGraph(expanded, search.trim().toLowerCase(), groupFilter, focusId, viewportWidth), [expanded, search, groupFilter, focusId, viewportWidth]);
   const active = useMemo(() => {
     for (const section of adminNavigation) {
       if (section.path === location.pathname) return { group: section.group, section: section.label, page: section.label };
@@ -119,14 +127,14 @@ export default function AdminNavigationExplorerPage() {
       </div>
       <div className="relative min-h-0 flex-1 cursor-grab overflow-auto bg-[radial-gradient(circle,hsl(var(--border))_1px,transparent_1px)] [background-size:22px_22px] active:cursor-grabbing" onPointerDown={beginPan} onPointerMove={movePan} onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}>
         <div className="absolute left-0 top-0 origin-top-left will-change-transform" style={{ width: graph.width, height: graph.height, transform: `translate(${pan.x}px,${pan.y}px) scale(${zoom})` }}>
-          <svg className="pointer-events-none absolute inset-0 overflow-visible" width={graph.width} height={graph.height} aria-hidden="true"><defs><linearGradient id="pipeline-rail-gradient" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stopColor="#64748b" stopOpacity=".42"/><stop offset="48%" stopColor="#10b981" stopOpacity=".9"/><stop offset="100%" stopColor="#64748b" stopOpacity=".48"/></linearGradient><filter id="pipeline-rail-glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="3" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>{graph.edges.map((edge) => { const midY = edge.y1 + (edge.y2 - edge.y1) / 2; const d = `M ${edge.x1} ${edge.y1} V ${midY} H ${edge.x2} V ${edge.y2}`; const emphasized = selectedNode === edge.from || selectedNode === edge.to; return <g key={edge.id} className="transition-opacity duration-300" opacity={selectedNode && !emphasized ? 0.38 : 1}><path d={d} fill="none" stroke="#020617" strokeOpacity=".18" strokeWidth="9" strokeLinecap="round" strokeLinejoin="round" transform="translate(0 2)"/><path d={d} fill="none" stroke="url(#pipeline-rail-gradient)" strokeOpacity={emphasized ? "1" : ".78"} strokeWidth={emphasized ? "4.5" : "3.5"} strokeLinecap="round" strokeLinejoin="round" filter={emphasized ? "url(#pipeline-rail-glow)" : undefined}/><path d={d} fill="none" stroke="#ffffff" strokeOpacity={emphasized ? ".58" : ".28"} strokeWidth="1" strokeLinecap="round" strokeLinejoin="round"/><circle cx={edge.x2} cy={edge.y2} r={emphasized ? "7" : "5.5"} fill="#064e3b" fillOpacity=".2"/><circle cx={edge.x2} cy={edge.y2} r={emphasized ? "4.5" : "3.5"} fill="#10b981" stroke="#d1fae5" strokeWidth="1.2"/><circle cx={edge.x1} cy={edge.y1} r="3.5" fill="#64748b" stroke="#e2e8f0" strokeWidth="1"/></g>; })}</svg>
-          {graph.nodes.map((node) => {
+          <svg className="pointer-events-none absolute inset-0 overflow-visible" width={graph.width} height={graph.height} aria-hidden="true"><defs><linearGradient id="pipeline-rail-gradient" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stopColor="#64748b" stopOpacity=".42"/><stop offset="48%" stopColor="#10b981" stopOpacity=".9"/><stop offset="100%" stopColor="#64748b" stopOpacity=".48"/></linearGradient><filter id="pipeline-rail-glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="3" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>{graph.edges.map((edge) => { const midY = edge.y1 + (edge.y2 - edge.y1) / 2; const d = `M ${edge.x1} ${edge.y1} V ${midY} H ${edge.x2} V ${edge.y2}`; const emphasized = selectedNode === edge.from || selectedNode === edge.to; return <g key={edge.id} className="transition-opacity duration-300" opacity={selectedNode && !emphasized ? 0.38 : 1}><path d={d} fill="none" stroke="#020617" strokeOpacity=".18" strokeWidth="9" strokeLinecap="round" strokeLinejoin="round" transform="translate(0 2)"/><path d={d} fill="none" stroke="url(#pipeline-rail-gradient)" strokeOpacity={emphasized ? "1" : ".78"} strokeWidth={emphasized ? "4.5" : "3.5"} strokeLinecap="round" strokeLinejoin="round" filter={emphasized ? "url(#pipeline-rail-glow)" : undefined}/><path className="pipeline-flow-line" d={d} fill="none" stroke="#d1fae5" strokeOpacity={emphasized ? ".9" : ".52"} strokeWidth="1.6" strokeDasharray="3 15" strokeLinecap="round" strokeLinejoin="round"/><circle cx={edge.x2} cy={edge.y2} r={emphasized ? "7" : "5.5"} fill="#064e3b" fillOpacity=".2"/><circle cx={edge.x2} cy={edge.y2} r={emphasized ? "4.5" : "3.5"} fill="#10b981" stroke="#d1fae5" strokeWidth="1.2"/><circle cx={edge.x1} cy={edge.y1} r="3.5" fill="#64748b" stroke="#e2e8f0" strokeWidth="1"/></g>; })}</svg>
+          {graph.nodes.map((node, nodeIndex) => {
             const planned = node.type === "child" && node.status === "PLANNED";
             const current = node.path === location.pathname;
             const selected = selectedNode === node.id;
             return <button key={node.id} type="button" disabled={planned} onClick={() => clickNode(node)} title={planned ? "Planned for a future development phase" : node.path || node.label}
-              className={`group absolute isolate flex items-center gap-3 overflow-hidden rounded-xl border px-3 text-left shadow-[0_4px_12px_-8px_rgba(15,23,42,0.45)] transform-gpu [transform-style:preserve-3d] [backface-visibility:hidden] [transform:perspective(1000px)_rotateX(0deg)_rotateY(0deg)_translateZ(0)] transition-[transform,box-shadow,border-color,background-color] duration-300 ease-out motion-reduce:transform-none motion-reduce:transition-none ${planned ? "cursor-not-allowed border-border/70 bg-card/60 text-muted-foreground/60 opacity-75" : "hover:-translate-y-1 hover:shadow-[0_18px_35px_-18px_rgba(16,185,129,0.65)] hover:[transform:perspective(1000px)_rotateX(3deg)_rotateY(-2deg)_translateY(-5px)_translateZ(10px)] active:translate-y-0 active:scale-[0.99]"} ${node.type === "group" ? "border-transparent bg-transparent text-muted-foreground shadow-none hover:bg-emerald-700/5 hover:text-emerald-700 dark:hover:text-emerald-300" : node.type === "section" ? "border-border/70 bg-card text-foreground hover:border-emerald-500 hover:bg-emerald-700/5" : planned ? "" : "border-transparent bg-card/70 text-muted-foreground hover:border-emerald-500/40 hover:bg-emerald-700/5 hover:text-foreground"} ${current || selected ? "z-10 border-emerald-500 shadow-[0_0_0_1px_rgba(16,185,129,0.35),0_16px_36px_-16px_rgba(16,185,129,0.8)] ring-2 ring-emerald-500/80 ring-offset-2 ring-offset-background" : ""}`}
-              style={{ left: node.x, top: node.y, width: node.w, height: node.h }}>
+              className={`group absolute isolate flex items-center gap-3 overflow-hidden rounded-xl border px-3 text-left shadow-[0_12px_24px_-16px_rgba(2,6,23,0.72),inset_0_1px_0_rgba(255,255,255,0.32)] transform-gpu motion-safe:animate-[nav-node-float_7s_ease-in-out_infinite] [transform-style:preserve-3d] [backface-visibility:hidden] [transform:perspective(1000px)_rotateX(0deg)_rotateY(0deg)_translateZ(0)] transition-[transform,box-shadow,border-color,background-color] duration-300 ease-out motion-reduce:transform-none motion-reduce:transition-none ${planned ? "cursor-not-allowed border-border/70 bg-card/60 text-muted-foreground/60 opacity-75" : "hover:-translate-y-1 hover:shadow-[0_24px_42px_-16px_rgba(16,185,129,0.55),inset_0_1px_0_rgba(255,255,255,0.5)] hover:[transform:perspective(1400px)_rotateX(5deg)_rotateY(-1.5deg)_translateY(-7px)_translateZ(22px)] active:translate-y-0 active:scale-[0.99] active:[transform:perspective(1400px)_translateZ(2px)]"} ${node.type === "group" ? "border-transparent bg-transparent text-muted-foreground shadow-none hover:bg-emerald-700/5 hover:text-emerald-700 dark:hover:text-emerald-300" : node.type === "section" ? "border-border/70 bg-gradient-to-br from-card via-card to-emerald-950/[0.06] text-foreground hover:border-emerald-500 hover:bg-emerald-700/5" : planned ? "" : "border-border/50 bg-gradient-to-br from-card/95 to-muted/70 text-muted-foreground hover:border-emerald-500/50 hover:bg-emerald-700/5 hover:text-foreground"} ${current || selected ? "z-10 border-emerald-500 shadow-[0_0_0_1px_rgba(16,185,129,0.35),0_16px_36px_-16px_rgba(16,185,129,0.8)] ring-2 ring-emerald-500/80 ring-offset-2 ring-offset-background" : ""}`}
+              style={{ left: node.x, top: node.y, width: node.w, height: node.h, animationDelay: `${nodeIndex * 38}ms` }}>
               <span className={`relative z-10 flex shrink-0 items-center justify-center text-base font-bold shadow-inner transition-all duration-300 group-hover:-translate-y-0.5 group-hover:scale-110 group-hover:rotate-3 motion-reduce:transform-none ${node.type === "group" ? "h-7 w-7 rounded-md bg-emerald-700/10 text-emerald-700 dark:text-emerald-300" : node.type === "section" ? "h-8 w-8 rounded-lg bg-background/60 text-emerald-700 dark:text-emerald-300" : "h-6 w-6 rounded-md bg-background/60 text-muted-foreground"}` }>{node.type === "group" ? "▤" : node.type === "section" ? node.icon : planned ? "·" : "↗"}</span>
               <span className="relative z-10 min-w-0 flex-1">
                 <span className={`block truncate ${node.type === "group" ? "text-[10px] font-bold uppercase tracking-[0.16em]" : node.type === "section" ? "text-sm font-semibold" : "text-[13px] font-medium"}`}>{node.label}</span>
