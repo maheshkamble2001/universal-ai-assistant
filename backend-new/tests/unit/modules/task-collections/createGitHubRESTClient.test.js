@@ -73,6 +73,33 @@ test("lists repository directory entries from a normalized path and selected ref
   assert.equal("download_url" in entries[0], false);
 });
 
+test("lists repository branches across pages using read-only GET requests", async () => {
+  const calls = [];
+  const client = createGitHubRESTClient({
+    token: "test-secret",
+    fetchImpl: async (url, options) => {
+      calls.push({ url: String(url), method: options.method });
+      const page = Number(new URL(url).searchParams.get("page"));
+      return {
+        ok: true,
+        json: async () => page === 1
+          ? [{ name: "main", commit: { sha: "sha-main" }, protected: true }]
+          : [{ name: "feature/nested", commit: { sha: "sha-feature" }, protected: false }],
+      };
+    },
+  });
+  const branches = await client.listRepositoryBranches({
+    owner: "owner", repo: "demo", perPage: 1, maxPages: 2,
+  });
+  assert.deepEqual(branches, [
+    { name: "main", commitSha: "sha-main", protected: true },
+    { name: "feature/nested", commitSha: "sha-feature", protected: false },
+  ]);
+  assert.match(calls[0].url, /\/repos\/owner\/demo\/branches\?per_page=1&page=1$/);
+  assert.match(calls[1].url, /\/repos\/owner\/demo\/branches\?per_page=1&page=2$/);
+  assert.deepEqual(calls.map((call) => call.method), ["GET", "GET"]);
+});
+
 test("rejects traversal paths and non-directory responses", async () => {
   const client = createGitHubRESTClient({
     token: "test-secret",
