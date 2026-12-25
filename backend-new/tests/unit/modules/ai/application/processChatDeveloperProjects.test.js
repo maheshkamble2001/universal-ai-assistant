@@ -86,3 +86,48 @@ test("preserves extractor failures and keeps audit failures best-effort", async 
     (error) => error.code === "CHAT_DEVELOPER_ZIP_CHECKSUM_INVALID" && error.message === "ZIP checksum invalid",
   );
 });
+
+test("uses the repository understanding service for ZIP files when configured", async () => {
+  const calls = [];
+  const result = await processChatDeveloperProjects({
+    rawDeveloperProjects: [{}],
+    developerProjectsProvided: true,
+    parseInput: () => validInput(),
+    extractZip: () => { throw new Error("Legacy ZIP parser must not be used."); },
+    repositoryArchiveUnderstandingService: {
+      understandBuffer: async ({ bytes, fileName }) => {
+        calls.push({ bytes, fileName });
+        return {
+          archive: { totalExtractedBytes: 512 },
+          repository: {
+            text: "PROJECT FILE TREE\nsrc/index.js\n\nPROJECT CONTENT\nexport const ready = true;",
+            fileTree: ["src/index.js", "package.json"],
+            summary: { includedFiles: 2, skippedFiles: 1, discoveredFiles: 3 },
+          },
+        };
+      },
+    },
+  });
+
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].fileName, "project.zip");
+  assert.equal(calls[0].bytes.toString(), "archive");
+  assert.match(result.developerProjects[0].text, /export const ready = true/);
+  assert.deepEqual(result.developerProjects[0].fileTree, ["src/index.js", "package.json"]);
+  assert.equal(result.developerProjects[0].repositorySummary.includedFiles, 2);
+  assert.equal(result.developerProjects[0].expandedBytes, 512);
+});
+
+test("keeps TAR and TAR.GZ on the existing TAR parser when repository ZIP service is configured", async () => {
+  let tarCalls = 0;
+  const result = await processChatDeveloperProjects({
+    rawDeveloperProjects: [{}],
+    parseInput: () => validInput({ archiveType: "tar", mimeType: "application/x-tar" }),
+    extractTar: () => { tarCalls += 1; return extracted; },
+    repositoryArchiveUnderstandingService: {
+      understandBuffer: async () => { throw new Error("ZIP service must not handle TAR."); },
+    },
+  });
+  assert.equal(tarCalls, 1);
+  assert.equal(result.developerProjects[0].archiveType, "tar");
+});
