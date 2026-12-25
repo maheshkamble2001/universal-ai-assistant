@@ -73,7 +73,7 @@ import {createStorageRuntime} from "../modules/storage/infrastructure/createStor
 import {createStorageProvidersRouter} from "../modules/storage/api/createStorageProvidersRouter.js";
 import {readAuthCookie} from "../modules/identity/infrastructure/authCookie.js";
 
-export function registerRoutes(app,{logger,config,redis,databaseRuntime,identityRuntime=null,queueManager=null,cacheService=null,workerManager=null}){
+export function registerRoutes(app,{logger,config,redis,databaseRuntime,identityRuntime=null,queueManager=null,cacheService=null,workerManager=null,githubRepositoryRuntime=null}){
  const api=Router(),encryption=createTransportEncryption({enabled:config.encryptionEnabled,redis,masterKey:config.encryptionKey,encryptionContext:config.encryptionContext,isProduction:config.isProduction,logger,authenticate:identityRuntime?.authenticate||null});
  const storageRuntime=createStorageRuntime({config,logger});
  let activityService=null;
@@ -361,7 +361,7 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
    zipExtractionUtility:createZipExtractionUtility(),
    contentReader:createRepositoryContentReader({limits:{maxTotalTextCharacters:90_000}}),
   });
-  api.use("/ai",createMainAIRouter({authenticate:identityRuntime.authenticate,mainAIService,chatAIUtilityService,progressService:aiProgressService,chatDataService,activityService,serverStorageRoot:config.serverStorageRoot,providerManager:storageRuntime.providerManager,knowledgeAcquisitionAbility,knowledgeDraftService,ideaGenerationAbility,problemSolvingAbility,researchAbility,criticalThinkingAbility,goalPlanningAbility,progressTrackingAbility,communicationAbility,toolUsageAbility,selfImprovementEvolutionAbility,liveAudioSessionService,repositoryArchiveUnderstandingService}));
+  api.use("/ai",createMainAIRouter({authenticate:identityRuntime.authenticate,mainAIService,chatAIUtilityService,progressService:aiProgressService,chatDataService,activityService,serverStorageRoot:config.serverStorageRoot,providerManager:storageRuntime.providerManager,knowledgeAcquisitionAbility,knowledgeDraftService,ideaGenerationAbility,problemSolvingAbility,researchAbility,criticalThinkingAbility,goalPlanningAbility,progressTrackingAbility,communicationAbility,toolUsageAbility,selfImprovementEvolutionAbility,liveAudioSessionService,repositoryArchiveUnderstandingService,githubRepositoryRuntime}));
   api.use("/admin/ai-utilities",createAdminAIUtilityRouter({authenticate:identityRuntime.authenticate,utilityService:aiUtilityService,logger}));
   api.use("/ai/utilities",createChatAIUtilityRouter({authenticate:identityRuntime.authenticate,utilityService:chatAIUtilityService,promptOptimizerService}));
   api.use("/ai/google-models",createGoogleAIModelRouter({authenticate:identityRuntime.authenticate}));
