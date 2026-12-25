@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { LoaderCircle, Mic, Paperclip, Pause, Play, Send, Square, X } from "lucide-react";
+import { Headphones, LoaderCircle, Mic, Paperclip, Pause, Play, Send, Square, X } from "lucide-react";
 import { secureApiRequest, secureApiBlobRequest, resetSecureTransportSession } from "../../../lib/secureTransport.js";
 import { persistChatAttachmentsToLocalStorage } from "../../storage/application/localStorageAdapter.js";
 import { uploadChatAttachmentsToServerStorage } from "../../storage/application/serverStorageUpload.js";
@@ -21,6 +21,7 @@ import TextMessageInputEnvironment from "./input-environments/messages/TextMessa
 import ChatMessageEnvironment from "./ChatMessageEnvironment.jsx";
 import MarkdownMessage from "./MarkdownMessage.jsx";
 import InputAttachmentActions from "./input-environments/shared/InputAttachmentActions.jsx";
+import AudioInputEnvironment from "./input-environments/shared/AudioInputEnvironment.jsx";
 import AttachmentPreviewContent from "./input-environments/shared/AttachmentPreviewContent.jsx";
 import VersionComparison from "./input-environments/shared/VersionComparison.jsx";
 import ScreenInputEnvironment from "./input-environments/shared/ScreenInputEnvironment.jsx";
@@ -175,6 +176,7 @@ export default function ChatPage() {
   });
   const [websiteUrl, setWebsiteUrl] = useState("");
   const [audioRecording, setAudioRecording] = useState(false);
+  const [audioWorkspaceOpen, setAudioWorkspaceOpen] = useState(false);
   const [audioRecordingPaused, setAudioRecordingPaused] = useState(false);
   const [audioRecordingElapsed, setAudioRecordingElapsed] = useState(0);
   const audioRecordingStartedAtRef = useRef(0);
@@ -2602,6 +2604,11 @@ export default function ChatPage() {
                 {inputPickerOpen ? <X aria-hidden="true" size={18} strokeWidth={2} /> : <Paperclip aria-hidden="true" size={18} strokeWidth={2} />}
               </button>
               <div className="ml-auto flex items-center gap-2">
+                <button type="button" onClick={() => setAudioWorkspaceOpen(true)} disabled={loading || audioRecording}
+                  title="Open audio workspace" aria-label="Open audio workspace"
+                  className="chat-composer-action inline-flex items-center gap-2 px-3 text-xs font-semibold text-emerald-300">
+                  <Headphones aria-hidden="true" size={17} /> <span className="hidden sm:inline">Audio workspace</span>
+                </button>
                 <button
                   type="button"
                   onClick={toggleAudioRecording}
@@ -2638,6 +2645,54 @@ export default function ChatPage() {
             <p className="hidden px-2 pb-1 text-[10px] text-gray-500 sm:block">Enter to send · Shift+Enter for a new line</p>
           </form>
 
+          {audioWorkspaceOpen && typeof document !== "undefined" && createPortal((
+            <div className="chat-audio-workspace fixed inset-0 z-[10001] flex h-[100dvh] w-screen flex-col overflow-hidden bg-[#06130f] text-white" role="dialog" aria-modal="true" aria-labelledby="audio-workspace-title">
+              <header className="flex shrink-0 items-center justify-between gap-3 border-b border-emerald-900/70 bg-[#091b15]/95 px-4 py-3 sm:px-7 sm:py-4">
+                <div className="flex min-w-0 items-center gap-3">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-300 shadow-[0_0_28px_rgba(16,185,129,0.12)]"><Headphones size={21} aria-hidden="true" /></span>
+                  <div className="min-w-0"><h2 id="audio-workspace-title" className="truncate text-base font-semibold sm:text-lg">Aether Audio Workspace</h2><p className="text-xs text-emerald-100/55">Record, preview and prepare audio input</p></div>
+                </div>
+                <button type="button" onClick={() => setAudioWorkspaceOpen(false)} aria-label="Close audio workspace" className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-gray-300 transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"><X size={19} aria-hidden="true" /></button>
+              </header>
+              <main className="grid min-h-0 flex-1 grid-cols-1 gap-4 overflow-y-auto p-4 sm:p-6 lg:grid-cols-[minmax(250px,0.72fr)_minmax(0,1.6fr)] lg:gap-6 lg:p-8">
+                <section className="flex flex-col gap-4">
+                  <div className="rounded-3xl border border-emerald-800/50 bg-gradient-to-br from-emerald-950/80 via-[#0b2119] to-[#0a1511] p-5 shadow-[0_20px_60px_rgba(0,0,0,0.24)] sm:p-6">
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-emerald-300/80">Capture audio</p>
+                    <div className="my-7 flex items-center justify-center">
+                      <button type="button" onClick={toggleAudioRecording} disabled={loading || voiceListening}
+                        aria-label={audioRecording ? "Stop audio recording" : "Start audio recording"}
+                        className={`relative flex h-28 w-28 items-center justify-center rounded-full border text-white shadow-[0_18px_45px_rgba(0,0,0,0.35)] transition duration-300 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-400/40 disabled:cursor-not-allowed disabled:opacity-40 ${audioRecording ? "border-rose-300/60 bg-gradient-to-br from-rose-500 to-rose-800" : "border-emerald-300/40 bg-gradient-to-br from-emerald-400 via-emerald-600 to-emerald-900 hover:-translate-y-1 hover:shadow-[0_20px_55px_rgba(16,185,129,0.28)]"}`}>
+                        {audioRecording ? <Square size={27} fill="currentColor" aria-hidden="true" /> : <Mic size={34} aria-hidden="true" />}
+                        <span className="absolute -inset-2 rounded-full border border-emerald-300/20" aria-hidden="true" />
+                      </button>
+                    </div>
+                    <p className="text-center text-sm font-semibold">{audioRecording ? (audioRecordingPaused ? "Recording paused" : "Recording in progress") : "Ready to record"}</p>
+                    <p className="mt-1 text-center font-mono text-2xl tabular-nums text-emerald-200">{String(Math.floor(audioRecordingElapsed / 60)).padStart(2, "0")}:{String(audioRecordingElapsed % 60).padStart(2, "0")}</p>
+                    <div className={`chat-audio-waveform mt-5 flex h-12 items-center justify-center gap-[3px] rounded-xl px-3 ${audioRecordingPaused || !audioRecording ? "is-paused" : ""}`} aria-label="Audio waveform animation" role="img">
+                      {Array.from({ length: 36 }, (_, index) => <span key={index} />)}
+                    </div>
+                    {audioRecording && <div className="mt-4 flex justify-center gap-2">
+                      <button type="button" onClick={toggleAudioRecordingPause} className="rounded-xl border border-emerald-500/40 bg-emerald-900/40 px-4 py-2 text-xs font-semibold text-emerald-100 hover:bg-emerald-800/60">{audioRecordingPaused ? "Resume" : "Pause"}</button>
+                      <button type="button" onClick={toggleAudioRecording} className="rounded-xl border border-rose-500/40 bg-rose-950/40 px-4 py-2 text-xs font-semibold text-rose-200 hover:bg-rose-900/60">Stop recording</button>
+                    </div>}
+                  </div>
+                  <div className="rounded-2xl border border-white/10 bg-white/[0.035] p-4">
+                    <h3 className="text-sm font-semibold text-gray-100">Add existing audio</h3>
+                    <p className="mt-1 text-xs leading-5 text-gray-400">Choose an audio file from this device to preview and attach it to your chat.</p>
+                    <button type="button" onClick={() => audioInputRef.current?.click()} className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 text-sm font-semibold text-emerald-200 transition hover:bg-emerald-500/20"><Paperclip size={16} aria-hidden="true" /> Choose audio file</button>
+                  </div>
+                </section>
+                <section className="flex min-h-[300px] min-w-0 flex-col gap-4 rounded-3xl border border-white/10 bg-white/[0.035] p-4 sm:p-6">
+                  <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="text-sm font-semibold">Audio preview</h3><p className="mt-1 text-xs text-gray-400">Review the selected recording before sending it.</p></div>{selectedAudio && <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-[10px] font-semibold text-emerald-300">Audio attached</span>}</div>
+                  {selectedAudio ? <AudioInputEnvironment item={selectedAudio} /> : <div className="flex flex-1 flex-col items-center justify-center rounded-2xl border border-dashed border-white/15 bg-black/10 px-5 py-12 text-center"><span className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-500/10 text-emerald-300"><Headphones size={28} aria-hidden="true" /></span><p className="text-sm font-medium text-gray-200">No audio selected yet</p><p className="mt-2 max-w-sm text-xs leading-5 text-gray-500">Record a new clip or choose an existing audio file. Your selected audio will appear here for playback.</p></div>}
+                  <div className="mt-auto flex flex-wrap justify-end gap-2 border-t border-white/10 pt-4">
+                    <button type="button" onClick={() => setAudioWorkspaceOpen(false)} className="min-h-11 rounded-xl border border-white/10 px-4 text-sm text-gray-300 hover:bg-white/5">Close workspace</button>
+                    <button type="button" onClick={() => setAudioWorkspaceOpen(false)} disabled={!selectedAudio || audioRecording} className="min-h-11 rounded-xl bg-emerald-600 px-5 text-sm font-semibold text-white shadow-lg shadow-emerald-950/40 transition hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-40">Use audio in chat</button>
+                  </div>
+                </section>
+              </main>
+            </div>
+          ), document.body)}
           {selectedAttachmentPreview && typeof document !== "undefined" && createPortal((
             <div className="chat-attachment-preview-overlay fixed inset-0 z-[100] flex h-[100dvh] w-screen items-stretch justify-stretch bg-black/90 p-0" role="dialog" aria-modal="true" aria-labelledby="attachment-preview-title" onClick={(event) => { if (event.target === event.currentTarget) closeSelectedAttachmentPreview(); }}>
               <section
