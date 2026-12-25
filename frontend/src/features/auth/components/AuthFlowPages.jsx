@@ -34,43 +34,50 @@ function Field({ label, type = "text", placeholder, autoComplete }) {
 }
 const disabledAction = "cursor-not-allowed opacity-70";
 
+const signupMethods = [
+  { id: "email", title: "Continue with Email", detail: "Use your email address and create a password.", icon: "✉", group: "Direct registration" },
+  { id: "phone", title: "Continue with Phone", detail: "Register with your mobile number and verify it.", icon: "☎", group: "Direct registration" },
+  { id: "google", title: "Google", detail: "Register using your Google account.", icon: "G", group: "Social accounts" },
+  { id: "microsoft", title: "Microsoft", detail: "Register using your Microsoft account.", icon: "M", group: "Social accounts" },
+  { id: "apple", title: "Apple", detail: "Register using your Apple Account.", icon: "●", group: "Social accounts" },
+  { id: "github", title: "GitHub", detail: "Register using your GitHub identity.", icon: "⌘", group: "Social accounts" },
+  { id: "facebook", title: "Facebook", detail: "Register using your Facebook account.", icon: "f", group: "Social accounts" },
+  { id: "linkedin", title: "LinkedIn", detail: "Register using your LinkedIn account.", icon: "in", group: "Social accounts" },
+  { id: "email-otp", title: "Email OTP", detail: "Use a one-time code instead of a password.", icon: "✉", group: "Passwordless registration" },
+  { id: "phone-otp", title: "Phone OTP", detail: "Use a one-time code sent to your phone.", icon: "⌁", group: "Passwordless registration" },
+  { id: "passkey", title: "Passkey", detail: "Use device biometrics or screen lock.", icon: "◉", group: "Passwordless registration" },
+  { id: "security-key", title: "Security Key", detail: "Use a registered hardware security key.", icon: "⚿", group: "Passwordless registration" },
+];
+
 export function SignupPage() {
-  const navigate = useNavigate();
-  const [form, setForm] = useState({ name: "", email: "", password: "", confirmPassword: "", acceptedTerms: false });
-  const [error, setError] = useState("");
-
-  function updateField(event) {
-    const { name, value, checked, type } = event.target;
-    setForm(current => ({ ...current, [name]: type === "checkbox" ? checked : value }));
-    setError("");
-  }
-
-  function handleSignupSubmit(event) {
-    event.preventDefault();
-    if (form.name.trim().length < 2) return setError("Enter your full name to continue.");
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(form.email.trim())) return setError("Enter a valid email address.");
-    if (form.password.length < 8) return setError("Use a password with at least 8 characters.");
-    if (form.password !== form.confirmPassword) return setError("Your passwords do not match.");
-    if (!form.acceptedTerms) return setError("Please accept the Terms of Service and Privacy Policy.");
-    navigate("/verify-email", { state: { email: form.email.trim(), name: form.name.trim(), demo: true } });
-  }
-
-  return <AuthFrame eyebrow="Create your account · Step 1 of 2" title="Join Aether" description="Start with your account details. You’ll review the email verification step next." footer={<>Already have an account? <Link to="/login" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Sign in</Link></>}>
-    <div className="mb-6 flex items-center gap-2" aria-label="Signup progress">
-      <span className="h-1.5 flex-1 rounded-full bg-emerald-600" />
-      <span className="h-1.5 flex-1 rounded-full bg-muted" />
-      <span className="ml-1 text-[10px] font-semibold text-muted-foreground">1 / 2</span>
+  return <AuthFrame eyebrow="Create your account · Step 1" title="Choose how to sign up" description="Select the registration method you want to use. You can use the same methods available on the Aether sign-in screen." footer={<>Already have an account? <Link to="/login" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Sign in</Link></>}>
+    <div className="space-y-5">
+      {["Direct registration", "Social accounts", "Passwordless registration"].map(group => <section key={group}>
+        <h2 className="mb-2 text-xs font-bold uppercase tracking-[0.14em] text-muted-foreground">{group}</h2>
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          {signupMethods.filter(method => method.group === group).map(method => <Link key={method.id} to={`/signup/${method.id}`} className="group flex min-h-[72px] items-center gap-3 rounded-xl border border-border bg-background p-3 transition hover:border-emerald-700/50 hover:bg-emerald-50/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700/40 dark:hover:bg-emerald-950/20">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-muted text-base font-semibold text-foreground group-hover:bg-emerald-100 group-hover:text-emerald-800 dark:group-hover:bg-emerald-900/40 dark:group-hover:text-emerald-200">{method.icon}</span>
+            <span className="min-w-0"><span className="block text-sm font-semibold text-foreground">{method.title}</span><span className="mt-0.5 block text-[11px] leading-4 text-muted-foreground">{method.detail}</span></span>
+            <span className="ml-auto text-muted-foreground transition group-hover:translate-x-0.5 group-hover:text-emerald-700" aria-hidden="true">→</span>
+          </Link>)}
+        </div>
+      </section>)}
+      <p className="rounded-xl border border-amber-500/20 bg-amber-500/5 px-3 py-2.5 text-[11px] leading-5 text-muted-foreground">Registration methods are currently UI previews. No social provider is contacted, no OTP is sent, and no passkey or security key is verified.</p>
     </div>
-    <form className="space-y-4" onSubmit={handleSignupSubmit} noValidate>
-      <label className="block space-y-2"><span className="text-sm font-medium text-foreground">Full name</span><input name="name" value={form.name} onChange={updateField} autoComplete="name" required placeholder="Enter your full name" className="h-12 w-full rounded-xl border border-border bg-background px-4 text-sm text-foreground outline-none transition focus:border-emerald-700 focus:ring-4 focus:ring-emerald-700/10" /></label>
-      <label className="block space-y-2"><span className="text-sm font-medium text-foreground">Email address</span><input name="email" type="email" value={form.email} onChange={updateField} autoComplete="email" required placeholder="you@example.com" className="h-12 w-full rounded-xl border border-border bg-background px-4 text-sm text-foreground outline-none transition focus:border-emerald-700 focus:ring-4 focus:ring-emerald-700/10" /></label>
-      <label className="block space-y-2"><span className="text-sm font-medium text-foreground">Password</span><input name="password" type="password" value={form.password} onChange={updateField} autoComplete="new-password" required minLength={8} placeholder="Create a password (8+ characters)" className="h-12 w-full rounded-xl border border-border bg-background px-4 text-sm text-foreground outline-none transition focus:border-emerald-700 focus:ring-4 focus:ring-emerald-700/10" /></label>
-      <label className="block space-y-2"><span className="text-sm font-medium text-foreground">Confirm password</span><input name="confirmPassword" type="password" value={form.confirmPassword} onChange={updateField} autoComplete="new-password" required placeholder="Re-enter your password" className="h-12 w-full rounded-xl border border-border bg-background px-4 text-sm text-foreground outline-none transition focus:border-emerald-700 focus:ring-4 focus:ring-emerald-700/10" /></label>
-      <label className="flex items-start gap-2.5 text-xs leading-5 text-muted-foreground"><input name="acceptedTerms" type="checkbox" checked={form.acceptedTerms} onChange={updateField} className="mt-1 accent-emerald-700" /><span>I agree to the Terms of Service and Privacy Policy.</span></label>
-      {error ? <p role="alert" className="rounded-lg border border-red-300/60 bg-red-50 px-3 py-2.5 text-xs text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300">{error}</p> : null}
-      <button type="submit" className="flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#075f3f] focus:outline-none focus:ring-2 focus:ring-emerald-600/40 focus:ring-offset-2">Continue to email verification <span className="ml-2" aria-hidden="true">→</span></button>
-      <p className="text-center text-[11px] leading-5 text-muted-foreground">UI demo only. Details stay in this page flow and are not submitted to a server.</p>
-    </form>
+  </AuthFrame>;
+}
+
+export function SignupMethodPage() {
+  const { method } = useParams();
+  const selected = signupMethods.find(item => item.id === method);
+  if (!selected) return <AuthFrame eyebrow="Create your account" title="Method not found" description="Choose a supported registration method to continue." footer={<Link to="/signup" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">View registration methods</Link>}><Link to="/signup" className="text-sm font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Choose a method</Link></AuthFrame>;
+  return <AuthFrame eyebrow={`Create your account · ${selected.title}`} title={selected.title} description={selected.detail} footer={<>Want to use another method? <Link to="/signup" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">View all sign-up options</Link></>}>
+    <div className="rounded-2xl border border-border bg-muted/20 p-5">
+      <div className="flex items-center gap-3"><span className="flex h-12 w-12 items-center justify-center rounded-xl bg-card text-xl font-semibold text-foreground shadow-sm">{selected.icon}</span><div><p className="text-sm font-semibold text-foreground">{selected.title}</p><p className="text-xs text-muted-foreground">Registration method selected</p></div></div>
+      <p className="mt-4 text-xs leading-5 text-muted-foreground">This method is selected. Its registration details, verification and account setup will be added as separate screens in the next steps.</p>
+    </div>
+    <Link to="/signup" className="mt-5 flex h-12 w-full items-center justify-center rounded-xl border border-border text-sm font-semibold text-foreground transition hover:bg-muted/50">Choose a different method</Link>
+    <p className="mt-3 text-center text-[11px] leading-5 text-muted-foreground">UI preview only. No account is created and no external authentication service is contacted.</p>
   </AuthFrame>;
 }
 export function ForgotPasswordPage() {
