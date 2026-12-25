@@ -464,7 +464,7 @@ export function PasskeyCompletePreviewPage() {
       <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-2xl text-emerald-700 shadow-sm dark:bg-emerald-900/40 dark:text-emerald-200">✓</div>
       <h2 className="mt-4 text-sm font-semibold text-foreground">Preview complete</h2>
       {email ? <p className="mt-2 break-all text-sm font-semibold text-emerald-800 dark:text-emerald-200">{email}</p> : null}
-      <p className="mt-2 text-xs leading-5 text-muted-foreground">Real passkey registration, challenge verification, origin/RP checks and secure session handling are still required.</p>
+      <p className="mt-2 text-xs leading-5 text-muted-foreground">Real sign-in requires WebAuthn authentication with a fresh, unpredictable, single-use server challenge; exact origin and RP ID validation; assertion type and authenticator flag checks (user presence and required user verification); credential lookup; signature verification with the registered public key; and sign-counter handling where supported. The server must reject expired or replayed challenges and create an Aether session only after every check succeeds. Passkey private keys remain on the user's authenticator and are never sent to Aether.</p>
     </div>
     <Link to="/login" className="mt-5 flex h-12 w-full items-center justify-center rounded-xl border border-border text-sm font-semibold text-foreground transition hover:bg-muted/50">Return to login</Link>
   </AuthFrame>;
@@ -547,7 +547,7 @@ export function SecurityKeyCompletePreviewPage() {
       <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-2xl text-emerald-700 shadow-sm dark:bg-emerald-900/40 dark:text-emerald-200">✓</div>
       <h2 className="mt-4 text-sm font-semibold text-foreground">Preview complete</h2>
       {email ? <p className="mt-2 break-all text-sm font-semibold text-emerald-800 dark:text-emerald-200">{email}</p> : null}
-      <p className="mt-2 text-xs leading-5 text-muted-foreground">Real support still requires WebAuthn integration, registered credentials, challenge/signature validation, origin and relying-party checks, and secure session handling.</p>
+      <p className="mt-2 text-xs leading-5 text-muted-foreground">Real sign-in requires WebAuthn/FIDO2 verification with a fresh, unpredictable, single-use server challenge; exact origin and RP ID validation; assertion type and authenticator flag checks (user presence and required user verification); registered credential lookup; signature verification with its stored public key; and sign-counter handling where supported. Reject expired or replayed challenges and create an Aether session only after all checks succeed. The security key's private key must remain on the authenticator and must never be transmitted to Aether.</p>
     </div>
     <Link to="/login" className="mt-5 flex h-12 w-full items-center justify-center rounded-xl border border-border text-sm font-semibold text-foreground transition hover:bg-muted/50">Return to login</Link>
   </AuthFrame>;
