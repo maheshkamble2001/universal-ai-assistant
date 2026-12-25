@@ -77,7 +77,17 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         });
       }
       try {
-        const branches = await githubRepositoryRuntime.listBranches({ owner, repo });
+        const page = req.query?.page === undefined ? 1 : Number(req.query.page);
+        const perPage = req.query?.perPage === undefined ? 100 : Number(req.query.perPage);
+        if (!Number.isSafeInteger(page) || page < 1
+          || !Number.isSafeInteger(perPage) || perPage < 1 || perPage > 100) {
+          return res.status(400).json({
+            success: false,
+            code: "GITHUB_BRANCH_PAGINATION_INVALID",
+            message: "Branch page must be a positive integer and perPage must be between 1 and 100.",
+          });
+        }
+        const branchPage = await githubRepositoryRuntime.listBranches({ owner, repo, page, perPage });
         try {
           await activityService?.record?.({
             actorUserId: req.auth?.userId,
@@ -87,10 +97,10 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
             entityType: "github_repository",
             outcome: "SUCCESS",
             requestId: req.requestId || null,
-            details: { repository: `${owner}/${repo}`, branchCount: branches.length },
+            details: { repository: `${owner}/${repo}`, branchCount: branchPage.branches.length, page, perPage },
           });
         } catch { /* audit failures must not change branch listing results */ }
-        return res.status(200).json({ success: true, data: { owner, repo, branches } });
+        return res.status(200).json({ success: true, data: { owner, repo, ...branchPage } });
       } catch (error) {
         const status = Number(error?.statusCode);
         const safeStatus = status >= 400 && status <= 499 ? status : 502;
