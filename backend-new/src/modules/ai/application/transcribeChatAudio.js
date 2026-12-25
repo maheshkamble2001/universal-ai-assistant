@@ -24,6 +24,7 @@ export async function transcribeChatAudio({
     const transcription = await mainAIService.transcribeAudio({
       data: audio.data,
       mimeType: audio.mimeType,
+      fileName: audio.fileName,
       responseLanguage,
     });
     const transcript = transcription.transcript;
