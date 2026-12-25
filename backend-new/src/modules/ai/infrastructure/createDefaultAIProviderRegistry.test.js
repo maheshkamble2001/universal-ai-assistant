@@ -5,7 +5,7 @@ import { createDefaultAIProviderRegistry } from "./createDefaultAIProviderRegist
 test("default provider registry includes supported providers and keeps Gemini first", () => {
   const registry = createDefaultAIProviderRegistry({ env: {} });
   const providers = registry.listProviders();
-  assert.deepEqual(providers.map((provider) => provider.id), ["google-gemini", "openai", "deepseek", "anthropic", "nvidia-nim", "groq"]);
+  assert.deepEqual(providers.map((provider) => provider.id), ["google-gemini", "openai", "deepseek", "anthropic", "nvidia-nim", "ollama", "groq"]);
   assert.equal(providers[0].name, "Google Gemini");
 });
 
@@ -56,4 +56,27 @@ test("default provider adapters resolve managed credentials for OpenAI, DeepSeek
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+
+test("default provider registry exposes Ollama as a local, quota-free adapter", async () => {
+  const registry = createDefaultAIProviderRegistry({
+    env: { OLLAMA_BASE_URL: "http://127.0.0.1:11434/v1/" },
+    ollamaClient: {
+      listModels: async () => ({ data: [{ id: "gemma3:4b" }] }),
+      generate: async ({ model }) => ({ model, choices: [{ message: { content: "local vision model response" } }] }),
+    },
+  });
+  const provider = registry.listProviders().find((item) => item.id === "ollama");
+  assert.equal(provider.category, "local");
+  assert.equal(provider.configured, true);
+  const model = registry.getModel("ollama", "gemma3-4b");
+  assert.deepEqual(model.modality, ["text", "image"]);
+  const testResult = await registry.testModel("ollama", "gemma3-4b");
+  assert.equal(testResult.success, true);
+  const result = await registry.executeModel("ollama", "gemma3-4b", {
+    messages: [{ role: "user", content: "hello" }],
+  });
+  assert.equal(result.providerId, "ollama");
+  assert.equal(result.reply, "local vision model response");
 });
