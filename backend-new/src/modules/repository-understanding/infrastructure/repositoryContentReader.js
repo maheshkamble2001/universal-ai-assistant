@@ -15,6 +15,7 @@ const SKIP_DIRECTORIES = new Set([
 ]);
 const SECRET_FILE = /(^|\/)(\.env(?!\.example$|\.sample$|\.template$)[^/]*|id_rsa|id_ed25519|credentials?(\.json)?|secrets?[^/]*|.*\.(pem|key|p12|pfx|keystore|jks|cer|crt))$/i;
 const SECRET_SEGMENT = /(^|\/)(secrets?|credentials?)(\/|$)/i;
+const SECRET_NAME = /(^|[-_.])(secret|credential|password|private[-_.]?key)([-_.]|$)/i;
 
 function fail(message, code, statusCode = 400) {
   return Object.assign(new Error(message), { code, statusCode });
@@ -23,7 +24,7 @@ function fail(message, code, statusCode = 400) {
 function shouldSkipPath(relativePath) {
   const normalized = relativePath.replace(/\\/g, "/");
   const parts = normalized.split("/");
-  return SECRET_FILE.test(normalized)
+  const baseName = parts.at(-1) || "";
     || SECRET_SEGMENT.test(normalized)
     || parts.some((part) => SKIP_DIRECTORIES.has(part.toLowerCase()));
 }
@@ -63,6 +64,7 @@ export function createRepositoryContentReader({
     const skipped = [];
     let readBytes = 0;
     let textCharacters = 0;
+    let processedFiles = 0;
 
     for (const entry of candidates) {
       if (processedFiles >= limits.maxFiles) {
@@ -78,7 +80,8 @@ export function createRepositoryContentReader({
         continue;
       }
 
-      processedFiles += 1;\n      const absolutePath = path.resolve(manifest.rootPath, entry.path);
+      processedFiles += 1;
+      const absolutePath = path.resolve(manifest.rootPath, entry.path);
       const relative = path.relative(manifest.rootPath, absolutePath);
       if (relative.startsWith("..") || path.isAbsolute(relative)) {
         throw fail("A manifest entry resolved outside the extracted repository.", "REPOSITORY_CONTENT_PATH_UNSAFE");
