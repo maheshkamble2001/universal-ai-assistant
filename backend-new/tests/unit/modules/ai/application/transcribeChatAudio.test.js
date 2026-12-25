@@ -9,7 +9,7 @@ test("transcribes audio and preserves document shape and lifecycle metadata", as
   const result = await transcribeChatAudio({
     audio,
     mainAIService: { transcribeAudio: async (input) => {
-      assert.deepEqual(input, { data: audio.data, mimeType: audio.mimeType, responseLanguage: "mr" });
+      assert.deepEqual(input, { data: audio.data, mimeType: audio.mimeType, fileName: audio.fileName, responseLanguage: "mr" });
       return { transcript: "नमस्कार", provider: "anthropic", model: "claude-haiku-5-5" };
     } },
     responseLanguage: "mr",
