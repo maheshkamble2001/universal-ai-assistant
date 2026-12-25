@@ -111,6 +111,7 @@ export function createMainAIRouter({ authenticate, mainAIService = createMainAIS
 
   router.get("/status", authenticate, controller.status);
   router.get("/progress/:progressId", authenticate, controller.progress);
+  router.get("/repositories/github", githubRepositoryLimiter, authenticate, controller.listGitHubRepositories);
   router.get("/repositories/github/branches", githubRepositoryLimiter, authenticate, controller.listGitHubRepositoryBranches);
   router.post("/repositories/github/read", githubRepositoryLimiter, authenticate, controller.readGitHubRepository);
   router.post("/chat", chatLimiter, authenticate, controller.chat);
