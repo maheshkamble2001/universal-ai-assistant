@@ -1,0 +1,92 @@
+import { Component, useEffect, useState } from "react";
+
+function AetherMark({ small = false }) {
+  return (
+    <div className={`aether-feedback-mark ${small ? "aether-feedback-mark-small" : ""}`} aria-hidden="true">
+      <span>A</span>
+      <i />
+    </div>
+  );
+}
+
+export function SplashScreen() {
+  const [visible, setVisible] = useState(true);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setVisible(false), 900);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  if (!visible) return null;
+
+  return (
+    <main className="aether-splash-screen" role="status" aria-live="polite" aria-label="Starting Aether">
+      <div className="aether-splash-content">
+        <AetherMark />
+        <p className="aether-splash-kicker">INTELLIGENCE THAT GROWS WITH YOU</p>
+        <h1>Aether</h1>
+        <p className="aether-splash-mission">मानवाचे ज्ञान, कौशल्ये, क्षमता आणि विकास.</p>
+        <div className="aether-splash-progress" aria-hidden="true"><span /></div>
+        <span className="aether-splash-caption">Preparing your workspace</span>
+      </div>
+      <span className="aether-splash-version">AETHER · PERSONAL INTELLIGENCE</span>
+    </main>
+  );
+}
+
+export function LoadingScreen({ label = "Preparing your workspace", compact = false }) {
+  return (
+    <main className={`aether-loading-screen ${compact ? "aether-loading-compact" : ""}`} role="status" aria-live="polite">
+      <div className="aether-loading-card">
+        <AetherMark small />
+        <div className="aether-loading-copy">
+          <strong>{label}</strong>
+          <span>Please wait while Aether gets things ready.</span>
+        </div>
+        <span className="aether-loading-spinner" aria-hidden="true" />
+      </div>
+    </main>
+  );
+}
+
+export function ErrorScreen({ onRetry, title = "Something went wrong", message = "Aether could not complete this action. Please try again." }) {
+  return (
+    <main className="aether-error-screen" role="alert">
+      <section className="aether-error-card">
+        <div className="aether-error-symbol" aria-hidden="true">!</div>
+        <p className="aether-error-eyebrow">AETHER · SYSTEM NOTICE</p>
+        <h1>{title}</h1>
+        <p className="aether-error-message">{message}</p>
+        <div className="aether-error-actions">
+          <button type="button" className="aether-error-primary" onClick={onRetry || (() => window.location.reload())}>
+            Try again
+          </button>
+          <button type="button" className="aether-error-secondary" onClick={() => { window.location.href = "/login"; }}>
+            Return to sign in
+          </button>
+        </div>
+        <p className="aether-error-help">Your work may not have been saved. If this keeps happening, contact your administrator.</p>
+      </section>
+    </main>
+  );
+}
+
+export class AppErrorBoundary extends Component {
+  state = { hasError: false };
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  componentDidCatch(error, info) {
+    // Keep diagnostics in the browser console; never expose stack traces to users.
+    console.error("Aether application error:", error, info);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return <ErrorScreen />;
+    }
+    return this.props.children;
+  }
+}
