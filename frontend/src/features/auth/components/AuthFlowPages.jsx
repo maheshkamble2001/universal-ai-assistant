@@ -102,6 +102,11 @@ export function ForgotPasswordPage() {
 export function PasswordRecoverySentPage() {
   const location = useLocation();
   const email = location.state?.email || "";
+  if (!location.state?.demo || !email) {
+    return <AuthFrame eyebrow="Account recovery" title="Start password recovery" description="Enter your account email to begin the recovery preview." footer={<Link to="/forgot-password" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Back to recovery</Link>}>
+      <Link to="/forgot-password" className="flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] text-sm font-semibold text-white">Enter recovery email</Link>
+    </AuthFrame>;
+  }
   return <AuthFrame eyebrow="Account recovery · Step 2 of 2" title="Check your email" description="This is the next step in the recovery journey. Actual email delivery will be connected during the authentication integration phase." footer={<>Need to use a different email? <Link to="/forgot-password" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Go back</Link></>}>
     <div className="mb-6 flex items-center gap-2" aria-label="Recovery progress"><span className="h-1.5 flex-1 rounded-full bg-emerald-600" /><span className="h-1.5 flex-1 rounded-full bg-emerald-600" /><span className="ml-1 text-[10px] font-semibold text-muted-foreground">2 / 2</span></div>
     <div className="rounded-2xl border border-emerald-800/15 bg-emerald-50/60 p-5 text-center dark:border-emerald-300/15 dark:bg-emerald-950/20">
@@ -117,11 +122,25 @@ export function PasswordRecoverySentPage() {
   </AuthFrame>;
 }
 export function ResetPasswordPage() {
+  const location = useLocation();
+  const email = location.state?.email || "";
+  if (!location.state?.demo || !email) {
+    return <AuthFrame eyebrow="Account recovery" title="Start password recovery" description="Complete the email recovery preview before opening the password reset step." footer={<Link to="/forgot-password" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Back to password recovery</Link>}>
+      <Link to="/forgot-password" className="flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] text-sm font-semibold text-white">Enter recovery email</Link>
+    </AuthFrame>;
+  }
   return <AuthFrame eyebrow="Secure your account" title="Create a new password" description="Choose a strong password and confirm it. Reset-token validation and saving will be connected later." footer={<>Return to <Link to="/login" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">sign in</Link></>}>
     <form className="space-y-4" onSubmit={event => event.preventDefault()}><Field label="New password" type="password" placeholder="Enter new password" autoComplete="new-password" /><Field label="Confirm new password" type="password" placeholder="Confirm new password" autoComplete="new-password" /><button type="button" title="Password reset will be enabled later" className={`h-12 w-full rounded-xl bg-[#08734b] text-sm font-semibold text-white ${disabledAction}`}>Save new password — coming soon</button></form>
   </AuthFrame>;
 }
 export function VerifyEmailPage() {
+  const location = useLocation();
+  const email = location.state?.email || "";
+  if (!location.state?.demo || !email) {
+    return <AuthFrame eyebrow="Email verification" title="Start account creation" description="Create your Aether account first to open the email verification step." footer={<Link to="/signup" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Back to sign up</Link>}>
+      <Link to="/signup" className="flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] text-sm font-semibold text-white">Create account</Link>
+    </AuthFrame>;
+  }
   return <AuthFrame eyebrow="Email verification" title="Check your inbox" description="The verification code entry and resend actions are visual placeholders until signup is connected." footer={<>Already verified? <Link to="/login" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Continue to sign in</Link></>}>
     <div className="space-y-5"><div className="rounded-xl border border-border bg-background p-4 text-center"><div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-xl text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">✉</div><p className="mt-3 text-sm font-semibold text-foreground">Enter verification code</p><p className="mt-1 text-xs text-muted-foreground">We’ll send a code to your registered email.</p><div className="mt-4 grid grid-cols-6 gap-2">{Array.from({length:6},(_,i)=><div key={i} className="flex h-11 items-center justify-center rounded-lg border border-border bg-card text-sm text-muted-foreground">—</div>)}</div></div><button type="button" title="Email verification will be enabled later" className={`h-12 w-full rounded-xl bg-[#08734b] text-sm font-semibold text-white ${disabledAction}`}>Verify email — coming soon</button><p className="text-center text-xs text-muted-foreground">Didn’t receive the code? <span className="font-semibold">Resend code</span></p></div>
   </AuthFrame>;
