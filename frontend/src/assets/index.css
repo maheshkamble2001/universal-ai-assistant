@@ -8133,3 +8133,20 @@ html[data-theme] :is(input, select, textarea) { color-scheme: inherit; }
     max-height: calc(100dvh - 18rem) !important;
   }
 }
+
+
+/* Navigation explorer: restrained depth and connection-flow motion */
+@keyframes nav-node-float {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -2px; }
+}
+@keyframes nav-pipeline-flow {
+  from { stroke-dashoffset: 0; }
+  to { stroke-dashoffset: -72; }
+}
+.pipeline-flow-line {
+  animation: nav-pipeline-flow 3.2s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pipeline-flow-line { animation: none; }
+}
