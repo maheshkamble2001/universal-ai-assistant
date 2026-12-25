@@ -21,6 +21,9 @@ const SignupGoogleCompletePreviewPage = lazy(() => import("../features/auth/comp
 const SignupMicrosoftEntryPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.SignupMicrosoftEntryPage })));
 const SignupMicrosoftAuthorizationPreviewPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.SignupMicrosoftAuthorizationPreviewPage })));
 const SignupMicrosoftCompletePreviewPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.SignupMicrosoftCompletePreviewPage })));
+const SignupAppleEntryPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.SignupAppleEntryPage })));
+const SignupAppleAuthorizationPreviewPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.SignupAppleAuthorizationPreviewPage })));
+const SignupAppleCompletePreviewPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.SignupAppleCompletePreviewPage })));
 const ForgotPasswordPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.ForgotPasswordPage })));
 const PasswordRecoverySentPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.PasswordRecoverySentPage })));
 const ResetPasswordPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.ResetPasswordPage })));
@@ -133,6 +136,9 @@ export default function AppRoutes() {
       <Route path="/signup/microsoft" element={<SignupMicrosoftEntryPage />} />
       <Route path="/signup/microsoft/authorize" element={<SignupMicrosoftAuthorizationPreviewPage />} />
       <Route path="/signup/microsoft/complete" element={<SignupMicrosoftCompletePreviewPage />} />
+      <Route path="/signup/apple" element={<SignupAppleEntryPage />} />
+      <Route path="/signup/apple/authorize" element={<SignupAppleAuthorizationPreviewPage />} />
+      <Route path="/signup/apple/complete" element={<SignupAppleCompletePreviewPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/forgot-password/check-email" element={<PasswordRecoverySentPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
