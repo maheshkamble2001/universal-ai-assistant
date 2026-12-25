@@ -115,3 +115,29 @@ test("does not initialize when the private key cannot be read", async () => {
     (error) => error.code === "ENOENT",
   );
 });
+
+test("lists repositories available to GitHub App installations", async () => {
+  const privateKey = createPrivateKey();
+  const calls = [];
+  const fetchImpl = async (url, options = {}) => {
+    const parsed = new URL(url);
+    calls.push({ path: parsed.pathname, method: options.method || "GET" });
+    if (parsed.pathname === "/app/installations") return response(200, [{ id: 77 }]);
+    if (parsed.pathname === "/app/installations/77/access_tokens") {
+      return response(201, { token: "installation-token", expires_at: new Date(Date.now() + 60 * 60_000).toISOString() });
+    }
+    if (parsed.pathname === "/installation/repositories") {
+      return response(200, { repositories: [{ id: 2, name: "widget", full_name: "acme/widget", owner: { login: "acme" }, default_branch: "main" }] });
+    }
+    throw new Error("Unexpected GitHub request: " + parsed.pathname);
+  };
+  const runtime = await createGitHubRepositoryRuntime({
+    appId: "12345", privateKeyPath: "C:/secure/github-app.pem",
+    readFileImpl: async () => privateKey, fetchImpl,
+  });
+  const result = await runtime.listRepositories({ page: 1, perPage: 100 });
+  assert.equal(result.repositories[0].fullName, "acme/widget");
+  assert.equal(result.repositories[0].defaultBranch, "main");
+  assert.equal(result.hasNextPage, false);
+  assert.deepEqual(calls.map((call) => call.method), ["GET", "POST", "GET"]);
+});
