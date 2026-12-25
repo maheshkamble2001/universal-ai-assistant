@@ -8,7 +8,7 @@
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test": "node --test src/utils/calendarContactParser.test.js src/utils/docxTextExtractor.test.js src/utils/pdfTextExtractor.test.js src/utils/pdfOcr.test.js src/utils/htmlTextExtractor.test.js src/utils/markdownTextExtractor.test.js src/api/adminApi.test.js src/lib/cryptoPrimitives.test.js src/lib/cryptoCompatibility.test.js src/features/chat/components/input-environments/shared/archiveParser.test.js src/features/chat/components/knowledgeSourceAdapter.test.js"
+    "test": "node --test src/utils/calendarContactParser.test.js src/utils/docxTextExtractor.test.js src/utils/pdfTextExtractor.test.js src/utils/pdfOcr.test.js src/utils/htmlTextExtractor.test.js src/utils/markdownTextExtractor.test.js src/api/adminApi.test.js src/lib/cryptoPrimitives.test.js src/lib/cryptoCompatibility.test.js src/features/chat/components/input-environments/shared/archiveParser.test.js src/features/chat/components/knowledgeSourceAdapter.test.js src/features/auth/authFlowStructure.test.js"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.9",
