@@ -136,6 +136,16 @@ export function createMainAIService({
       return audioTranscriptionUtility.transcribe({ data, mimeType, fileName, responseLanguage });
     },
 
+    async translateAudio({ data, mimeType, fileName = "audio-upload" } = {}) {
+      if (typeof data !== "string" || !/^[A-Za-z0-9+/]+={0,2}$/.test(data) || !mimeType) {
+        throw createMainAIError("Audio input is invalid.", "AI_AUDIO_INVALID", 400);
+      }
+      if (!audioTranscriptionUtility || typeof audioTranscriptionUtility.translate !== "function") {
+        throw createMainAIError("Groq audio translation is not configured. Configure Groq Whisper Large V3 in Provider Management.", "AI_AUDIO_TRANSLATION_NOT_CONFIGURED", 503);
+      }
+      return audioTranscriptionUtility.translate({ data, mimeType, fileName });
+    },
+
     async analyzeVideo({ data, mimeType, responseLanguage = "auto" } = {}) {
       if (typeof data !== "string" || !/^[A-Za-z0-9+/]+={0,2}$/.test(data) || !mimeType) throw createMainAIError("Video input is invalid.", "AI_VIDEO_INVALID", 400);
       let apiKey = String(env.GEMINI_API_KEY || env.GOOGLE_API_KEY || env.GOOGLE_GENAI_API_KEY || "").trim();
