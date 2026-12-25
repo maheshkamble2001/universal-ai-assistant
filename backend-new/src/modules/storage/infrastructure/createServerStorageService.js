@@ -17,7 +17,7 @@ export const MIME_TYPES=Object.freeze({
 const HIDDEN_DIRS=new Set(["temporary","metadata"]);
 function fileId(relativePath){return createHash("sha256").update(relativePath.split(path.sep).join("/")).digest("hex");}
 function categoryFor(relativePath){const top=relativePath.split(path.sep)[0];if(top==="images")return "image";if(top==="videos")return "video";if(top==="audio"||top==="voice")return "audio";if(top==="documents")return "document";if(top==="developer-files")return "developer";if(top==="archives")return "archive";return "other";}
-export function mimeFor(filePath){return MIME_TYPES[path.extname(filePath).toLowerCase()]||"application/octet-stream";}
+export function mimeFor(filePath, category = null){const extension=path.extname(filePath).toLowerCase();if(extension===".webm"&&category==="audio")return "audio/webm";if(extension===".mp4"&&category==="audio")return "audio/mp4";return MIME_TYPES[extension]||"application/octet-stream";}
 function inside(root,candidate){const rel=path.relative(root,candidate);return rel===""||(!rel.startsWith(".."+path.sep)&&rel!==".."&&!path.isAbsolute(rel));}
 export function createServerStorageService({rootPath,fileSystem=fs,maxResults=200}={}){
  if(typeof rootPath!=="string"||!rootPath.trim())throw new TypeError("SERVER_STORAGE_ROOT is required.");
@@ -34,7 +34,7 @@ export function createServerStorageService({rootPath,fileSystem=fs,maxResults=20
     if(entry.isDirectory()){if(!HIDDEN_DIRS.has(entry.name))await walk(absolute);continue;}
     if(!entry.isFile())continue;
     const stat=await fileSystem.stat(absolute);
-    items.push({id:fileId(relative),name:entry.name,relativePath:relative.split(path.sep).join("/"),category:categoryFor(relative),mimeType:mimeFor(absolute),size:stat.size,modifiedAt:stat.mtime.toISOString()});
+    const category=categoryFor(relative);items.push({id:fileId(relative),name:entry.name,relativePath:relative.split(path.sep).join("/"),category,mimeType:mimeFor(absolute,category),size:stat.size,modifiedAt:stat.mtime.toISOString()});
    }
   }
   await walk(realRoot);return {realRoot,items};
@@ -57,7 +57,7 @@ export function createServerStorageService({rootPath,fileSystem=fs,maxResults=20
   if(!inside(realRoot,realFile))return null;
   const stat=await fileSystem.stat(realFile);
   if(!stat.isFile())return null;
-  return {...item,absolutePath:realFile,size:stat.size};
+  return {...item,mimeType:mimeFor(realFile,item.category),absolutePath:realFile,size:stat.size};
  }
  return Object.freeze({list,resolveFile,rootPath:root});
 }
