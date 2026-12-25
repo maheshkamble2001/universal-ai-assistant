@@ -20,9 +20,10 @@ function makeGraph(expanded, query, groupFilter, focusId) {
     let sy = y + 78;
     sections.forEach((section) => {
       const sectionMatch = query && section.label.toLowerCase().includes(query);
-      const children = (section.children || []).filter((child) => !query || sectionMatch || child.label.toLowerCase().includes(query));
+      const matchingChildren = (section.children || []).filter((child) => !query || sectionMatch || child.label.toLowerCase().includes(query));
+      const children = matchingChildren.slice(0, 1);
       const open = expanded.has(section.id) || Boolean(query);
-      const sn = { id: section.id, type: "section", label: section.label, icon: section.icon || "▦", x: x + 28, y: sy, w: 360, h: 62, open, count: section.children?.length || 0, path: section.path };
+      const sn = { id: section.id, type: "section", label: section.label, icon: section.icon || "▦", x: x + 28, y: sy, w: 360, h: 62, open, count: section.children?.length || 0, visibleCount: children.length, path: section.path };
       nodes.push(sn);
       edges.push({ id: `e-${groupId}-${section.id}`, x1: x + 135, y1: y + 54, x2: sn.x + 150, y2: sy });
       let cy = sy + 70;
@@ -126,7 +127,7 @@ export default function AdminNavigationExplorerPage() {
                 <span className={`block truncate ${node.type === "section" ? "text-sm font-bold" : "text-[13px] font-medium"}`}>{node.label}</span>
                 {node.type === "section" ? (
                   <span className="mt-1 block text-[11px] text-muted-foreground">
-                    {node.count} pages <span className="px-1">·</span>{node.open ? "Expanded" : "Collapsed"}
+                    {node.visibleCount} of {node.count} pages shown <span className="px-1">·</span>{node.open ? "Expanded" : "Collapsed"}
                   </span>
                 ) : null}
                 {node.type === "child" ? (
