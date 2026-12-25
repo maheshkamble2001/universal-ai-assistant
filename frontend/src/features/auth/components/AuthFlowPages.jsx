@@ -170,6 +170,83 @@ export function SignupEmailPasswordPage() {
   </AuthFrame>;
 }
 
+
+export function SignupEmailPreferencesPage() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const name = location.state?.name || "";
+  const email = location.state?.email || "";
+  const [interests, setInterests] = useState([]);
+  const [purpose, setPurpose] = useState("personal");
+  const [error, setError] = useState("");
+
+  if (!location.state?.demo || !location.state?.emailStepPreviewComplete || !name || !email) {
+    return <AuthFrame eyebrow="Account preferences" title="Complete email verification first" description="Finish the email registration preview before setting up your account preferences." footer={<Link to="/signup" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Back to sign up</Link>}>
+      <Link to="/signup/email/details" className="flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] text-sm font-semibold text-white">Start email registration</Link>
+    </AuthFrame>;
+  }
+
+  const options = ["Learning and personal growth", "Work and productivity", "Research and knowledge", "Software development", "Creative projects", "Business and entrepreneurship"];
+
+  function toggleInterest(option) {
+    setInterests(current => current.includes(option) ? current.filter(item => item !== option) : [...current, option]);
+    setError("");
+  }
+
+  function handleContinue(event) {
+    event.preventDefault();
+    if (interests.length === 0) {
+      setError("Choose at least one area of interest, or skip this step.");
+      return;
+    }
+    navigate("/signup/email/review", { state: { name, email, demo: true, purpose, interests } });
+  }
+
+  function handleSkip() {
+    navigate("/signup/email/review", { state: { name, email, demo: true, purpose: "not-selected", interests: [] } });
+  }
+
+  return <AuthFrame eyebrow="Email registration · Optional preferences" title="Make Aether yours" description="Choose what you would like Aether to help you with. These preferences are optional and can be changed later.">
+    <div className="mb-6 flex items-center gap-2" aria-label="Registration progress">
+      <span className="h-1.5 flex-1 rounded-full bg-emerald-600" />
+      <span className="h-1.5 flex-1 rounded-full bg-emerald-600" />
+      <span className="h-1.5 flex-1 rounded-full bg-emerald-600" />
+      <span className="h-1.5 flex-1 rounded-full bg-emerald-600" />
+      <span className="h-1.5 flex-1 rounded-full bg-muted" />
+      <span className="ml-1 text-[10px] font-semibold text-muted-foreground">5 / 6</span>
+    </div>
+    <form className="space-y-5" onSubmit={handleContinue} noValidate>
+      <fieldset className="space-y-3">
+        <legend className="text-sm font-semibold text-foreground">How will you mainly use Aether?</legend>
+        <div className="grid grid-cols-2 gap-2">
+          {[
+            ["personal", "Personal"],
+            ["professional", "Professional"],
+            ["student", "Student"],
+            ["team", "Team"],
+          ].map(([value, label]) => <label key={value} className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-xs font-medium transition ${purpose === value ? "border-emerald-700 bg-emerald-50 text-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200" : "border-border bg-background text-foreground hover:border-emerald-700/50"}`}>
+            <input type="radio" name="purpose" value={value} checked={purpose === value} onChange={() => setPurpose(value)} className="accent-emerald-700" />
+            {label}
+          </label>)}
+        </div>
+      </fieldset>
+      <fieldset className="space-y-3">
+        <legend className="text-sm font-semibold text-foreground">What are your interests?</legend>
+        <div className="space-y-2">
+          {options.map(option => <label key={option} className={`flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-3 text-sm transition ${interests.includes(option) ? "border-emerald-700 bg-emerald-50/60 dark:bg-emerald-950/20" : "border-border bg-background hover:border-emerald-700/50"}`}>
+            <input type="checkbox" checked={interests.includes(option)} onChange={() => toggleInterest(option)} className="h-4 w-4 accent-emerald-700" />
+            <span className="text-foreground">{option}</span>
+          </label>)}
+        </div>
+      </fieldset>
+      {error ? <p role="alert" className="rounded-lg border border-red-300/60 bg-red-50 px-3 py-2.5 text-xs text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300">{error}</p> : null}
+      <button type="submit" className="flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#075f3f]">Continue to review <span className="ml-2" aria-hidden="true">→</span></button>
+      <button type="button" onClick={handleSkip} className="h-11 w-full rounded-xl border border-border text-sm font-semibold text-foreground transition hover:bg-muted/50">Skip for now</button>
+      <p className="text-center text-[11px] leading-5 text-muted-foreground">UI preview only. Preferences are kept only in this page flow and are not saved to your account.</p>
+    </form>
+  </AuthFrame>;
+}
+
 export function SignupMethodPage() {
   const { method } = useParams();
   const selected = signupMethods.find(item => item.id === method);
@@ -285,7 +362,7 @@ export function VerifyEmailPage() {
         <p className="mt-2 break-all text-sm font-semibold text-emerald-800 dark:text-emerald-200">{email}</p>
         <p className="mt-2 text-xs leading-5 text-muted-foreground">This is only a local UI demonstration. The code was not checked by a server and your account has not been created.</p>
       </div>
-      <Link to="/login" className="flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] text-sm font-semibold text-white transition hover:bg-[#075f3f]">Return to sign in</Link>
+      <Link to="/signup/email/preferences" state={{ name, email, demo: true, emailStepPreviewComplete: true }} className="flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] text-sm font-semibold text-white transition hover:bg-[#075f3f]">Continue to account preferences <span className="ml-2" aria-hidden="true">→</span></Link>
     </div> : <div className="space-y-5">
       <div className="rounded-xl border border-border bg-background p-4 text-center">
         <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-xl text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">✉</div>
