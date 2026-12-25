@@ -28,7 +28,7 @@ const MIME_BY_EXTENSION = Object.freeze({
 });
 
 function hasPrefix(bytes, values) {
-  return values.some((value) => bytes.subarray(0, value.length).equals(Buffer.from(value)));
+  return values.some((value) => { const signature = Buffer.from(value, "latin1"); return bytes.subarray(0, signature.length).equals(signature); });
 }
 
 function isUtf8Text(bytes) {
