@@ -49,7 +49,7 @@ function makeGraph(expanded, query, groupFilter, focusId, viewportWidth) {
 
 export default function AdminNavigationExplorerPage() {
   const navigate = useNavigate(), location = useLocation(), drag = useRef(null);
-  const [viewportWidth, setViewportWidth] = useState(() => typeof window === "undefined" ? 1280 : Math.max(720, window.innerWidth - 32));
+  const [viewportWidth, setViewportWidth] = useState(() => typeof window === "undefined" ? 1280 : Math.max(440, window.innerWidth - 360));
   useEffect(() => {
     const updateWidth = () => setViewportWidth(Math.max(720, window.innerWidth - 32));
     window.addEventListener("resize", updateWidth);
@@ -120,7 +120,35 @@ export default function AdminNavigationExplorerPage() {
       </div>
     </section>
 
-    <section className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-border bg-background shadow-sm">
+    <section className="flex min-h-0 flex-1 gap-3 overflow-hidden rounded-2xl">
+      <aside className="flex w-60 shrink-0 flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-sm xl:w-72">
+        <div className="border-b border-border bg-gradient-to-br from-emerald-950/[0.08] to-transparent px-4 py-4">
+          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-700 dark:text-emerald-400">Independent navigation</p>
+          <h3 className="mt-1 text-base font-bold text-foreground">Pipeline</h3>
+          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">Select a stage to inspect its navigation flow.</p>
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto p-3">
+          <button type="button" onClick={() => { setGroupFilter("all"); setFocusId(""); setPan({ x: 0, y: 0 }); }} className={`mb-3 flex w-full items-center gap-3 rounded-xl border px-3 py-3 text-left transition-all ${groupFilter === "all" ? "border-emerald-500 bg-emerald-600/10 text-emerald-800 shadow-sm dark:text-emerald-300" : "border-border bg-background text-foreground hover:border-emerald-500/50 hover:bg-emerald-600/5"}`}>
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-700 text-sm font-bold text-white">⌘</span>
+            <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">All stages</span><span className="mt-0.5 block text-[10px] text-muted-foreground">{adminNavigation.length} navigation areas</span></span>
+            <span className="text-emerald-600">›</span>
+          </button>
+          <div className="relative ml-4 border-l-2 border-emerald-700/20 pl-4">
+            {groups.map((group, index) => {
+              const count = adminNavigation.filter((item) => (item.group || "Administration") === group).length;
+              const selected = groupFilter === group;
+              return <button key={group} type="button" onClick={() => { setGroupFilter(group); setFocusId(""); setPan({ x: 0, y: 0 }); }} className={`group relative mb-2 flex w-full items-center gap-2.5 rounded-xl border px-3 py-3 text-left transition-all duration-200 ${selected ? "border-emerald-500 bg-emerald-600/10 shadow-[0_8px_20px_-14px_rgba(16,185,129,0.8)]" : "border-transparent bg-background/70 hover:border-border hover:bg-emerald-600/5"}`}>
+                <span className={`absolute -left-[22px] top-1/2 h-3 w-3 -translate-y-1/2 rounded-full border-2 ${selected ? "border-emerald-600 bg-emerald-500 ring-4 ring-emerald-500/15" : "border-emerald-700/30 bg-card group-hover:border-emerald-500"}`}></span>
+                <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-xs font-bold ${selected ? "bg-emerald-700 text-white" : "bg-muted text-muted-foreground group-hover:bg-emerald-700/10 group-hover:text-emerald-700"}`}>{String(index + 1).padStart(2, "0")}</span>
+                <span className="min-w-0 flex-1"><span className={`block text-xs font-semibold leading-snug ${selected ? "text-emerald-800 dark:text-emerald-300" : "text-foreground"}`}>{group}</span><span className="mt-1 block text-[10px] text-muted-foreground">{count} areas</span></span>
+                <span className={`text-lg transition-transform ${selected ? "translate-x-0.5 text-emerald-600" : "text-muted-foreground/50 group-hover:translate-x-0.5"}`}>›</span>
+              </button>;
+            })}
+          </div>
+        </div>
+        <div className="border-t border-border px-4 py-3 text-[10px] text-muted-foreground">Pipeline is independent from tabs and page content.</div>
+      </aside>
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-border bg-background shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-card/90 px-3 py-2.5 sm:px-4">
         <div className="min-w-0 text-xs text-muted-foreground">{active ? <span className="flex flex-wrap gap-1.5"><span>Admin</span><span>/</span><span>{active.group}</span><span>/</span><span>{active.section}</span><span>/</span><strong className="text-foreground">{active.page}</strong></span> : "Admin / Navigation overview"}{focusId && <span className="ml-2 font-semibold text-emerald-700">Focus mode</span>}</div>
         <div className="flex items-center gap-1.5"><button type="button" onClick={() => zoomBy(-0.08)} aria-label="Zoom out" className="h-8 w-8 rounded-lg border border-border font-bold">−</button><span className="w-12 text-center text-xs font-semibold tabular-nums text-muted-foreground">{Math.round(zoom * 100)}%</span><button type="button" onClick={() => zoomBy(0.08)} aria-label="Zoom in" className="h-8 w-8 rounded-lg border border-border font-bold">+</button><button type="button" onClick={reset} className="ml-1 rounded-lg border border-border px-3 py-2 text-xs font-semibold">Reset view</button></div>
@@ -145,6 +173,7 @@ export default function AdminNavigationExplorerPage() {
         </div>
         <div className="absolute bottom-3 left-3 rounded-lg border border-border bg-card/90 px-3 py-2 text-[10px] text-muted-foreground shadow-sm backdrop-blur">{graph.nodes.filter((n) => n.type === "section").length} sections · {graph.nodes.filter((n) => n.type === "child").length} pages shown</div>
         <div className="absolute bottom-3 right-3 max-h-36 w-56 overflow-auto rounded-xl border border-border bg-card/95 p-2 shadow-lg backdrop-blur"><p className="mb-1.5 px-1 text-[9px] font-bold uppercase tracking-[0.14em] text-muted-foreground">Navigation minimap</p><div className="grid grid-cols-2 gap-1">{groups.map((group) => <button key={group} type="button" onClick={() => { const target = graph.groups.find((item) => item.label === group); if (target) { setGroupFilter(group); setFocusId(""); setPan({ x: -target.x * zoom + 40, y: -target.y * zoom + 60 }); } }} className={`truncate rounded-md px-2 py-1.5 text-left text-[9px] font-semibold ${groupFilter === group ? "bg-emerald-700 text-white" : "bg-background text-muted-foreground hover:bg-emerald-700/10"}`}>{group}</button>)}</div></div>
+      </div>
       </div>
     </section>
 
