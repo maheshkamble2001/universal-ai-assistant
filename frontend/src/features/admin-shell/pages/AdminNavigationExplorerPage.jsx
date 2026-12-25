@@ -2,8 +2,8 @@ import { useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { adminNavigation } from "../../../config/adminNavigation";
 
-const COL = 1000;
-const STEP = 58;
+const COL = 1120;
+const STEP = 64;
 
 function makeGraph(expanded, query, groupFilter, focusId) {
   const groups = [...new Set(adminNavigation.map((item) => item.group || "Administration"))];
@@ -22,12 +22,12 @@ function makeGraph(expanded, query, groupFilter, focusId) {
       const sectionMatch = query && section.label.toLowerCase().includes(query);
       const children = (section.children || []).filter((child) => !query || sectionMatch || child.label.toLowerCase().includes(query));
       const open = expanded.has(section.id) || Boolean(query);
-      const sn = { id: section.id, type: "section", label: section.label, x: x + 28, y: sy, w: 300, h: 54, open, count: section.children?.length || 0, path: section.path };
+      const sn = { id: section.id, type: "section", label: section.label, icon: section.icon || "▦", x: x + 28, y: sy, w: 360, h: 62, open, count: section.children?.length || 0, path: section.path };
       nodes.push(sn);
       edges.push({ id: `e-${groupId}-${section.id}`, x1: x + 135, y1: y + 54, x2: sn.x + 150, y2: sy });
       let cy = sy + 70;
       if (open) children.forEach((child) => {
-        const cn = { id: child.id, type: "child", label: child.label, x: x + 390, y: cy, w: 310, h: 48, path: child.path, status: child.path ? "ACTIVE" : "PLANNED", sectionId: section.id };
+        const cn = { id: child.id, type: "child", label: child.label, icon: child.icon || "↳", x: x + 420, y: cy, w: 360, h: 54, path: child.path, status: child.path ? "ACTIVE" : "PLANNED", sectionId: section.id };
         nodes.push(cn);
         edges.push({ id: `e-${section.id}-${child.id}`, x1: sn.x + sn.w, y1: sy + 27, x2: cn.x, y2: cy + 24 });
         cy += STEP;
@@ -36,7 +36,7 @@ function makeGraph(expanded, query, groupFilter, focusId) {
     });
     heights[col] = sy + 24;
   });
-  return { nodes, edges, groups: visibleGroups, width: 3040, height: Math.max(900, ...heights) + 30 };
+  return { nodes, edges, groups: visibleGroups, width: 3400, height: Math.max(900, ...heights) + 30 };
 }
 
 export default function AdminNavigationExplorerPage() {
@@ -121,8 +121,8 @@ export default function AdminNavigationExplorerPage() {
             return <button key={node.id} type="button" disabled={planned} onClick={() => clickNode(node)} title={planned ? "Planned for a future development phase" : node.path || node.label}
               className={`absolute flex items-center gap-3 rounded-xl border px-3 text-left shadow-sm transition-all ${node.type === "group" ? "border-slate-700 bg-slate-900 text-white hover:bg-slate-800" : node.type === "section" ? "border-emerald-700/30 bg-emerald-700/10 text-foreground hover:border-emerald-600" : planned ? "cursor-not-allowed border-border/70 bg-card/60 text-muted-foreground/60" : "border-border bg-card text-foreground hover:border-emerald-600 hover:bg-emerald-700/5"} ${current || selected ? "ring-2 ring-emerald-500 ring-offset-2 ring-offset-background" : ""}`}
               style={{ left: node.x, top: node.y, width: node.w, height: node.h }}>
-              <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-xs font-bold ${node.type === "group" ? "bg-white/10 text-emerald-300" : "bg-background text-emerald-700 dark:text-emerald-300"}`}>{node.type === "group" ? "⌘" : node.type === "section" ? (node.open ? "−" : "+") : planned ? "·" : "↗"}</span>
-              <span className="min-w-0 flex-1"><span className="block truncate text-xs font-semibold">{node.label}</span>{node.type === "section" && <span className="mt-0.5 block text-[10px] text-muted-foreground">{node.count} pages · {node.open ? "expanded" : "collapsed"}</span>}{node.type === "child" && <span className={`mt-0.5 block text-[9px] font-bold uppercase tracking-wider ${planned ? "text-muted-foreground/60" : "text-emerald-700 dark:text-emerald-400"}`}>{planned ? "Planned" : "Open page"}</span>}</span>
+              <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-base font-bold ${node.type === "group" ? "bg-white/10 text-emerald-300" : node.type === "section" ? "bg-emerald-700/10 text-emerald-700 dark:text-emerald-300" : "bg-background text-muted-foreground"}`}>{node.type === "group" ? "▤" : node.type === "section" ? node.icon : planned ? "·" : "↗"}</span>
+              <span className="min-w-0 flex-1"><span className={`block truncate ${node.type === "section" ? "text-sm font-bold" : "text-[13px] font-medium"}`}>{node.label}</span>{node.type === "section" && <span className="mt-1 block text-[11px] text-muted-foreground">{node.count} pages <span className="px-1">·</span>{node.open ? "Expanded" : "Collapsed"}</span>}{node.type === "child" && <span className={`mt-1 block text-[10px] font-semibold uppercase tracking-wider ${planned ? "text-muted-foreground/60" : "text-emerald-700 dark:text-emerald-400"}`}>{planned ? "Coming soon" : "Open page"}</span></span>
               {node.type === "group" && <span className="text-[9px] font-bold uppercase tracking-wider text-emerald-300">Group</span>}
             </button>;
           })}
