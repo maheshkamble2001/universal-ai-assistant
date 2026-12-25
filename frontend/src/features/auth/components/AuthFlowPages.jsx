@@ -281,3 +281,31 @@ export function PhoneOtpCompletePreviewPage() {
     <Link to="/login" className="mt-5 flex h-12 w-full items-center justify-center rounded-xl border border-border text-sm font-semibold text-foreground transition hover:bg-muted/50">Return to login</Link>
   </AuthFrame>;
 }
+
+
+export function EmailOtpEntryPage() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [email, setEmail] = useState(location.state?.identifier || "");
+  const [error, setError] = useState("");
+
+  function handleContinue(event) {
+    event.preventDefault();
+    const normalizedEmail = email.trim();
+    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/.test(normalizedEmail)) {
+      setError("Enter a valid email address.");
+      return;
+    }
+    navigate("/sign-in/email-otp/verify", { state: { email: normalizedEmail, demo: true } });
+  }
+
+  return <AuthFrame eyebrow="Email verification · Step 1 of 2" title="Enter your email address" description="We’ll use this address for the one-time sign-in code. This is a UI demonstration; no email will be sent." footer={<>Prefer another option? <Link to="/login/continue" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Choose a different method</Link></>}>
+    <div className="mb-6 flex items-center gap-2" aria-label="Email sign-in progress"><span className="h-1.5 flex-1 rounded-full bg-emerald-600" /><span className="h-1.5 flex-1 rounded-full bg-muted" /><span className="ml-1 text-[10px] font-semibold text-muted-foreground">1 / 2</span></div>
+    <form className="space-y-4" onSubmit={handleContinue} noValidate>
+      <label className="block space-y-2"><span className="text-sm font-semibold text-foreground">Email address</span><input type="email" inputMode="email" autoComplete="email" value={email} onChange={event => { setEmail(event.target.value); setError(""); }} placeholder="you@example.com" className="h-12 w-full rounded-xl border border-border bg-background px-4 text-sm text-foreground outline-none transition placeholder:text-muted-foreground/65 focus:border-emerald-700 focus:ring-4 focus:ring-emerald-700/10" /></label>
+      {error ? <p role="alert" className="rounded-lg border border-red-300/60 bg-red-50 px-3 py-2.5 text-xs text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300">{error}</p> : null}
+      <button type="submit" className="flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#075f3f]">Continue <span className="ml-2" aria-hidden="true">→</span></button>
+      <p className="text-center text-[11px] leading-5 text-muted-foreground">Demo only. No email or verification code will be sent.</p>
+    </form>
+  </AuthFrame>;
+}
