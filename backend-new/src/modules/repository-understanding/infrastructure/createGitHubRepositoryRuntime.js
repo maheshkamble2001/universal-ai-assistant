@@ -39,9 +39,9 @@ export async function createGitHubRepositoryRuntime({
     return reader.read({ owner, repo, ref, path });
   }
 
-  async function listBranches({ owner, repo } = {}) {
+  async function listBranches({ owner, repo, page, perPage } = {}) {
     const client = await createClient({ owner, repo });
-    return client.listRepositoryBranches({ owner, repo });
+    return client.listRepositoryBranches({ owner, repo, page, perPage });
   }
 
   return Object.freeze({
