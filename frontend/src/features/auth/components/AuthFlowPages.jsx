@@ -1165,7 +1165,7 @@ export function PasskeyVerificationPreviewPage() {
         </ol>
       </div>
     </div>
-    <button type="button" onClick={() => navigate("/sign-in/passkey/complete", { state: { email, demo: true } })} className="mt-5 flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#075f3f]">Continue to preview result <span className="ml-2" aria-hidden="true">→</span></button>
+    <button type="button" onClick={() => navigate("/sign-in/passkey/complete", { state: { email, demo: true, verificationStepComplete: true } })} className="mt-5 flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#075f3f]">Continue to preview result <span className="ml-2" aria-hidden="true">→</span></button>
     <p className="mt-4 text-center text-[11px] leading-5 text-muted-foreground">Demo only. No WebAuthn request, biometric check, challenge validation or session creation occurs.</p>
   </AuthFrame>;
 }
@@ -1173,7 +1173,7 @@ export function PasskeyVerificationPreviewPage() {
 export function PasskeyCompletePreviewPage() {
   const location = useLocation();
   const email = location.state?.email || "";
-  if (!location.state?.demo) {
+  if (!location.state?.demo || location.state?.verificationStepComplete !== true) {
     return <AuthFrame eyebrow="Passkey sign-in" title="Preview not started" description="Complete the account and device preview steps first." footer={<Link to="/sign-in/passkey" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Start passkey sign-in</Link>}>
       <Link to="/sign-in/passkey" className="flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] text-sm font-semibold text-white">Start passkey preview</Link>
     </AuthFrame>;
