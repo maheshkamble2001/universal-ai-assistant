@@ -759,6 +759,15 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         return res.status(413).json({ success: false, code: "CHAT_ATTACHMENTS_TOTAL_TOO_LARGE", message: "All attached files together must be 40 MB or smaller." });
       }
       if ((!message && images.length === 0 && documents.length === 0 && htmlDocuments.length === 0 && !ebook && !mhtml && !email && !outlookMsg && !pst && !mbox && spreadsheets.length === 0 && structuredData.length === 0 && !presentation && developerProjects.length === 0 && developerFiles.length === 0 && !audio && !video && !website) || message.length > 4000) {
+        console.warn("[Aether Chat API] Request validation failed", JSON.stringify({
+          requestId,
+          code: "CHAT_MESSAGE_INVALID",
+          reason: !message && images.length === 0 && documents.length === 0 && htmlDocuments.length === 0 && !ebook && !mhtml && !email && !outlookMsg && !pst && !mbox && spreadsheets.length === 0 && structuredData.length === 0 && !presentation && developerProjects.length === 0 && developerFiles.length === 0 && !audio && !video && !website
+            ? "MESSAGE_OR_ATTACHMENT_REQUIRED"
+            : "MESSAGE_TOO_LONG",
+          messageLength: message.length,
+          maxMessageLength: 4000,
+        }));
         return res.status(400).json({ success: false, code: "CHAT_MESSAGE_INVALID", message: "Enter a message or attach an image, document, HTML web document, EPUB eBook, MHTML web archive, EML/Outlook MSG email or PST mailbox, spreadsheet, JSON/XML file, PPTX presentation, audio, video, website URL or developer project ZIP. Messages must not exceed 4000 characters." });
       }
       const responseLanguage = req.body?.responseLanguage ?? "auto";
