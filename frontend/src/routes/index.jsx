@@ -27,6 +27,9 @@ const SignupAppleCompletePreviewPage = lazy(() => import("../features/auth/compo
 const SignupGitHubEntryPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.SignupGitHubEntryPage })));
 const SignupGitHubAuthorizationPreviewPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.SignupGitHubAuthorizationPreviewPage })));
 const SignupGitHubCompletePreviewPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.SignupGitHubCompletePreviewPage })));
+const SignupFacebookEntryPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.SignupFacebookEntryPage })));
+const SignupFacebookAuthorizationPreviewPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.SignupFacebookAuthorizationPreviewPage })));
+const SignupFacebookCompletePreviewPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.SignupFacebookCompletePreviewPage })));
 const ForgotPasswordPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.ForgotPasswordPage })));
 const PasswordRecoverySentPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.PasswordRecoverySentPage })));
 const ResetPasswordPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.ResetPasswordPage })));
@@ -145,6 +148,9 @@ export default function AppRoutes() {
       <Route path="/signup/github" element={<SignupGitHubEntryPage />} />
       <Route path="/signup/github/authorize" element={<SignupGitHubAuthorizationPreviewPage />} />
       <Route path="/signup/github/complete" element={<SignupGitHubCompletePreviewPage />} />
+      <Route path="/signup/facebook" element={<SignupFacebookEntryPage />} />
+      <Route path="/signup/facebook/authorize" element={<SignupFacebookAuthorizationPreviewPage />} />
+      <Route path="/signup/facebook/complete" element={<SignupFacebookCompletePreviewPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/forgot-password/check-email" element={<PasswordRecoverySentPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
