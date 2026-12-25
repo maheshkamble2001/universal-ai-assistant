@@ -42,7 +42,7 @@ function safeEntryPath(rawName) {
   const isDirectory = normalized.endsWith("/");
   const parts = normalized.split("/");
   if (isDirectory) parts.pop();
-  if (!parts.length || parts.some((part) => !part || part === "." || part === ".." || part.includes(":"))) {
+  if (parts.join("/").length > 240 || parts.length > 30 || !parts.length || parts.some((part) => !part || part === "." || part === ".." || part.includes(":"))) {
     throw fail("ZIP contains a traversal or invalid entry path.", "ZIP_ENTRY_PATH_UNSAFE");
   }
   return { relativePath: parts.join(path.sep), isDirectory };
