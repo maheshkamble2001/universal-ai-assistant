@@ -24,6 +24,9 @@ const SignupMicrosoftCompletePreviewPage = lazy(() => import("../features/auth/c
 const SignupAppleEntryPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.SignupAppleEntryPage })));
 const SignupAppleAuthorizationPreviewPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.SignupAppleAuthorizationPreviewPage })));
 const SignupAppleCompletePreviewPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.SignupAppleCompletePreviewPage })));
+const SignupGitHubEntryPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.SignupGitHubEntryPage })));
+const SignupGitHubAuthorizationPreviewPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.SignupGitHubAuthorizationPreviewPage })));
+const SignupGitHubCompletePreviewPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.SignupGitHubCompletePreviewPage })));
 const ForgotPasswordPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.ForgotPasswordPage })));
 const PasswordRecoverySentPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.PasswordRecoverySentPage })));
 const ResetPasswordPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.ResetPasswordPage })));
@@ -139,6 +142,9 @@ export default function AppRoutes() {
       <Route path="/signup/apple" element={<SignupAppleEntryPage />} />
       <Route path="/signup/apple/authorize" element={<SignupAppleAuthorizationPreviewPage />} />
       <Route path="/signup/apple/complete" element={<SignupAppleCompletePreviewPage />} />
+      <Route path="/signup/github" element={<SignupGitHubEntryPage />} />
+      <Route path="/signup/github/authorize" element={<SignupGitHubAuthorizationPreviewPage />} />
+      <Route path="/signup/github/complete" element={<SignupGitHubCompletePreviewPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/forgot-password/check-email" element={<PasswordRecoverySentPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
