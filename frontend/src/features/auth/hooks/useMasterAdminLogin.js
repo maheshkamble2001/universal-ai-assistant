@@ -5,9 +5,11 @@ import { resetSecureTransportSession } from "../../../lib/secureTransport.js";
 export default function useAccountLogin() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [errorDetails, setErrorDetails] = useState(null);
 
   async function login(email, password) {
     setError("");
+    setErrorDetails(null);
     setLoading(true);
     resetSecureTransportSession();
     sessionStorage.removeItem("accessToken");
@@ -22,11 +24,12 @@ export default function useAccountLogin() {
       sessionStorage.removeItem("user");
       resetSecureTransportSession();
       setError(err.message || "Something went wrong during login.");
+      setErrorDetails({ message: err.message || "Login request failed.", status: err.status, code: err.code, name: err.name });
       return false;
     } finally {
       setLoading(false);
     }
   }
 
-  return { login, loading, error, clearError: () => setError("") };
+  return { login, loading, error, errorDetails, clearError: () => { setError(""); setErrorDetails(null); } };
 }
