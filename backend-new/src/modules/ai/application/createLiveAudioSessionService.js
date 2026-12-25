@@ -85,7 +85,13 @@ export function createLiveAudioSessionService({
     const callbacks = {
       onmessage: (message) => record.push("message", message),
       onerror: (error) => record.push("error", { code: error?.code || "GEMINI_LIVE_ERROR", message: error?.message || "Live audio provider error." }),
-      onclose: (event) => record.push("provider_closed", event),
+      onclose: (event) => {
+        record.push("provider_closed", event);
+        record.push("closed", { reason: "PROVIDER_CLOSED" });
+        record.closed = true;
+        record.listeners.clear();
+        sessions.delete(record.id);
+      },
     };
 
     try {
