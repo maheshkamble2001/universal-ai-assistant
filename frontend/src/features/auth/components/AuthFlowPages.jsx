@@ -734,6 +734,82 @@ export function GitHubSignInCompletePreviewPage() {
 }
 
 
+
+export function LinkedInSignInEntryPage() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [email, setEmail] = useState(location.state?.identifier || "");
+  const [error, setError] = useState("");
+
+  function handleContinue(event) {
+    event.preventDefault();
+    const value = email.trim();
+    if (value && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/.test(value)) {
+      setError("Enter a valid email address or leave this field empty.");
+      return;
+    }
+    navigate("/sign-in/linkedin/authorize", { state: { email: value, demo: true } });
+  }
+
+  return <AuthFrame eyebrow="LinkedIn sign-in · Step 1 of 3" title="Continue with LinkedIn" description="Optionally enter the email address associated with the LinkedIn account you want to use.">
+    <div className="mb-6 flex items-center gap-2" aria-label="LinkedIn sign-in progress"><span className="h-1.5 flex-1 rounded-full bg-emerald-600" /><span className="h-1.5 flex-1 rounded-full bg-muted" /><span className="h-1.5 flex-1 rounded-full bg-muted" /><span className="ml-1 text-[10px] font-semibold text-muted-foreground">1 / 3</span></div>
+    <div className="mb-5 flex items-center gap-3 rounded-2xl border border-border bg-muted/30 p-4">
+      <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#0A66C2] text-lg font-bold text-white" aria-hidden="true">in</span>
+      <div><p className="text-sm font-semibold text-foreground">LinkedIn account</p><p className="mt-0.5 text-xs text-muted-foreground">Professional identity connection</p></div>
+    </div>
+    <form className="space-y-4" onSubmit={handleContinue} noValidate>
+      <label className="block space-y-2"><span className="text-sm font-semibold text-foreground">Email address <span className="font-normal text-muted-foreground">(optional)</span></span><input type="email" inputMode="email" autoComplete="email" value={email} onChange={event => { setEmail(event.target.value); setError(""); }} placeholder="you@example.com" className="h-12 w-full rounded-xl border border-border bg-background px-4 text-sm text-foreground outline-none transition placeholder:text-muted-foreground/65 focus:border-emerald-700 focus:ring-4 focus:ring-emerald-700/10" /></label>
+      {error ? <p role="alert" className="rounded-lg border border-red-300/60 bg-red-50 px-3 py-2.5 text-xs text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300">{error}</p> : null}
+      <button type="submit" className="flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#075f3f]">Continue <span className="ml-2" aria-hidden="true">→</span></button>
+      <p className="text-center text-[11px] leading-5 text-muted-foreground">UI preview only. LinkedIn will not be contacted and no profile information will be accessed.</p>
+    </form>
+  </AuthFrame>;
+}
+
+export function LinkedInSignInAuthorizationPreviewPage() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const email = location.state?.email || "";
+
+  if (!location.state?.demo) {
+    return <AuthFrame eyebrow="LinkedIn sign-in" title="Start with LinkedIn" description="Begin the LinkedIn sign-in flow from its first step." footer={<Link to="/sign-in/linkedin" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Back to LinkedIn sign-in</Link>}>
+      <Link to="/sign-in/linkedin" className="flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] text-sm font-semibold text-white">Continue</Link>
+    </AuthFrame>;
+  }
+
+  return <AuthFrame eyebrow="LinkedIn sign-in · Step 2 of 3" title="Review LinkedIn access" description="A real LinkedIn OpenID Connect flow would redirect to LinkedIn so you can authenticate and review the requested identity permissions. This is a local preview only.">
+    <div className="mb-6 flex items-center gap-2" aria-label="LinkedIn sign-in progress"><span className="h-1.5 flex-1 rounded-full bg-emerald-600" /><span className="h-1.5 flex-1 rounded-full bg-emerald-600" /><span className="h-1.5 flex-1 rounded-full bg-muted" /><span className="ml-1 text-[10px] font-semibold text-muted-foreground">2 / 3</span></div>
+    <div className="rounded-2xl border border-border bg-card p-5">
+      <div className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#0A66C2] text-base font-bold text-white" aria-hidden="true">in</span><div><p className="text-sm font-semibold text-foreground">Continue to Aether</p><p className="text-xs text-muted-foreground">LinkedIn identity connection preview</p></div></div>
+      {email ? <div className="mt-4 rounded-xl bg-muted/50 px-3 py-3"><p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Account identifier (preview)</p><p className="mt-1 break-all text-sm font-semibold text-foreground">{email}</p></div> : <p className="mt-4 rounded-xl bg-muted/50 px-3 py-3 text-xs leading-5 text-muted-foreground">No account identifier selected. LinkedIn would let you sign in to the account you choose.</p>}
+      <div className="mt-4 space-y-3 border-t border-border pt-4">
+        <p className="text-xs font-semibold text-foreground">OpenID Connect identity permissions planned</p>
+        <div className="flex items-start gap-2 text-xs leading-5 text-muted-foreground"><span className="text-emerald-700 dark:text-emerald-300">✓</span><span>openid — establish the sign-in identity.</span></div>
+        <div className="flex items-start gap-2 text-xs leading-5 text-muted-foreground"><span className="text-emerald-700 dark:text-emerald-300">✓</span><span>profile — basic profile claims permitted by the product.</span></div>
+        <div className="flex items-start gap-2 text-xs leading-5 text-muted-foreground"><span className="text-emerald-700 dark:text-emerald-300">✓</span><span>email — email address and verification status, when available.</span></div>
+        <p className="text-[10px] leading-5 text-muted-foreground">Connections, messages, contacts, job activity and other LinkedIn data are not part of this sign-in design.</p>
+      </div>
+    </div>
+    <button type="button" onClick={() => navigate("/sign-in/linkedin/complete", { state: { email, demo: true } })} className="mt-5 flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#075f3f]">Continue to preview result <span className="ml-2" aria-hidden="true">→</span></button>
+    <p className="mt-3 text-center text-[11px] leading-5 text-muted-foreground">Demo only. No LinkedIn redirect, consent, authorization code or identity token is created.</p>
+  </AuthFrame>;
+}
+
+export function LinkedInSignInCompletePreviewPage() {
+  const location = useLocation();
+  const email = location.state?.email || "";
+  return <AuthFrame eyebrow="LinkedIn sign-in · Step 3 of 3" title="LinkedIn sign-in preview completed" description="You have reviewed the LinkedIn sign-in steps. No LinkedIn account was connected and you are not signed in." footer={<>Want another sign-in method? <Link to="/login/continue" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">View sign-in options</Link></>}>
+    <div className="mb-6 flex items-center gap-2" aria-label="LinkedIn sign-in progress"><span className="h-1.5 flex-1 rounded-full bg-emerald-600" /><span className="h-1.5 flex-1 rounded-full bg-emerald-600" /><span className="h-1.5 flex-1 rounded-full bg-emerald-600" /><span className="ml-1 text-[10px] font-semibold text-muted-foreground">3 / 3</span></div>
+    <div className="rounded-2xl border border-emerald-800/15 bg-emerald-50/60 p-5 text-center dark:border-emerald-300/15 dark:bg-emerald-950/20">
+      <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#0A66C2] text-xl font-bold text-white shadow-sm" aria-hidden="true">in</div>
+      <h2 className="mt-4 text-sm font-semibold text-foreground">Preview complete</h2>
+      {email ? <p className="mt-2 break-all text-sm font-semibold text-emerald-800 dark:text-emerald-200">{email}</p> : null}
+      <p className="mt-2 text-xs leading-5 text-muted-foreground">Real sign-in requires a LinkedIn developer app, approved Sign In with LinkedIn using OpenID Connect product access, redirect URI, state/nonce validation, secure code exchange, ID token verification and session creation.</p>
+    </div>
+    <Link to="/login" className="mt-5 flex h-12 w-full items-center justify-center rounded-xl border border-border text-sm font-semibold text-foreground transition hover:bg-muted/50">Return to login</Link>
+  </AuthFrame>;
+}
+
 export function FacebookSignInEntryPage() {
   const location = useLocation();
   const navigate = useNavigate();
