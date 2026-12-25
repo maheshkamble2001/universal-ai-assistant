@@ -376,7 +376,7 @@ const humanActivityResources = takeSection(
 );
 const humanActivityClassifications = takeSection(
   "human-activity-management", "Aether Workflows", "Human Activity & Classifications",
-  (item) => !isTaskFlow(item) && !isResourceFlow(item), "human-activity-classifications"
+  (item) => !isTaskFlow(item) && !isResourceFlow(item), "human-activity-classifications-section"
 );
 
 export const adminNavigation = [
