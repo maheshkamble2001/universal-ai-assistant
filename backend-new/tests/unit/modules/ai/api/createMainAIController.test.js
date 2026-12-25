@@ -680,3 +680,59 @@ test("routes ZIP chat uploads through the repository understanding service", asy
   assert.deepEqual(archive.fileTree, ["src/index.js", "package.json"]);
   assert.equal(archive.repositorySummary.includedFiles, 2);
 });
+
+
+test("reads an explicitly selected GitHub repository through the injected read-only runtime", async () => {
+  let received;
+  const controller = createMainAIController({
+    mainAIService: { getStatus: () => ({}), generate: async () => ({}) },
+    githubRepositoryRuntime: {
+      enabled: true,
+      readRepository: async (input) => {
+        received = input;
+        return {
+          repository: { full_name: "acme/widget" },
+          ref: "main",
+          summary: { includedFiles: 1, skippedFiles: 2 },
+          files: [{ path: "README.md", text: "Project overview" }],
+          text: "GITHUB REPOSITORY: acme/widget",
+        };
+      },
+    },
+  });
+  const res = responseRecorder();
+  await controller.readGitHubRepository({
+    auth: { userId: 42 },
+    requestId: "github-read-1",
+    body: { owner: "acme", repo: "widget", ref: "main", path: "src" },
+  }, res);
+  assert.equal(res.statusCode, 200, JSON.stringify(res.body));
+  assert.equal(received.owner, "acme");
+  assert.equal(received.repo, "widget");
+  assert.equal(received.ref, "main");
+  assert.equal(received.path, "src");
+  assert.equal(res.body.data.repository.full_name, "acme/widget");
+});
+
+test("does not expose GitHub repository reading when the runtime is disabled", async () => {
+  const controller = createMainAIController({
+    mainAIService: { getStatus: () => ({}), generate: async () => ({}) },
+  });
+  const res = responseRecorder();
+  await controller.readGitHubRepository({ body: {} }, res);
+  assert.equal(res.statusCode, 503);
+  assert.equal(res.body.code, "GITHUB_REPOSITORY_UNAVAILABLE");
+});
+
+test("requires a repository owner and name before invoking GitHub runtime", async () => {
+  let called = false;
+  const controller = createMainAIController({
+    mainAIService: { getStatus: () => ({}), generate: async () => ({}) },
+    githubRepositoryRuntime: { enabled: true, readRepository: async () => { called = true; return {}; } },
+  });
+  const res = responseRecorder();
+  await controller.readGitHubRepository({ body: { owner: "acme" } }, res);
+  assert.equal(res.statusCode, 400);
+  assert.equal(res.body.code, "GITHUB_REPOSITORY_SELECTOR_REQUIRED");
+  assert.equal(called, false);
+});
