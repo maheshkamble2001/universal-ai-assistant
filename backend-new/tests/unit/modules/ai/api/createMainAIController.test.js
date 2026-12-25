@@ -767,3 +767,42 @@ test("requires a repository owner and name before invoking GitHub runtime", asyn
   assert.equal(res.body.code, "GITHUB_REPOSITORY_SELECTOR_REQUIRED");
   assert.equal(called, false);
 });
+
+test("lists repositories available to configured GitHub App installations", async () => {
+  let received;
+  const controller = createMainAIController({
+    mainAIService: { getStatus: () => ({}), generate: async () => ({}) },
+    githubRepositoryRuntime: {
+      enabled: true,
+      listRepositories: async (input) => {
+        received = input;
+        return {
+          repositories: [{ id: 1, fullName: "acme/widget", owner: "acme", name: "widget", defaultBranch: "main" }],
+          page: input.page, perPage: input.perPage, hasNextPage: false,
+        };
+      },
+    },
+  });
+  const res = responseRecorder();
+  await controller.listGitHubRepositories({
+    auth: { userId: 42 }, requestId: "github-repositories-1",
+    query: { page: "2", perPage: "25" },
+  }, res);
+  assert.equal(res.statusCode, 200, JSON.stringify(res.body));
+  assert.deepEqual(received, { page: 2, perPage: 25 });
+  assert.equal(res.body.data.repositories[0].fullName, "acme/widget");
+  assert.equal(res.body.data.hasNextPage, false);
+});
+
+test("validates repository listing pagination before invoking GitHub runtime", async () => {
+  let called = false;
+  const controller = createMainAIController({
+    mainAIService: { getStatus: () => ({}), generate: async () => ({}) },
+    githubRepositoryRuntime: { enabled: true, listRepositories: async () => { called = true; return {}; } },
+  });
+  const res = responseRecorder();
+  await controller.listGitHubRepositories({ query: { page: "0" } }, res);
+  assert.equal(res.statusCode, 400);
+  assert.equal(res.body.code, "GITHUB_REPOSITORY_PAGINATION_INVALID");
+  assert.equal(called, false);
+});
