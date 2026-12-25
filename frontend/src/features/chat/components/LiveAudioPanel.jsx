@@ -168,8 +168,14 @@ export default function LiveAudioPanel() {
       const mediaStream = await navigator.mediaDevices.getUserMedia({
         audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
       });
+      if (!sessionIdRef.current || controller.signal.aborted) {
+        mediaStream.getTracks?.().forEach((track) => track.stop());
+        return;
+      }
       streamRef.current = mediaStream;
-      const context = new AudioContext({ sampleRate: 16000 });
+      let context;
+      try { context = new AudioContext({ sampleRate: 16000 }); }
+      catch { context = new AudioContext(); }
       contextRef.current = context;
       await context.resume();
       const source = context.createMediaStreamSource(mediaStream);
