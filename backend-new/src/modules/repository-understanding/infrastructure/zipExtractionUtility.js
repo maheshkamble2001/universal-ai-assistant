@@ -3,7 +3,7 @@ import path from "node:path";
 import os from "node:os";
 import { createReadStream } from "node:fs";
 import { createInflateRaw } from "node:zlib";
-import { Transform } from "node:stream";
+import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { randomUUID } from "node:crypto";
 
@@ -243,7 +243,7 @@ export function createZipExtractionUtility({
           if (!stat.isDirectory() || stat.isSymbolicLink()) throw fail("ZIP extraction encountered an unsafe directory.", "ZIP_ENTRY_PATH_UNSAFE");
         }
         const dataOffset = await getEntryDataOffset(handle, entry, directoryOffset);
-        const source = createReadStream(sourcePath, { start: dataOffset, end: dataOffset + entry.compressedSize - 1 });
+        const source = entry.compressedSize > 0\n          ? createReadStream(sourcePath, { start: dataOffset, end: dataOffset + entry.compressedSize - 1 })\n          : Readable.from([]);
         const decoder = entry.method === 8 ? createInflateRaw() : new Transform({ transform(chunk, encoding, callback) { callback(null, chunk); } });
         const integrity = createIntegrityTransform(entry, limits, state);
         const destination = await fileSystem.open(targetPath, "wx", 0o600);
