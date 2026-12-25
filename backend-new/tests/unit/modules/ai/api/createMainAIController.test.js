@@ -682,6 +682,29 @@ test("routes ZIP chat uploads through the repository understanding service", asy
 });
 
 
+test("lists branches for an explicitly selected GitHub repository", async () => {
+  let received;
+  const controller = createMainAIController({
+    mainAIService: { getStatus: () => ({}), generate: async () => ({}) },
+    githubRepositoryRuntime: {
+      enabled: true,
+      listBranches: async (input) => {
+        received = input;
+        return [{ name: "main", commitSha: "main-sha", protected: true }, { name: "feature/reader", commitSha: "feature-sha", protected: false }];
+      },
+    },
+  });
+  const res = responseRecorder();
+  await controller.listGitHubRepositoryBranches({
+    auth: { userId: 42 },
+    requestId: "github-branches-1",
+    query: { owner: "acme", repo: "widget" },
+  }, res);
+  assert.equal(res.statusCode, 200, JSON.stringify(res.body));
+  assert.deepEqual(received, { owner: "acme", repo: "widget" });
+  assert.deepEqual(res.body.data.branches.map((branch) => branch.name), ["main", "feature/reader"]);
+});
+
 test("reads an explicitly selected GitHub repository through the injected read-only runtime", async () => {
   let received;
   const controller = createMainAIController({
