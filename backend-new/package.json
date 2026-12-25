@@ -103,7 +103,8 @@
     "test:groq-audio-transcription": "node --test src/modules/ai/providers/groq/tests/audioTranscriptionUtility.test.js src/modules/ai/providers/groq/tests/audioTranslationUtility.test.js src/modules/ai/providers/groq/tests/groqModelSetupFactory.test.js tests/unit/modules/ai/application/transcribeChatAudio.test.js tests/unit/modules/ai/application/createMainAIService.test.js",
     "test:video-understanding": "node --test src/modules/ai/application/processChatVideo.test.js src/modules/ai/application/analyzeChatVideo.test.js src/modules/ai/infrastructure/chat-parsers/videoParser.test.js tests/unit/modules/ai/api/createMainAIController.test.js",
     "test:zip-extraction": "node --test src/modules/repository-understanding/infrastructure/zipExtractionUtility.test.js",
-    "test:zip-manifest": "node --test src/modules/repository-understanding/infrastructure/archiveManifestUtility.test.js"
+    "test:zip-manifest": "node --test src/modules/repository-understanding/infrastructure/archiveManifestUtility.test.js",
+    "test:repository-file-type": "node --test src/modules/repository-understanding/infrastructure/fileTypeDetectionUtility.test.js"
   },
   "engines": {
     "node": ">=20.9.0"
@@ -166,4 +167,4 @@
     "sequelize-cli": "^6.6.5",
     "supertest": "^7.3.2"
   }
-}
+}\n
