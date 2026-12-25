@@ -8150,3 +8150,71 @@ html[data-theme] :is(input, select, textarea) { color-scheme: inherit; }
 @media (prefers-reduced-motion: reduce) {
   .pipeline-flow-line { animation: none; }
 }
+
+
+/* Aether audio recording surface */
+.chat-shell .chat-audio-recording-panel {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  backdrop-filter: blur(18px);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 7%), 0 12px 34px rgb(5 150 105 / 12%);
+}
+.chat-shell .chat-audio-recording-panel::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: radial-gradient(ellipse at 12% 50%, rgb(16 185 129 / 13%), transparent 55%);
+  content: "";
+  pointer-events: none;
+}
+.chat-shell .chat-audio-recording-indicator {
+  position: relative;
+  width: .65rem;
+  height: .65rem;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: #fb7185;
+  box-shadow: 0 0 0 4px rgb(251 113 133 / 12%), 0 0 18px rgb(251 113 133 / 70%);
+  animation: aether-audio-recording-pulse 1.35s ease-in-out infinite;
+}
+.chat-shell .chat-audio-recording-indicator.is-paused {
+  background: #fbbf24;
+  box-shadow: 0 0 0 4px rgb(251 191 36 / 12%);
+  animation: none;
+}
+.chat-shell .chat-audio-waveform {
+  background: linear-gradient(90deg, rgb(6 78 59 / 28%), rgb(6 95 70 / 12%), rgb(6 78 59 / 28%));
+}
+.chat-shell .chat-audio-waveform span {
+  width: 3px;
+  height: 18%;
+  min-height: 4px;
+  flex: 0 0 3px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #a7f3d0, #10b981 58%, #047857);
+  box-shadow: 0 0 9px rgb(16 185 129 / 34%);
+  transform-origin: center;
+  animation: aether-audio-wave 780ms ease-in-out infinite alternate;
+}
+.chat-shell .chat-audio-waveform span:nth-child(5n + 1) { animation-duration: 620ms; }
+.chat-shell .chat-audio-waveform span:nth-child(5n + 2) { animation-duration: 910ms; }
+.chat-shell .chat-audio-waveform span:nth-child(5n + 3) { animation-duration: 720ms; }
+.chat-shell .chat-audio-waveform span:nth-child(4n) { animation-delay: -380ms; }
+.chat-shell .chat-audio-waveform.is-paused span {
+  height: 12%;
+  animation-play-state: paused;
+}
+@keyframes aether-audio-wave {
+  from { height: 12%; opacity: .62; }
+  to { height: 88%; opacity: 1; }
+}
+@keyframes aether-audio-recording-pulse {
+  0%, 100% { transform: scale(.88); opacity: .82; }
+  50% { transform: scale(1.12); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chat-shell .chat-audio-recording-indicator,
+  .chat-shell .chat-audio-waveform span { animation: none; }
+  .chat-shell .chat-audio-waveform span { height: 32%; }
+}
