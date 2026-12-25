@@ -68,12 +68,12 @@ test("Gemini Live session rejects malformed or oversized chunks and use after cl
   const fake = createSetup();
   const utility = createGeminiLiveAudioUtility({ nativeAudioDialogSetup: fake.setup, liveTranscriptionSetup: fake.setup });
   const session = await utility.connectTranscription();
-  await assert.rejects(() => session.sendAudio({ data: "bad!", mimeType: "audio/wav" }), { code: "GEMINI_LIVE_INVALID_MEDIA" });
-  await assert.rejects(() => session.sendAudio({ data: Buffer.alloc(1024 * 1024 + 1).toString("base64"), mimeType: "audio/wav" }), { code: "GEMINI_LIVE_CHUNK_TOO_LARGE" });
-  await assert.rejects(() => session.sendVideoFrame({ data: Buffer.from("x").toString("base64"), mimeType: "image/png" }), { code: "GEMINI_LIVE_UNSUPPORTED_MEDIA" });
+  assert.throws(() => session.sendAudio({ data: "bad!", mimeType: "audio/wav" }), { code: "GEMINI_LIVE_INVALID_MEDIA" });
+  assert.throws(() => session.sendAudio({ data: Buffer.alloc(1024 * 1024 + 1).toString("base64"), mimeType: "audio/wav" }), { code: "GEMINI_LIVE_CHUNK_TOO_LARGE" });
+  assert.throws(() => session.sendVideoFrame({ data: Buffer.from("x").toString("base64"), mimeType: "image/png" }), { code: "GEMINI_LIVE_UNSUPPORTED_MEDIA" });
   await session.close();
   assert.equal(fake.isClosed(), true);
-  await assert.rejects(() => session.sendText("late"), { code: "GEMINI_LIVE_SESSION_CLOSED" });
+  assert.throws(() => session.sendText("late"), { code: "GEMINI_LIVE_SESSION_CLOSED" });
   await session.close();
 });
 
