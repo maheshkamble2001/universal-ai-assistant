@@ -51,7 +51,7 @@ export default function AdminNavigationExplorerPage() {
   const navigate = useNavigate(), location = useLocation(), drag = useRef(null);
   const [viewportWidth, setViewportWidth] = useState(() => typeof window === "undefined" ? 1280 : Math.max(440, window.innerWidth - 360));
   useEffect(() => {
-    const updateWidth = () => setViewportWidth(Math.max(720, window.innerWidth - 32));
+    const updateWidth = () => setViewportWidth(Math.max(440, window.innerWidth - 360));
     window.addEventListener("resize", updateWidth);
     return () => window.removeEventListener("resize", updateWidth);
   }, []);
