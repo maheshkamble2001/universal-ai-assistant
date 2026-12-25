@@ -1,5 +1,5 @@
 import { createAnthropicModelRegistry } from "../providers/anthropic/utility.js";
-import { resolveOutputTokenBudget, estimateInputTokensFromText } from "./tokenBudgetPolicy.js";
+import { MAX_CHAT_MESSAGE_CHARS, resolveOutputTokenBudget, estimateInputTokensFromText } from "./tokenBudgetPolicy.js";
 
 const DEFAULT_MODEL = "claude-haiku-5-5";
 const DEFAULT_TIMEOUT_MS = 300_000;
@@ -331,8 +331,8 @@ export function createMainAIService({
         totalImageBytes += imageBytes;
         if (totalImageBytes > 40 * 1024 * 1024) throw createMainAIError("All attached images together must be 40 MB or smaller.", "AI_IMAGES_TOTAL_TOO_LARGE", 413);
       }
-      if (prompt.length > (documents.length ? 120_000 : 20_000)) {
-        throw createMainAIError(documents.length ? "Message and extracted document text must not exceed 120,000 characters." : "message must be 20,000 characters or fewer.", "AI_MESSAGE_TOO_LONG", 400);
+      if (prompt.length > MAX_CHAT_MESSAGE_CHARS) {
+        throw createMainAIError("Message and extracted document text must not exceed 120,000 characters.", "AI_MESSAGE_TOO_LONG", 400);
       }
       let tokenBudget;
       try {
@@ -351,7 +351,7 @@ export function createMainAIService({
 
       let taskPrompt = prompt;
       let promptOptimization = null;
-      if (promptOptimizerService && images.length === 0 && documents.length === 0) {
+      if (promptOptimizerService && images.length === 0 && documents.length === 0 && prompt.length <= 20_000) {
         await reportProgress(18, "Optimizing prompt");
         await recordChatEvent("ai.chat.prompt.optimization_started", "STARTED", { useAI: prompt.length >= 1200 });
         let optimized;
