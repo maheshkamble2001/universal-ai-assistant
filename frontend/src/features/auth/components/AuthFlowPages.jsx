@@ -93,7 +93,10 @@ export function SignupEmailDetailsPage() {
       <span className="h-1.5 flex-1 rounded-full bg-emerald-600" />
       <span className="h-1.5 flex-1 rounded-full bg-emerald-600" />
       <span className="h-1.5 flex-1 rounded-full bg-muted" />
-      <span className="ml-1 text-[10px] font-semibold text-muted-foreground">2 / 3</span>
+      <span className="h-1.5 flex-1 rounded-full bg-muted" />
+      <span className="h-1.5 flex-1 rounded-full bg-muted" />
+      <span className="h-1.5 flex-1 rounded-full bg-muted" />
+      <span className="ml-1 text-[10px] font-semibold text-muted-foreground">2 / 6</span>
     </div>
     <form className="space-y-4" onSubmit={handleContinue} noValidate>
       <label className="block space-y-2"><span className="text-sm font-medium text-foreground">Full name</span><input value={name} onChange={event => { setName(event.target.value); setError(""); }} autoComplete="name" required placeholder="Enter your full name" className="h-12 w-full rounded-xl border border-border bg-background px-4 text-sm text-foreground outline-none transition focus:border-emerald-700 focus:ring-4 focus:ring-emerald-700/10" /></label>
@@ -146,7 +149,9 @@ export function SignupEmailPasswordPage() {
       <span className="h-1.5 flex-1 rounded-full bg-emerald-600" />
       <span className="h-1.5 flex-1 rounded-full bg-emerald-600" />
       <span className="h-1.5 flex-1 rounded-full bg-muted" />
-      <span className="ml-1 text-[10px] font-semibold text-muted-foreground">3 / 4</span>
+      <span className="h-1.5 flex-1 rounded-full bg-muted" />
+      <span className="h-1.5 flex-1 rounded-full bg-muted" />
+      <span className="ml-1 text-[10px] font-semibold text-muted-foreground">3 / 6</span>
     </div>
     <div className="mb-4 rounded-xl border border-border bg-muted/20 px-3 py-2.5">
       <p className="text-[11px] text-muted-foreground">Creating account for</p>
@@ -199,11 +204,11 @@ export function SignupEmailPreferencesPage() {
       setError("Choose at least one area of interest, or skip this step.");
       return;
     }
-    navigate("/signup/email/review", { state: { name, email, demo: true, purpose, interests } });
+    navigate("/signup/email/review", { state: { name, email, demo: true, preferencesStepComplete: true, purpose, interests } });
   }
 
   function handleSkip() {
-    navigate("/signup/email/review", { state: { name, email, demo: true, purpose: "not-selected", interests: [] } });
+    navigate("/signup/email/review", { state: { name, email, demo: true, preferencesStepComplete: true, purpose: "not-selected", interests: [] } });
   }
 
   return <AuthFrame eyebrow="Email registration · Optional preferences" title="Make Aether yours" description="Choose what you would like Aether to help you with. These preferences are optional and can be changed later.">
@@ -252,7 +257,7 @@ export function SignupEmailReviewPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const { name = "", email = "", purpose = "not-selected", interests = [] } = location.state || {};
-  const hasValidFlow = location.state?.demo === true && Boolean(name) && Boolean(email) && Array.isArray(interests);
+  const hasValidFlow = location.state?.demo === true && location.state?.preferencesStepComplete === true && Boolean(name) && Boolean(email) && Array.isArray(interests);
 
   if (!hasValidFlow) {
     return <AuthFrame eyebrow="Account review" title="Registration preview required" description="Complete the email signup steps before reviewing your account details." footer={<Link to="/signup" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Back to sign up</Link>}>
@@ -263,7 +268,7 @@ export function SignupEmailReviewPage() {
   const purposeLabels = { personal: "Personal", professional: "Professional", student: "Student", team: "Team", "not-selected": "Not selected" };
 
   function handleContinue() {
-    navigate("/signup/email/complete", { state: { name, email, demo: true, purpose, interests } });
+    navigate("/signup/email/complete", { state: { name, email, demo: true, reviewStepComplete: true, purpose, interests } });
   }
 
   return <AuthFrame eyebrow="Email registration · Step 6" title="Review your account" description="Check the details below before continuing. You can go back and make changes.">
@@ -305,7 +310,7 @@ export function SignupEmailCompletionPage() {
   const location = useLocation();
   const name = location.state?.name || "";
   const email = location.state?.email || "";
-  const validPreview = location.state?.demo === true && Boolean(name) && Boolean(email);
+  const validPreview = location.state?.demo === true && location.state?.reviewStepComplete === true && Boolean(name) && Boolean(email);
 
   if (!validPreview) {
     return <AuthFrame eyebrow="Email registration" title="Registration preview not found" description="Open the email signup flow and complete the review step first." footer={<Link to="/signup" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Back to sign up</Link>}>
@@ -440,7 +445,9 @@ export function VerifyEmailPage() {
       <span className="h-1.5 flex-1 rounded-full bg-emerald-600" />
       <span className="h-1.5 flex-1 rounded-full bg-emerald-600" />
       <span className="h-1.5 flex-1 rounded-full bg-emerald-600" />
-      <span className="ml-1 text-[10px] font-semibold text-muted-foreground">4 / 4</span>
+      <span className="h-1.5 flex-1 rounded-full bg-muted" />
+      <span className="h-1.5 flex-1 rounded-full bg-muted" />
+      <span className="ml-1 text-[10px] font-semibold text-muted-foreground">4 / 6</span>
     </div>
     {previewComplete ? <div className="space-y-4">
       <div className="rounded-2xl border border-emerald-800/15 bg-emerald-50/60 p-5 text-center dark:border-emerald-300/15 dark:bg-emerald-950/20">
