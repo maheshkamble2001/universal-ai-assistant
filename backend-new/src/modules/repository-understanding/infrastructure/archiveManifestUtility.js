@@ -73,7 +73,7 @@ export function createArchiveManifestUtility({ fileSystem = fs, limits: customLi
         throw manifestError("Archive directory nesting exceeds the manifest depth limit.", "ARCHIVE_MANIFEST_DEPTH_LIMIT", 413);
       }
       const children = await fileSystem.readdir(directory, { withFileTypes: true });
-      children.sort((a, b) => a.name.localeCompare(b.name, "en"));
+      children.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
       for (const child of children) {
         const absolutePath = path.join(directory, child.name);
         const stat = await fileSystem.lstat(absolutePath);
