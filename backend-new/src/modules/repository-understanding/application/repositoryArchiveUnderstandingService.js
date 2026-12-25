@@ -1,3 +1,8 @@
+import fs from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { randomUUID } from "node:crypto";
+
 export function createRepositoryArchiveUnderstandingService({
   zipExtractionUtility,
   contentReader,
@@ -41,5 +46,23 @@ export function createRepositoryArchiveUnderstandingService({
     }
   }
 
-  return Object.freeze({ understand });
+  async function understandBuffer({ bytes, fileName = "project.zip", extractionId = randomUUID() } = {}) {
+    if (!Buffer.isBuffer(bytes) || bytes.length < 1) {
+      throw new TypeError("A non-empty ZIP Buffer is required.");
+    }
+    if (typeof fileName !== "string" || !fileName.trim()) {
+      throw new TypeError("A ZIP file name is required.");
+    }
+
+    const temporaryDirectory = await fs.mkdtemp(path.join(os.tmpdir(), "aether-project-upload-"));
+    const archivePath = path.join(temporaryDirectory, "upload.zip");
+    try {
+      await fs.writeFile(archivePath, bytes, { flag: "wx", mode: 0o600 });
+      return await understand({ archivePath, extractionId });
+    } finally {
+      await fs.rm(temporaryDirectory, { recursive: true, force: true });
+    }
+  }
+
+  return Object.freeze({ understand, understandBuffer });
 }
