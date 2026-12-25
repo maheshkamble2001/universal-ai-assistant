@@ -1363,6 +1363,16 @@ export default function ChatPage() {
       if (audioToSend) setSelectedAudio(audioToSend);
       if (videoToSend) setSelectedVideo(videoToSend);
       if (websiteUrlToSend) setWebsiteUrl(websiteUrlToSend);
+      // Diagnostic log for failed chat requests. Never log prompts, tokens, encrypted
+      // payloads, or attachment contents.
+      console.error("[Aether Chat UI] Request failed", {
+        route: "POST /api/ai/chat",
+        statusCode: Number(err?.status) || null,
+        errorCode: err?.code || err?.data?.code || "CHAT_REQUEST_FAILED",
+        errorName: String(err?.name || "Error").slice(0, 100),
+        errorMessage: String(err?.message || "Chat request failed.").slice(0, 500),
+        requestId: err?.data?.requestId || null,
+      });
       setApiErrorDetails({ status: err?.status, code: err?.code || err?.data?.code || null, name: err?.name });
       setError(err.message || "Unable to connect to the AI server. Please try again.");
     } finally {
