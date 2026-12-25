@@ -431,3 +431,74 @@ export function PasskeyCompletePreviewPage() {
     <Link to="/login" className="mt-5 flex h-12 w-full items-center justify-center rounded-xl border border-border text-sm font-semibold text-foreground transition hover:bg-muted/50">Return to login</Link>
   </AuthFrame>;
 }
+
+
+export function SecurityKeyEntryPage() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [email, setEmail] = useState(location.state?.identifier || "");
+  const [error, setError] = useState("");
+
+  function handleContinue(event) {
+    event.preventDefault();
+    const normalizedEmail = email.trim();
+    if (normalizedEmail && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/.test(normalizedEmail)) {
+      setError("Enter a valid email address or leave this field empty.");
+      return;
+    }
+    navigate("/sign-in/security-key/verify", { state: { email: normalizedEmail, demo: true } });
+  }
+
+  return <AuthFrame eyebrow="Security key sign-in · Step 1 of 3" title="Use your security key" description="A security key is a physical device that can verify your identity. Enter your account email if you want to identify the account before continuing." footer={<>Use another method? <Link to="/login/continue" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Choose sign-in method</Link></>}>
+    <div className="mb-6 flex items-center gap-2" aria-label="Security key sign-in progress"><span className="h-1.5 flex-1 rounded-full bg-emerald-600" /><span className="h-1.5 flex-1 rounded-full bg-muted" /><span className="h-1.5 flex-1 rounded-full bg-muted" /><span className="ml-1 text-[10px] font-semibold text-muted-foreground">1 / 3</span></div>
+    <div className="mb-5 grid grid-cols-3 gap-2">
+      {[{ label: "USB", icon: "⌁" }, { label: "NFC", icon: ")))" }, { label: "Bluetooth", icon: "ᛒ" }].map(item => <div key={item.label} className="rounded-xl border border-border bg-muted/30 px-2 py-3 text-center"><span className="text-xl font-semibold text-emerald-700 dark:text-emerald-300">{item.icon}</span><p className="mt-1 text-[10px] font-medium text-muted-foreground">{item.label}</p></div>)}
+    </div>
+    <form className="space-y-4" onSubmit={handleContinue} noValidate>
+      <label className="block space-y-2"><span className="text-sm font-semibold text-foreground">Account email <span className="font-normal text-muted-foreground">(optional)</span></span><input type="email" inputMode="email" autoComplete="email" value={email} onChange={event => { setEmail(event.target.value); setError(""); }} placeholder="you@example.com" className="h-12 w-full rounded-xl border border-border bg-background px-4 text-sm text-foreground outline-none transition placeholder:text-muted-foreground/65 focus:border-emerald-700 focus:ring-4 focus:ring-emerald-700/10" /></label>
+      {error ? <p role="alert" className="rounded-lg border border-red-300/60 bg-red-50 px-3 py-2.5 text-xs text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300">{error}</p> : null}
+      <button type="submit" className="flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#075f3f]">Continue <span className="ml-2" aria-hidden="true">→</span></button>
+      <p className="text-center text-[11px] leading-5 text-muted-foreground">Preview only. This step does not access or read a physical security key.</p>
+    </form>
+  </AuthFrame>;
+}
+
+export function SecurityKeyVerificationPreviewPage() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const email = location.state?.email || "";
+
+  if (!location.state?.demo) {
+    return <AuthFrame eyebrow="Security key sign-in" title="Start with your account" description="Enter the security key sign-in flow first." footer={<Link to="/sign-in/security-key" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Back to security key setup</Link>}>
+      <Link to="/sign-in/security-key" className="flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] text-sm font-semibold text-white">Continue</Link>
+    </AuthFrame>;
+  }
+
+  return <AuthFrame eyebrow="Security key sign-in · Step 2 of 3" title="Connect your security key" description="In a connected flow, your browser would request a registered security key and verify its cryptographic response. This screen is a visual preview only." footer={<>Need a different option? <Link to="/login/continue" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Choose another method</Link></>}>
+    <div className="mb-6 flex items-center gap-2" aria-label="Security key sign-in progress"><span className="h-1.5 flex-1 rounded-full bg-emerald-600" /><span className="h-1.5 flex-1 rounded-full bg-emerald-600" /><span className="h-1.5 flex-1 rounded-full bg-muted" /><span className="ml-1 text-[10px] font-semibold text-muted-foreground">2 / 3</span></div>
+    {email ? <div className="mb-4 rounded-xl border border-border bg-muted/30 px-4 py-3"><p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Account</p><p className="mt-1 break-all text-sm font-semibold text-foreground">{email}</p></div> : null}
+    <div className="rounded-2xl border border-dashed border-emerald-700/30 bg-muted/30 p-6 text-center">
+      <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border border-emerald-700/15 bg-card text-3xl text-emerald-700 shadow-sm dark:text-emerald-300">⚿</div>
+      <p className="mt-4 text-sm font-semibold text-foreground">Ready for your security key</p>
+      <p className="mt-2 text-xs leading-5 text-muted-foreground">Connect a compatible USB key, tap an NFC key or use a supported Bluetooth key when real authentication is integrated.</p>
+      <div className="mt-4 flex flex-wrap justify-center gap-2"><span className="rounded-full border border-border bg-card px-3 py-1 text-[10px] text-muted-foreground">USB</span><span className="rounded-full border border-border bg-card px-3 py-1 text-[10px] text-muted-foreground">NFC</span><span className="rounded-full border border-border bg-card px-3 py-1 text-[10px] text-muted-foreground">Bluetooth</span></div>
+    </div>
+    <button type="button" onClick={() => navigate("/sign-in/security-key/complete", { state: { email, demo: true } })} className="mt-5 flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#075f3f]">Continue to preview result <span className="ml-2" aria-hidden="true">→</span></button>
+    <p className="mt-4 text-center text-[11px] leading-5 text-muted-foreground">Demo only. No WebAuthn request, hardware access, key challenge or session creation occurs.</p>
+  </AuthFrame>;
+}
+
+export function SecurityKeyCompletePreviewPage() {
+  const location = useLocation();
+  const email = location.state?.email || "";
+  return <AuthFrame eyebrow="Security key sign-in · Step 3 of 3" title="Security key flow preview completed" description="You have reviewed the security key connection step. No physical key was read, no identity was verified and you are not signed in." footer={<>Want to use another sign-in method? <Link to="/login/continue" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">View sign-in options</Link></>}>
+    <div className="mb-6 flex items-center gap-2" aria-label="Security key sign-in progress"><span className="h-1.5 flex-1 rounded-full bg-emerald-600" /><span className="h-1.5 flex-1 rounded-full bg-emerald-600" /><span className="h-1.5 flex-1 rounded-full bg-emerald-600" /><span className="ml-1 text-[10px] font-semibold text-muted-foreground">3 / 3</span></div>
+    <div className="rounded-2xl border border-emerald-800/15 bg-emerald-50/60 p-5 text-center dark:border-emerald-300/15 dark:bg-emerald-950/20">
+      <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-2xl text-emerald-700 shadow-sm dark:bg-emerald-900/40 dark:text-emerald-200">✓</div>
+      <h2 className="mt-4 text-sm font-semibold text-foreground">Preview complete</h2>
+      {email ? <p className="mt-2 break-all text-sm font-semibold text-emerald-800 dark:text-emerald-200">{email}</p> : null}
+      <p className="mt-2 text-xs leading-5 text-muted-foreground">Real security key support still needs WebAuthn integration, registered credentials, challenge verification and secure session handling.</p>
+    </div>
+    <Link to="/login" className="mt-5 flex h-12 w-full items-center justify-center rounded-xl border border-border text-sm font-semibold text-foreground transition hover:bg-muted/50">Return to login</Link>
+  </AuthFrame>;
+}
