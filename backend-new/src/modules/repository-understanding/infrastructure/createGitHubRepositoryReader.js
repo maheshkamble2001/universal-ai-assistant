@@ -14,6 +14,7 @@ const TEXT_EXTENSIONS = new Set([
 const TEXT_FILE_NAMES = new Set([
   "Dockerfile", "Makefile", "Procfile", "Justfile", "LICENSE", "NOTICE",
   ".gitignore", ".gitattributes", ".editorconfig", ".npmrc", ".nvmrc",
+  ".env.example", ".env.sample", ".env.template",
 ]);
 const SECRET_FILE = /(^|\/)(\.env(?!\.example$|\.sample$|\.template$)[^/]*|id_rsa|id_ed25519|credentials?(\.json)?|secrets?[^/]*|.*\.(pem|key|p12|pfx|keystore|jks|cer|crt))$/i;
 const SECRET_SEGMENT = /(^|\/)(secrets?|credentials?)(\/|$)/i;
