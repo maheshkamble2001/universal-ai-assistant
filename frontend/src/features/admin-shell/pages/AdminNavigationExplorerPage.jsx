@@ -15,34 +15,34 @@ function makeGraph(expanded, query, groupFilter, focusId) {
       .filter((section) => !focusId || section.id === focusId)
       .filter((section) => !query || section.label.toLowerCase().includes(query) || section.children?.some((child) => child.label.toLowerCase().includes(query)));
     if (!sections.length) return;
-    const x = 32, groupY = y, groupId = `group-${index}`;
-    nodes.push({ id: groupId, type: "group", label: group, x, y: groupY, w: 270, h: 54 });
+    const x = 64, groupY = y, groupId = `group-${index}`;
+    nodes.push({ id: groupId, type: "group", label: group, x, y: groupY, w: 560, h: 72 });
     visibleGroups.push({ label: group, x, y: groupY });
-    y += 78;
+    y += 100;
     sections.forEach((section) => {
       const sectionMatch = query && section.label.toLowerCase().includes(query);
       const matchingChildren = (section.children || []).filter((child) => !query || sectionMatch || child.label.toLowerCase().includes(query));
       const children = matchingChildren.slice(0, 1);
       const open = expanded.has(section.id) || Boolean(query);
-      const sectionX = x + 28, sectionY = y;
-      const sn = { id: section.id, type: "section", label: section.label, icon: section.icon || "▦", x: sectionX, y: sectionY, w: 360, h: 62, open, count: section.children?.length || 0, visibleCount: children.length, path: section.path };
+      const sectionX = x + 64, sectionY = y;
+      const sn = { id: section.id, type: "section", label: section.label, icon: section.icon || "▦", x: sectionX, y: sectionY, w: 1420, h: 82, open, count: section.children?.length || 0, visibleCount: children.length, path: section.path };
       nodes.push(sn);
-      edges.push({ id: `e-${groupId}-${section.id}`, x1: x + 135, y1: groupY + 54, x2: sectionX + 180, y2: sectionY });
-      y += 76;
+      edges.push({ id: `e-${groupId}-${section.id}`, x1: x + 280, y1: groupY + 72, x2: sectionX + 710, y2: sectionY });
+      y += 98;
       if (open && children.length) {
         const child = children[0];
-        const childX = sectionX + 32, childY = y;
-        const cn = { id: child.id, type: "child", label: child.label, icon: child.icon || "↳", x: childX, y: childY, w: 360, h: 54, path: child.path, status: child.path ? "ACTIVE" : "PLANNED", sectionId: section.id };
+        const childX = sectionX + 72, childY = y;
+        const cn = { id: child.id, type: "child", label: child.label, icon: child.icon || "↳", x: childX, y: childY, w: 1320, h: 72, path: child.path, status: child.path ? "ACTIVE" : "PLANNED", sectionId: section.id };
         nodes.push(cn);
-        edges.push({ id: `e-${section.id}-${child.id}`, x1: sectionX + 180, y1: sectionY + 62, x2: childX + 180, y2: childY });
-        y += 84;
+        edges.push({ id: `e-${section.id}-${child.id}`, x1: sectionX + 710, y1: sectionY + 82, x2: childX + 660, y2: childY });
+        y += 94;
       } else {
         y += 14;
       }
     });
     y += 18;
   });
-  return { nodes, edges, groups: visibleGroups, width: 1100, height: Math.max(900, y + 30) };
+  return { nodes, edges, groups: visibleGroups, width: 1600, height: Math.max(900, y + 40) };
 }
 
 export default function AdminNavigationExplorerPage() {
@@ -50,7 +50,7 @@ export default function AdminNavigationExplorerPage() {
   const [search, setSearch] = useState("");
   const [groupFilter, setGroupFilter] = useState("all");
   const [expanded, setExpanded] = useState(() => new Set(adminNavigation.filter((item) => item.children?.length).map((item) => item.id)));
-  const [zoom, setZoom] = useState(0.72), [pan, setPan] = useState({ x: 0, y: 0 });
+  const [zoom, setZoom] = useState(0.85), [pan, setPan] = useState({ x: 0, y: 0 });
   const [selectedSection, setSelectedSection] = useState("");
   const [selectedNode, setSelectedNode] = useState("");
   const [focusId, setFocusId] = useState("");
@@ -89,7 +89,7 @@ export default function AdminNavigationExplorerPage() {
     setFocusId(selectedSection); setGroupFilter("all"); setSearch("");
     setExpanded((current) => new Set([...current, selectedSection])); setPan({ x: 0, y: 0 });
   }
-  function reset() { setZoom(0.72); setPan({ x: 0, y: 0 }); setGroupFilter("all"); setSearch(""); setFocusId(""); }
+  function reset() { setZoom(0.85); setPan({ x: 0, y: 0 }); setGroupFilter("all"); setSearch(""); setFocusId(""); }
 
   return <div className="fixed inset-0 z-[100] flex flex-col gap-3 overflow-hidden bg-background p-3 sm:gap-4 sm:p-4">
     <section className="flex shrink-0 flex-col gap-4 rounded-2xl border border-border bg-card p-3 shadow-sm sm:p-4 lg:flex-row lg:items-center lg:justify-between">
