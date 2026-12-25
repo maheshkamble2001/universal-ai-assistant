@@ -126,6 +126,23 @@ function getApiErrorPresentation(error) {
   };
 }
 
+
+export function ApiErrorNotice({ error, onDismiss }) {
+  const presentation = getApiErrorPresentation(error);
+  const status = Number(error?.status || error?.response?.status);
+
+  return (
+    <div role="alert" className="flex min-w-0 items-start justify-between gap-3 rounded-xl border border-red-800/70 bg-red-950/40 px-4 py-3 text-sm text-red-200">
+      <div className="min-w-0">
+        <p className="font-semibold">{presentation.title}</p>
+        <p className="mt-1 text-xs leading-5 text-red-200/80">{presentation.message}</p>
+        {Number.isFinite(status) && status > 0 && <p className="mt-1 text-[10px] text-red-200/60">HTTP {status}</p>}
+      </div>
+      {onDismiss && <button type="button" onClick={onDismiss} aria-label="Dismiss error" className="shrink-0 rounded px-2 text-lg leading-5 text-red-200 hover:bg-red-900/50">×</button>}
+    </div>
+  );
+}
+
 export function ApiErrorScreen({ error, onRetry, onDismiss }) {
   const presentation = getApiErrorPresentation(error);
   const status = Number(error?.status || error?.response?.status);
