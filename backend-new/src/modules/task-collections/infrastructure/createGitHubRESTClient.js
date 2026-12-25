@@ -38,6 +38,8 @@ export function createGitHubRESTClient({ token, fetchImpl = globalThis.fetch } =
 
   return Object.freeze({
     getRepository: ({ owner, repo }) => request(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`),
+    listRepositoryContents: ({ owner, repo, path = "", ref }) =>
+      request(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents${path ? `/${encodePath(path)}` : ""}`, { ref }),
     listIssues: ({ owner, repo, state = "open", perPage = 30 }) =>
       request(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/issues`, { state, per_page: perPage }),
     getIssue: ({ owner, repo, issueNumber }) =>
@@ -52,9 +54,16 @@ export function createGitHubRESTClient({ token, fetchImpl = globalThis.fetch } =
         throw Object.assign(new Error("The requested GitHub path is not a single file."), { code: "GITHUB_FILE_NOT_FOUND", statusCode: 404 });
       }
       const content = result.encoding === "base64" && typeof result.content === "string"
-        ? Buffer.from(result.content.replace(/\s/g, ""), "base64").toString("utf8")
+        ? Buffer.from(result.content.replace(/\\s/g, ""), "base64").toString("utf8")
         : typeof result.content === "string" ? result.content : "";
-      return { path: result.path, sha: result.sha, html_url: result.html_url, content, encoding: "utf-8" };
+      return {
+        path: result.path,
+        sha: result.sha,
+        size: Number.isSafeInteger(result.size) ? result.size : null,
+        html_url: result.html_url,
+        content,
+        encoding: "utf-8",
+      };
     },
   });
 }
