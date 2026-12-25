@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { Github, GitBranch, FolderGit2, LoaderCircle, RefreshCw, Search, X } from "lucide-react";
+import { GitBranch, FolderGit2, LoaderCircle, RefreshCw, Search, X } from "lucide-react";
 import { secureApiRequest } from "../../../lib/secureTransport.js";
 
 export default function GitHubRepositoryModal({ onUseInChat, disabled = false }) {
@@ -155,7 +155,7 @@ export default function GitHubRepositoryModal({ onUseInChat, disabled = false })
 
   if (typeof document === "undefined") return (
     <button type="button" disabled={disabled} className="chat-composer-action" onClick={openModal}>
-      <Github size={17} aria-hidden="true" /> GitHub
+      <GitBranch size={17} aria-hidden="true" /> GitHub
     </button>
   );
 
@@ -169,7 +169,7 @@ export default function GitHubRepositoryModal({ onUseInChat, disabled = false })
         aria-label="Choose GitHub repository"
         className="chat-composer-action inline-flex items-center gap-2 px-3 text-xs font-semibold text-emerald-300"
       >
-        <Github size={17} aria-hidden="true" />
+        <GitBranch size={17} aria-hidden="true" />
         <span>GitHub</span>
       </button>
 
@@ -187,7 +187,7 @@ export default function GitHubRepositoryModal({ onUseInChat, disabled = false })
           >
             <header className="flex shrink-0 items-center justify-between gap-3 border-b border-gray-800 bg-gray-900/90 px-4 py-3 sm:px-5">
               <div className="flex min-w-0 items-center gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-700/50 bg-emerald-950/50 text-emerald-300"><Github size={20} /></span>
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-700/50 bg-emerald-950/50 text-emerald-300"><GitBranch size={20} /></span>
                 <div className="min-w-0">
                   <h2 id="github-repository-modal-title" className="text-sm font-semibold sm:text-base">Connect GitHub repository</h2>
                   <p className="text-[11px] text-gray-400 sm:text-xs">Select a repository, branch and code files for Aether.</p>
@@ -231,7 +231,7 @@ export default function GitHubRepositoryModal({ onUseInChat, disabled = false })
               {error && <p role="alert" className="rounded-xl border border-rose-800/60 bg-rose-950/30 px-3 py-2.5 text-xs text-rose-300">{error}</p>}
 
               <button type="button" onClick={readSelectedBranch} disabled={!selectedRepository || !selectedBranch || loadingBranches || reading} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-600 disabled:cursor-not-allowed disabled:opacity-45">
-                {reading ? <><LoaderCircle size={16} className="animate-spin" /> Reading repository...</> : <><Github size={16} /> Read selected branch</>}
+                {reading ? <><LoaderCircle size={16} className="animate-spin" /> Reading repository...</> : <><GitBranch size={16} /> Read selected branch</>}
               </button>
 
               {readResult && (
