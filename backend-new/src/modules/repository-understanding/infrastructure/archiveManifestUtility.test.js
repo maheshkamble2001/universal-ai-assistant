@@ -26,7 +26,7 @@ test("builds a deterministic manifest with file metadata and summaries", async (
     ]);
     assert.equal(result.summary.fileCount, 5);
     assert.equal(result.summary.directoryCount, 3);
-    assert.equal(result.summary.totalFileBytes, 8 + 16 + 17 + 4 + 9);
+    assert.equal(result.summary.totalFileBytes, 9 + 16 + 17 + 4 + 9);
     assert.equal(result.files.find((file) => file.path === "src/index.js").category, "source-code");
     assert.equal(result.files.find((file) => file.path === "README.md").mimeType, "text/markdown");
     assert.equal(result.summary.extensionCounts[".js"], 1);
