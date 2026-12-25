@@ -115,5 +115,51 @@ export function createGroqAudioTranscriptionUtility({
         throw normalizeGroqAudioError(error);
       }
     },
+
+    async translate({ data, mimeType, fileName = "audio-upload" } = {}) {
+      if (model !== "whisper-large-v3") {
+        throw createAudioError("Groq Whisper Large V3 Turbo supports transcription only; audio translation requires whisper-large-v3.", "AI_AUDIO_TRANSLATION_MODEL_UNSUPPORTED", 400);
+      }
+      if (typeof data !== "string" || !/^[A-Za-z0-9+/]+={0,2}$/.test(data) || !mimeType) {
+        throw createAudioError("Audio input is invalid.", "AI_AUDIO_INVALID", 400);
+      }
+      if (!SUPPORTED_AUDIO_MIME_TYPES.has(String(mimeType).toLowerCase())) {
+        throw createAudioError("This audio format is not supported by Groq Whisper.", "AI_AUDIO_FORMAT_UNSUPPORTED", 415);
+      }
+      const bytes = Buffer.from(data, "base64");
+      if (!bytes.length || bytes.toString("base64").replace(/=+$/, "") !== data.replace(/=+$/, "")) {
+        throw createAudioError("Audio input is not valid base64 data.", "AI_AUDIO_INVALID", 400);
+      }
+      if (typeof File !== "function") {
+        throw createAudioError("The Node.js runtime must provide the File API for Groq audio uploads.", "AI_AUDIO_RUNTIME_UNSUPPORTED", 500);
+      }
+      try {
+        sharedClient ||= await resolveGroqClient({ client, env, credentialResolver, GroqClient });
+        const file = new File([bytes], String(fileName || "audio-upload").slice(0, 180), { type: mimeType });
+        const request = sharedClient.audio.translations.create({
+          model: "whisper-large-v3",
+          file,
+          response_format: "json",
+          temperature: 0,
+        }, { timeout: timeoutMs });
+        let response;
+        if (request && typeof request.withResponse === "function") {
+          const result = await request.withResponse();
+          response = result?.data;
+          if (typeof onRateLimitHeaders === "function") {
+            try { await onRateLimitHeaders(result?.response?.headers, { modelKey: "whisper-large-v3", operation: "audio-translation" }); } catch { /* telemetry must not interrupt translation */ }
+          }
+        } else {
+          response = await request;
+        }
+        const transcript = typeof response?.text === "string" ? response.text.trim() : "";
+        if (!transcript) throw createAudioError("No intelligible speech was detected for translation.", "AI_AUDIO_NO_SPEECH", 422);
+        if (transcript.length > 100_000) throw createAudioError("Audio translation exceeds the 100,000 character limit.", "AI_AUDIO_TRANSCRIPT_TOO_LARGE", 413);
+        return Object.freeze({ transcript, translatedLanguage: "en", provider: "Groq", model: "whisper-large-v3" });
+      } catch (error) {
+        if (error?.code && error?.statusCode) throw error;
+        throw normalizeGroqAudioError(error);
+      }
+    },
   });
 }
