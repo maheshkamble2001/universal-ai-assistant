@@ -680,3 +680,129 @@ test("routes ZIP chat uploads through the repository understanding service", asy
   assert.deepEqual(archive.fileTree, ["src/index.js", "package.json"]);
   assert.equal(archive.repositorySummary.includedFiles, 2);
 });
+
+
+test("lists branches for an explicitly selected GitHub repository", async () => {
+  let received;
+  const controller = createMainAIController({
+    mainAIService: { getStatus: () => ({}), generate: async () => ({}) },
+    githubRepositoryRuntime: {
+      enabled: true,
+      listBranches: async (input) => {
+        received = input;
+        return {
+          branches: [{ name: "main", commitSha: "main-sha", protected: true }, { name: "feature/reader", commitSha: "feature-sha", protected: false }],
+          page: input.page,
+          perPage: input.perPage,
+          hasNextPage: false,
+        };
+      },
+    },
+  });
+  const res = responseRecorder();
+  await controller.listGitHubRepositoryBranches({
+    auth: { userId: 42 },
+    requestId: "github-branches-1",
+    query: { owner: "acme", repo: "widget", page: "2", perPage: "50" },
+  }, res);
+  assert.equal(res.statusCode, 200, JSON.stringify(res.body));
+  assert.deepEqual(received, { owner: "acme", repo: "widget", page: 2, perPage: 50 });
+  assert.deepEqual(res.body.data.branches.map((branch) => branch.name), ["main", "feature/reader"]);
+  assert.equal(res.body.data.page, 2);
+  assert.equal(res.body.data.perPage, 50);
+  assert.equal(res.body.data.hasNextPage, false);
+});
+
+test("reads an explicitly selected GitHub repository through the injected read-only runtime", async () => {
+  let received;
+  const controller = createMainAIController({
+    mainAIService: { getStatus: () => ({}), generate: async () => ({}) },
+    githubRepositoryRuntime: {
+      enabled: true,
+      readRepository: async (input) => {
+        received = input;
+        return {
+          repository: { full_name: "acme/widget" },
+          ref: "main",
+          summary: { includedFiles: 1, skippedFiles: 2 },
+          files: [{ path: "README.md", text: "Project overview" }],
+          text: "GITHUB REPOSITORY: acme/widget",
+        };
+      },
+    },
+  });
+  const res = responseRecorder();
+  await controller.readGitHubRepository({
+    auth: { userId: 42 },
+    requestId: "github-read-1",
+    body: { owner: "acme", repo: "widget", ref: "main", path: "src" },
+  }, res);
+  assert.equal(res.statusCode, 200, JSON.stringify(res.body));
+  assert.equal(received.owner, "acme");
+  assert.equal(received.repo, "widget");
+  assert.equal(received.ref, "main");
+  assert.equal(received.path, "src");
+  assert.equal(res.body.data.repository.full_name, "acme/widget");
+});
+
+test("does not expose GitHub repository reading when the runtime is disabled", async () => {
+  const controller = createMainAIController({
+    mainAIService: { getStatus: () => ({}), generate: async () => ({}) },
+  });
+  const res = responseRecorder();
+  await controller.readGitHubRepository({ body: {} }, res);
+  assert.equal(res.statusCode, 503);
+  assert.equal(res.body.code, "GITHUB_REPOSITORY_UNAVAILABLE");
+});
+
+test("requires a repository owner and name before invoking GitHub runtime", async () => {
+  let called = false;
+  const controller = createMainAIController({
+    mainAIService: { getStatus: () => ({}), generate: async () => ({}) },
+    githubRepositoryRuntime: { enabled: true, readRepository: async () => { called = true; return {}; } },
+  });
+  const res = responseRecorder();
+  await controller.readGitHubRepository({ body: { owner: "acme" } }, res);
+  assert.equal(res.statusCode, 400);
+  assert.equal(res.body.code, "GITHUB_REPOSITORY_SELECTOR_REQUIRED");
+  assert.equal(called, false);
+});
+
+test("lists repositories available to configured GitHub App installations", async () => {
+  let received;
+  const controller = createMainAIController({
+    mainAIService: { getStatus: () => ({}), generate: async () => ({}) },
+    githubRepositoryRuntime: {
+      enabled: true,
+      listRepositories: async (input) => {
+        received = input;
+        return {
+          repositories: [{ id: 1, fullName: "acme/widget", owner: "acme", name: "widget", defaultBranch: "main" }],
+          page: input.page, perPage: input.perPage, hasNextPage: false,
+        };
+      },
+    },
+  });
+  const res = responseRecorder();
+  await controller.listGitHubRepositories({
+    auth: { userId: 42 }, requestId: "github-repositories-1",
+    query: { page: "2", perPage: "25" },
+  }, res);
+  assert.equal(res.statusCode, 200, JSON.stringify(res.body));
+  assert.deepEqual(received, { page: 2, perPage: 25 });
+  assert.equal(res.body.data.repositories[0].fullName, "acme/widget");
+  assert.equal(res.body.data.hasNextPage, false);
+});
+
+test("validates repository listing pagination before invoking GitHub runtime", async () => {
+  let called = false;
+  const controller = createMainAIController({
+    mainAIService: { getStatus: () => ({}), generate: async () => ({}) },
+    githubRepositoryRuntime: { enabled: true, listRepositories: async () => { called = true; return {}; } },
+  });
+  const res = responseRecorder();
+  await controller.listGitHubRepositories({ query: { page: "0" } }, res);
+  assert.equal(res.statusCode, 400);
+  assert.equal(res.body.code, "GITHUB_REPOSITORY_PAGINATION_INVALID");
+  assert.equal(called, false);
+});
