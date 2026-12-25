@@ -49,34 +49,34 @@ export function createGitHubRESTClient({ token, fetchImpl = globalThis.fetch } =
 
   return Object.freeze({
     getRepository: ({ owner, repo }) => request(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`),
-    async listRepositoryBranches({ owner, repo, perPage = 100, maxPages = 10 } = {}) {
-      if (!Number.isSafeInteger(perPage) || perPage < 1 || perPage > 100
-        || !Number.isSafeInteger(maxPages) || maxPages < 1 || maxPages > 10) {
-        throw Object.assign(new Error("Safe GitHub branch pagination limits are required."), {
+    async listRepositoryBranches({ owner, repo, page = 1, perPage = 100 } = {}) {
+      if (!Number.isSafeInteger(page) || page < 1
+        || !Number.isSafeInteger(perPage) || perPage < 1 || perPage > 100) {
+        throw Object.assign(new Error("Safe GitHub branch pagination values are required."), {
           code: "GITHUB_RESOURCE_INPUT_INVALID",
           statusCode: 400,
         });
       }
-      const branches = [];
-      for (let page = 1; page <= maxPages; page += 1) {
-        const result = await request(
-          `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/branches`,
-          { per_page: perPage, page },
-        );
-        if (!Array.isArray(result)) {
-          throw Object.assign(new Error("GitHub returned an invalid branch list."), {
-            code: "GITHUB_BRANCH_LIST_INVALID",
-            statusCode: 502,
-          });
-        }
-        branches.push(...result.map((branch) => ({
+      const result = await request(
+        `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/branches`,
+        { per_page: perPage, page },
+      );
+      if (!Array.isArray(result)) {
+        throw Object.assign(new Error("GitHub returned an invalid branch list."), {
+          code: "GITHUB_BRANCH_LIST_INVALID",
+          statusCode: 502,
+        });
+      }
+      return {
+        branches: result.map((branch) => ({
           name: typeof branch?.name === "string" ? branch.name : null,
           commitSha: typeof branch?.commit?.sha === "string" ? branch.commit.sha : null,
           protected: Boolean(branch?.protected),
-        })).filter((branch) => branch.name));
-        if (result.length < perPage) break;
-      }
-      return branches;
+        })).filter((branch) => branch.name),
+        page,
+        perPage,
+        hasNextPage: result.length === perPage,
+      };
     },
     listIssues: ({ owner, repo, state = "open", perPage = 30 }) =>
       request(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/issues`, { state, per_page: perPage }),
