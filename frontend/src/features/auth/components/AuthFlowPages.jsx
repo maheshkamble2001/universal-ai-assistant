@@ -620,7 +620,7 @@ export function GoogleSignInCompletePreviewPage() {
       <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-2xl font-bold text-[#4285F4] shadow-sm dark:bg-emerald-900/40">G</div>
       <h2 className="mt-4 text-sm font-semibold text-foreground">Preview complete</h2>
       {email ? <p className="mt-2 break-all text-sm font-semibold text-emerald-800 dark:text-emerald-200">{email}</p> : null}
-      <p className="mt-2 text-xs leading-5 text-muted-foreground">Real sign-in requires a configured Google OAuth client, exact redirect URI, state/nonce validation, ID-token signature and issuer/audience checks, and secure session creation.</p>
+      <p className="mt-2 text-xs leading-5 text-muted-foreground">Real sign-in requires a configured Google OAuth client, an exact redirect URI, unpredictable state and nonce validation, server-side authorization-code exchange, ID-token signature verification, issuer/audience/expiry/nonce claim checks, and secure Aether session creation. Keep the client secret on the server and create a session only after the verified identity is matched to an Aether account.</p>
     </div>
     <Link to="/login" className="mt-5 flex h-12 w-full items-center justify-center rounded-xl border border-border text-sm font-semibold text-foreground transition hover:bg-muted/50">Return to login</Link>
   </AuthFrame>;
@@ -700,7 +700,7 @@ export function MicrosoftSignInCompletePreviewPage() {
       <div className="mx-auto grid h-14 w-14 grid-cols-2 gap-0.5 rounded-2xl bg-white p-3 shadow-sm dark:bg-emerald-900/40"><span className="bg-[#f25022]" /><span className="bg-[#7fba00]" /><span className="bg-[#00a4ef]" /><span className="bg-[#ffb900]" /></div>
       <h2 className="mt-4 text-sm font-semibold text-foreground">Preview complete</h2>
       {email ? <p className="mt-2 break-all text-sm font-semibold text-emerald-800 dark:text-emerald-200">{email}</p> : null}
-      <p className="mt-2 text-xs leading-5 text-muted-foreground">Real sign-in requires Microsoft Entra app registration, exact redirect URI and tenant configuration, state/nonce validation, ID-token signature and issuer/audience checks, and secure session creation.</p>
+      <p className="mt-2 text-xs leading-5 text-muted-foreground">Real sign-in requires Microsoft Entra app registration, the intended tenant configuration and exact redirect URI, unpredictable state and nonce validation, server-side authorization-code exchange, ID-token signature verification, issuer/audience/expiry/nonce claim checks, and secure Aether session creation. Keep credentials server-side and create a session only after the verified identity is matched to an Aether account.</p>
     </div>
     <Link to="/login" className="mt-5 flex h-12 w-full items-center justify-center rounded-xl border border-border text-sm font-semibold text-foreground transition hover:bg-muted/50">Return to login</Link>
   </AuthFrame>;
@@ -969,7 +969,7 @@ export function FacebookSignInCompletePreviewPage() {
       <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#1877F2] text-3xl font-bold text-white shadow-sm" aria-hidden="true">f</div>
       <h2 className="mt-4 text-sm font-semibold text-foreground">Preview complete</h2>
       {identifier ? <p className="mt-2 break-all text-sm font-semibold text-emerald-800 dark:text-emerald-200">{identifier}</p> : null}
-      <p className="mt-2 text-xs leading-5 text-muted-foreground">Real sign-in requires a Meta developer app, valid app domains and exact redirect URI, configured Facebook Login settings, unpredictable state validation, server-side authorization-code exchange, token validation, and secure Aether session creation.</p>
+      <p className="mt-2 text-xs leading-5 text-muted-foreground">Real sign-in requires a Meta developer app, valid app domains, an exact redirect URI and configured Facebook Login settings, unpredictable state validation, server-side authorization-code exchange, access-token validation, and secure Aether session creation. Keep the app secret server-side, request only the permissions needed for sign-in, and create a session only after the returned Facebook identity is verified and matched to an Aether account.</p>
       <div className="mt-4 space-y-2 border-t border-emerald-800/10 pt-4 text-left dark:border-emerald-300/10">
         <p className="text-xs font-semibold text-foreground">Security requirements</p>
         <p className="text-[11px] leading-5 text-muted-foreground">Keep app secrets on the server, validate state on every callback, use HTTPS and exact redirect URI matching, request only public_profile and email when needed, and verify the returned user identity before creating a session. Never request unrelated permissions for basic sign-in.</p>
@@ -1052,7 +1052,7 @@ export function AppleSignInCompletePreviewPage() {
       <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-black text-3xl text-white shadow-sm dark:bg-white dark:text-black" aria-hidden="true">●</div>
       <h2 className="mt-4 text-sm font-semibold text-foreground">Preview complete</h2>
       {email ? <p className="mt-2 break-all text-sm font-semibold text-emerald-800 dark:text-emerald-200">{email}</p> : null}
-      <p className="mt-2 text-xs leading-5 text-muted-foreground">Real sign-in requires Apple Developer configuration, a Services ID, verified domain and exact redirect URI, state/nonce validation, identity-token signature/issuer/audience verification, and secure session creation.</p>
+      <p className="mt-2 text-xs leading-5 text-muted-foreground">Real sign-in requires Apple Developer configuration, a Services ID, verified domain and exact redirect URI, unpredictable state and nonce validation, server-side authorization-code exchange, identity-token signature verification, issuer/audience/expiry/nonce claim checks, and secure Aether session creation. Keep the private key and client credentials server-side and create a session only after the verified Apple subject is matched to an Aether account.</p>
     </div>
     <Link to="/login" className="mt-5 flex h-12 w-full items-center justify-center rounded-xl border border-border text-sm font-semibold text-foreground transition hover:bg-muted/50">Return to login</Link>
   </AuthFrame>;
