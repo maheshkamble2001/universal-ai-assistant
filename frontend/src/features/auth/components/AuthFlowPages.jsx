@@ -579,6 +579,66 @@ export function SignupGitHubCompletePreviewPage() {
   </AuthFrame>;
 }
 
+
+export function SignupFacebookEntryPage() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [email, setEmail] = useState(location.state?.email || "");
+  const [error, setError] = useState("");
+
+  function handleContinue(event) {
+    event.preventDefault();
+    const normalizedEmail = email.trim();
+    if (normalizedEmail && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/.test(normalizedEmail)) {
+      setError("Enter a valid email address, or leave it blank to continue.");
+      return;
+    }
+    navigate("/signup/facebook/authorize", { state: { email: normalizedEmail, demo: true } });
+  }
+
+  return <AuthFrame eyebrow="Facebook registration · Step 1 of 3" title="Create account with Facebook" description="Choose the Facebook identity you would use to register with Aether." footer={<>Already have an account? <Link to="/login" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Sign in</Link></>}>
+    <div className="mb-6 flex items-center gap-2" aria-label="Facebook registration progress"><span className="h-1.5 flex-1 rounded-full bg-emerald-600" /><span className="h-1.5 flex-1 rounded-full bg-muted" /><span className="h-1.5 flex-1 rounded-full bg-muted" /><span className="ml-1 text-[10px] font-semibold text-muted-foreground">1 / 3</span></div>
+    <div className="mb-5 flex items-center gap-3 rounded-2xl border border-border bg-muted/30 p-4"><span className="flex h-11 w-11 items-center justify-center rounded-xl border border-border bg-card text-xl font-bold text-[#1877f2] shadow-sm">f</span><div><p className="text-sm font-semibold text-foreground">Facebook Account</p><p className="mt-0.5 text-xs text-muted-foreground">Social identity provider</p></div></div>
+    <form className="space-y-4" onSubmit={handleContinue} noValidate>
+      <label className="block space-y-2"><span className="text-sm font-semibold text-foreground">Facebook email <span className="font-normal text-muted-foreground">(optional)</span></span><input type="email" inputMode="email" autoComplete="email" value={email} onChange={event => { setEmail(event.target.value); setError(""); }} placeholder="you@example.com" className="h-12 w-full rounded-xl border border-border bg-background px-4 text-sm text-foreground outline-none transition placeholder:text-muted-foreground/65 focus:border-emerald-700 focus:ring-4 focus:ring-emerald-700/10" /></label>
+      {error ? <p role="alert" className="rounded-lg border border-red-300/60 bg-red-50 px-3 py-2.5 text-xs text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300">{error}</p> : null}
+      <button type="submit" className="flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#075f3f]">Continue <span className="ml-2" aria-hidden="true">→</span></button>
+      <p className="text-center text-[11px] leading-5 text-muted-foreground">UI preview only. No Facebook sign-in window opens and no profile information is retrieved.</p>
+    </form>
+  </AuthFrame>;
+}
+
+export function SignupFacebookAuthorizationPreviewPage() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const email = location.state?.email || "";
+  if (!location.state?.demo) {
+    return <AuthFrame eyebrow="Facebook registration" title="Start with Facebook" description="Begin the Facebook registration preview from its first step." footer={<Link to="/signup/facebook" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Back to Facebook registration</Link>}><Link to="/signup/facebook" className="flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] text-sm font-semibold text-white">Continue</Link></AuthFrame>;
+  }
+  return <AuthFrame eyebrow="Facebook registration · Step 2 of 3" title="Review Facebook authorization" description="A real Facebook Login flow would redirect to Facebook to authenticate and display the requested permissions. This is an explanation-only preview." footer={<>Choose another method? <Link to="/signup" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">View sign-up options</Link></>}>
+    <div className="mb-6 flex items-center gap-2" aria-label="Facebook registration progress"><span className="h-1.5 flex-1 rounded-full bg-emerald-600" /><span className="h-1.5 flex-1 rounded-full bg-emerald-600" /><span className="h-1.5 flex-1 rounded-full bg-muted" /><span className="ml-1 text-[10px] font-semibold text-muted-foreground">2 / 3</span></div>
+    <div className="rounded-2xl border border-border bg-card p-5"><div className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-background text-lg font-bold text-[#1877f2]">f</span><div><p className="text-sm font-semibold text-foreground">Authorize Aether</p><p className="text-xs text-muted-foreground">Facebook connection preview</p></div></div>
+      {email ? <div className="mt-4 rounded-xl bg-muted/50 px-3 py-3"><p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Selected Facebook email</p><p className="mt-1 break-all text-sm font-semibold text-foreground">{email}</p></div> : null}
+      <div className="mt-4 space-y-2 border-t border-border pt-4 text-xs leading-5 text-muted-foreground"><p className="font-semibold text-foreground">Minimum identity access for a real registration</p><p>• Access the public profile fields required to identify the account.</p><p>• Access the email address only when available and explicitly authorized.</p><p>Friends, posts, photos, pages, groups, advertising and publishing permissions are not required for basic registration.</p><p>Any additional permission must be separately justified and clearly shown on Facebook's real consent screen.</p></div>
+    </div>
+    <button type="button" onClick={() => navigate("/signup/facebook/complete", { state: { email, demo: true, authorizationPreviewComplete: true } })} className="mt-5 flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#075f3f]">Continue to preview result <span className="ml-2" aria-hidden="true">→</span></button>
+    <p className="mt-3 text-center text-[11px] leading-5 text-muted-foreground">Demo only. No Facebook redirect, consent, profile retrieval or token exchange occurs.</p>
+  </AuthFrame>;
+}
+
+export function SignupFacebookCompletePreviewPage() {
+  const location = useLocation();
+  const email = location.state?.email || "";
+  if (!location.state?.demo || !location.state?.authorizationPreviewComplete) {
+    return <AuthFrame eyebrow="Facebook registration" title="Preview not completed" description="Complete the Facebook authorization preview first." footer={<Link to="/signup/facebook" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Start Facebook registration</Link>}><Link to="/signup/facebook" className="flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] text-sm font-semibold text-white">Start Facebook preview</Link></AuthFrame>;
+  }
+  return <AuthFrame eyebrow="Facebook registration · Step 3 of 3" title="Facebook registration preview completed" description="You have reviewed the Facebook registration steps. No Facebook account was connected and no Aether account was created." footer={<>Want another method? <Link to="/signup" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">View sign-up options</Link></>}>
+    <div className="mb-6 flex items-center gap-2" aria-label="Facebook registration progress"><span className="h-1.5 flex-1 rounded-full bg-emerald-600" /><span className="h-1.5 flex-1 rounded-full bg-emerald-600" /><span className="h-1.5 flex-1 rounded-full bg-emerald-600" /><span className="ml-1 text-[10px] font-semibold text-muted-foreground">3 / 3</span></div>
+    <div className="rounded-2xl border border-amber-300/70 bg-amber-50/70 p-5 text-center dark:border-amber-800/50 dark:bg-amber-950/20"><div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-xl font-bold text-[#1877f2] shadow-sm">f</div><h2 className="mt-4 text-sm font-semibold text-foreground">Preview complete</h2>{email ? <p className="mt-2 break-all text-sm font-semibold text-foreground">{email}</p> : null}<p className="mt-2 text-xs leading-5 text-muted-foreground">Real registration requires a configured Facebook Login app, secure redirect URI, state validation, authorization-code handling, minimal permissions and secure session issuance. No credentials or tokens were handled in this preview.</p></div>
+    <Link to="/signup" className="mt-5 flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] text-sm font-semibold text-white">Return to sign-up options</Link>
+  </AuthFrame>;
+}
+
 export function SignupMethodPage() {
   const { method } = useParams();
   const selected = signupMethods.find(item => item.id === method);
@@ -593,6 +653,7 @@ export function SignupMethodPage() {
     {method === "microsoft" ? <Link to="/signup/microsoft" className="mt-5 flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] text-sm font-semibold text-white transition hover:bg-[#075f3f]">Continue with Microsoft <span className="ml-2" aria-hidden="true">→</span></Link> : null}
     {method === "apple" ? <Link to="/signup/apple" className="mt-5 flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] text-sm font-semibold text-white transition hover:bg-[#075f3f]">Continue with Apple <span className="ml-2" aria-hidden="true">→</span></Link> : null}
     {method === "github" ? <Link to="/signup/github" className="mt-5 flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] text-sm font-semibold text-white transition hover:bg-[#075f3f]">Continue with GitHub <span className="ml-2" aria-hidden="true">→</span></Link> : null}
+    {method === "facebook" ? <Link to="/signup/facebook" className="mt-5 flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] text-sm font-semibold text-white transition hover:bg-[#075f3f]">Continue with Facebook <span className="ml-2" aria-hidden="true">→</span></Link> : null}
     <Link to="/signup" className="mt-3 flex h-12 w-full items-center justify-center rounded-xl border border-border text-sm font-semibold text-foreground transition hover:bg-muted/50">Choose a different method</Link>
     <p className="mt-3 text-center text-[11px] leading-5 text-muted-foreground">UI preview only. No account is created and no external authentication service is contacted.</p>
   </AuthFrame>;
