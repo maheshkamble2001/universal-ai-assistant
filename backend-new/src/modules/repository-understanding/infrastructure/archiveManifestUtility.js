@@ -116,6 +116,7 @@ export function createArchiveManifestUtility({ fileSystem = fs, limits: customLi
     }
 
     await walk(root, 0);
+    entries.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
     const files = entries.filter((entry) => entry.kind === "file");
     const directories = entries.filter((entry) => entry.kind === "directory");
     return Object.freeze({
