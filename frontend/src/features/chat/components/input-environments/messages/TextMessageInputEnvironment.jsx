@@ -8,7 +8,7 @@ export default function TextMessageInputEnvironment({
   onKeyDown,
   placeholder,
   disabled = false,
-  maxLength = 4000,
+  maxLength = 120_000,
 }) {
   const [previewOpen, setPreviewOpen] = useState(false);
   const message = String(value || "");
