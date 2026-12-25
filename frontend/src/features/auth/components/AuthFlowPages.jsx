@@ -309,3 +309,54 @@ export function EmailOtpEntryPage() {
     </form>
   </AuthFrame>;
 }
+
+
+export function EmailOtpVerificationPage() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const email = location.state?.email || "";
+  const [code, setCode] = useState("");
+  const [error, setError] = useState("");
+  const [resendMessage, setResendMessage] = useState("");
+
+  function handleVerify(event) {
+    event.preventDefault();
+    if (!/^\\d{6}$/.test(code)) {
+      setError("Enter the 6-digit verification code.");
+      return;
+    }
+    navigate("/sign-in/email-otp/complete", { state: { email, demo: true } });
+  }
+
+  if (!email) {
+    return <AuthFrame eyebrow="Email verification" title="Email address required" description="Start the email sign-in flow by entering your email address first." footer={<Link to="/sign-in/email-otp" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Enter email address</Link>}>
+      <Link to="/sign-in/email-otp" className="flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] text-sm font-semibold text-white">Continue</Link>
+    </AuthFrame>;
+  }
+
+  return <AuthFrame eyebrow="Email verification · Step 2 of 2" title="Enter verification code" description="Enter the six-digit code for the email address shown below. This is a demonstration; no email has been sent." footer={<>Wrong email? <Link to="/sign-in/email-otp" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Change email address</Link></>}>
+    <div className="mb-6 flex items-center gap-2" aria-label="Email sign-in progress"><span className="h-1.5 flex-1 rounded-full bg-emerald-600" /><span className="h-1.5 flex-1 rounded-full bg-emerald-600" /><span className="ml-1 text-[10px] font-semibold text-muted-foreground">2 / 2</span></div>
+    <div className="rounded-xl border border-border bg-muted/30 px-4 py-3"><p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Verification email</p><p className="mt-1 break-all text-sm font-semibold text-foreground">{email}</p></div>
+    <form className="mt-5 space-y-4" onSubmit={handleVerify} noValidate>
+      <label className="block space-y-2"><span className="text-sm font-semibold text-foreground">6-digit code</span><input type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={event => { setCode(event.target.value.replace(/\\D/g, "").slice(0, 6)); setError(""); }} placeholder="000000" className="h-14 w-full rounded-xl border border-border bg-background px-4 text-center text-xl font-semibold tracking-[0.55em] text-foreground outline-none transition placeholder:tracking-[0.55em] focus:border-emerald-700 focus:ring-4 focus:ring-emerald-700/10" /></label>
+      {error ? <p role="alert" className="rounded-lg border border-red-300/60 bg-red-50 px-3 py-2.5 text-xs text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300">{error}</p> : null}
+      <button type="submit" className="flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#075f3f]">Verify code <span className="ml-2" aria-hidden="true">→</span></button>
+    </form>
+    <div className="mt-4 text-center"><button type="button" onClick={() => setResendMessage("Resend preview only. No email was sent.")} className="text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Resend code</button>{resendMessage ? <p role="status" className="mt-2 text-[11px] text-muted-foreground">{resendMessage}</p> : null}</div>
+    <p className="mt-4 text-center text-[11px] leading-5 text-muted-foreground">Demo mode: any six digits will pass this UI-only step. No account will be authenticated.</p>
+  </AuthFrame>;
+}
+
+export function EmailOtpCompletePreviewPage() {
+  const location = useLocation();
+  const email = location.state?.email || "";
+  return <AuthFrame eyebrow="Email verification · Preview complete" title="Verification step completed" description="The six-digit code was accepted by this UI demonstration. Your account has not been signed in." footer={<>Ready to choose another method? <Link to="/login/continue" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Back to sign-in options</Link></>}>
+    <div className="rounded-2xl border border-emerald-800/15 bg-emerald-50/60 p-5 text-center dark:border-emerald-300/15 dark:bg-emerald-950/20">
+      <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-2xl text-emerald-700 shadow-sm dark:bg-emerald-900/40 dark:text-emerald-200">✓</div>
+      <h2 className="mt-4 text-sm font-semibold text-foreground">Demo verification complete</h2>
+      <p className="mt-2 break-all text-sm font-semibold text-emerald-800 dark:text-emerald-200">{email}</p>
+      <p className="mt-2 text-xs leading-5 text-muted-foreground">Real email delivery, OTP validation and session creation must be connected before this can sign you in.</p>
+    </div>
+    <Link to="/login" className="mt-5 flex h-12 w-full items-center justify-center rounded-xl border border-border text-sm font-semibold text-foreground transition hover:bg-muted/50">Return to login</Link>
+  </AuthFrame>;
+}
