@@ -36,6 +36,7 @@ import ProgressTrackingPanel from "./ProgressTrackingPanel.jsx";
 import CommunicationPanel from "./CommunicationPanel.jsx";
 import ToolUsagePanel from "./ToolUsagePanel.jsx";
 import SelfImprovementPanel from "./SelfImprovementPanel.jsx";
+import GitHubRepositorySelector from "./GitHubRepositorySelector.jsx";
 
 function ChatFeatureModal({ children, onClose, label }) {
   useEffect(() => {
@@ -2528,6 +2529,9 @@ export default function ChatPage() {
           {communicationPanelOpen && <ChatFeatureModal label="Communication" onClose={() => setCommunicationPanelOpen(false)}><CommunicationPanel onClose={() => setCommunicationPanelOpen(false)} initialPurpose={input} /></ChatFeatureModal>}
           {toolUsagePanelOpen && <ChatFeatureModal label="Tool usage" onClose={() => setToolUsagePanelOpen(false)}><ToolUsagePanel onClose={() => setToolUsagePanelOpen(false)} initialTask={input} /></ChatFeatureModal>}
           {selfImprovementPanelOpen && <ChatFeatureModal label="Aether evolution" onClose={() => setSelfImprovementPanelOpen(false)}><SelfImprovementPanel onClose={() => setSelfImprovementPanelOpen(false)} /></ChatFeatureModal>}
+          <div className="mx-auto w-full max-w-5xl px-2 sm:px-0">
+            <GitHubRepositorySelector onUseInChat={(repositoryContext) => setInput(repositoryContext)} />
+          </div>
           <form
             onSubmit={handleSendMessage}
             className="chat-composer-wrap chat-composer-panel mx-auto flex w-full min-w-0 max-w-5xl flex-col gap-2 rounded-2xl border p-2 shadow-lg transition focus-within:border-emerald-600/70 focus-within:ring-2 focus-within:ring-emerald-500/10 sm:gap-1 sm:p-3"
