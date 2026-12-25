@@ -3,12 +3,14 @@ import rateLimit from "express-rate-limit";
 import { createMainAIController } from "./createMainAIController.js";
 import { createMainAIService } from "../application/createMainAIService.js";
 
-export function createMainAIRouter({ authenticate, mainAIService = createMainAIService(), chatAIUtilityService = null, progressService = null, chatDataService = null, activityService = null, serverStorageRoot = null, providerManager = null, knowledgeAcquisitionAbility = null, knowledgeDraftService = null, ideaGenerationAbility = null, problemSolvingAbility = null, researchAbility = null, criticalThinkingAbility = null, goalPlanningAbility = null, progressTrackingAbility = null, communicationAbility = null, toolUsageAbility = null, selfImprovementEvolutionAbility = null, liveAudioSessionService = null, repositoryArchiveUnderstandingService = null } = {}) {
+export function createMainAIRouter({ authenticate, mainAIService = createMainAIService(), chatAIUtilityService = null, progressService = null, chatDataService = null, activityService = null, serverStorageRoot = null, providerManager = null, knowledgeAcquisitionAbility = null, knowledgeDraftService = null, ideaGenerationAbility = null, problemSolvingAbility = null, researchAbility = null, criticalThinkingAbility = null, goalPlanningAbility = null, progressTrackingAbility = null, communicationAbility = null, toolUsageAbility = null, selfImprovementEvolutionAbility = null, liveAudioSessionService = null, repositoryArchiveUnderstandingService = null, githubRepositoryRuntime = null } = {}) {
   if (typeof authenticate !== "function") {
     throw new TypeError("Authentication middleware is required.");
   }
 
   const router = Router();
+  const githubRepositoryLimiter = rateLimit({ windowMs: 10 * 60 * 1000, limit: 5, standardHeaders: "draft-8", legacyHeaders: false, message: { success: false, code: "GITHUB_REPOSITORY_RATE_LIMITED", message: "Too many GitHub repository read requests. Please try again later." } });
+  const githubRepositoryBrowseLimiter = rateLimit({ windowMs: 10 * 60 * 1000, limit: 30, standardHeaders: "draft-8", legacyHeaders: false, message: { success: false, code: "GITHUB_REPOSITORY_BROWSE_RATE_LIMITED", message: "Too many GitHub repository browsing requests. Please try again later." } });
   const chatLimiter = rateLimit({ windowMs: 10 * 60 * 1000, limit: 10, standardHeaders: "draft-8", legacyHeaders: false, message: { success: false, code: "CHAT_RATE_LIMITED", message: "Too many chat requests. Please try again later." } });
   const knowledgeLimiter = rateLimit({ windowMs: 10 * 60 * 1000, limit: 12, standardHeaders: "draft-8", legacyHeaders: false, message: { success: false, code: "KNOWLEDGE_RATE_LIMITED", message: "Too many knowledge structuring requests. Please try again later." } });
   const ideaLimiter = rateLimit({ windowMs: 10 * 60 * 1000, limit: 10, standardHeaders: "draft-8", legacyHeaders: false, message: { success: false, code: "IDEA_GENERATION_RATE_LIMITED", message: "Too many idea generation requests. Please try again later." } });
@@ -20,7 +22,7 @@ export function createMainAIRouter({ authenticate, mainAIService = createMainAIS
   const communicationLimiter = rateLimit({ windowMs: 10 * 60 * 1000, limit: 10, standardHeaders: "draft-8", legacyHeaders: false, message: { success: false, code: "COMMUNICATION_RATE_LIMITED", message: "Too many communication drafting requests. Please try again later." } });
   const toolUsageLimiter = rateLimit({ windowMs: 10 * 60 * 1000, limit: 8, standardHeaders: "draft-8", legacyHeaders: false, message: { success: false, code: "TOOL_USAGE_RATE_LIMITED", message: "Too many tool planning requests. Please try again later." } });
   const evolutionLimiter = rateLimit({ windowMs: 10 * 60 * 1000, limit: 5, standardHeaders: "draft-8", legacyHeaders: false, message: { success: false, code: "EVOLUTION_RATE_LIMITED", message: "Too many evolution assessment requests. Please try again later." } });
-  const controller = createMainAIController({ mainAIService, chatAIUtilityService, progressService, chatDataService, activityService, serverStorageRoot, providerManager, repositoryArchiveUnderstandingService });
+  const controller = createMainAIController({ mainAIService, chatAIUtilityService, progressService, chatDataService, activityService, serverStorageRoot, providerManager, repositoryArchiveUnderstandingService, githubRepositoryRuntime });
 
   // Keep the profile endpoint available under the primary /ai router as well.
   // This is a defensive fallback when the optional Chat Data router cannot mount.
@@ -110,6 +112,9 @@ export function createMainAIRouter({ authenticate, mainAIService = createMainAIS
 
   router.get("/status", authenticate, controller.status);
   router.get("/progress/:progressId", authenticate, controller.progress);
+  router.get("/repositories/github", githubRepositoryBrowseLimiter, authenticate, controller.listGitHubRepositories);
+  router.get("/repositories/github/branches", githubRepositoryBrowseLimiter, authenticate, controller.listGitHubRepositoryBranches);
+  router.post("/repositories/github/read", githubRepositoryLimiter, authenticate, controller.readGitHubRepository);
   router.post("/chat", chatLimiter, authenticate, controller.chat);
   router.post("/goals/plan", goalPlanningLimiter, authenticate, async (req, res) => {
     if (!goalPlanningAbility) return res.status(503).json({ success: false, code: "GOAL_PLANNING_UNAVAILABLE", message: "Goal planning is temporarily unavailable." });
