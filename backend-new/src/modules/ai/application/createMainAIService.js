@@ -111,6 +111,7 @@ export function createMainAIService({
   orchestrator = null,
   activityService = null,
   audioTranscriptionUtility = null,
+  liveAudioUtility = null,
 } = {}) {
   if (promptOptimizerService && typeof promptOptimizerService.optimize !== "function") {
     throw new TypeError("promptOptimizerService must expose optimize().");
@@ -144,6 +145,20 @@ export function createMainAIService({
         throw createMainAIError("Groq audio translation is not configured. Configure Groq Whisper Large V3 in Provider Management.", "AI_AUDIO_TRANSLATION_NOT_CONFIGURED", 503);
       }
       return audioTranscriptionUtility.translate({ data, mimeType, fileName });
+    },
+
+    async connectLiveAudioConversation(options = {}) {
+      if (!liveAudioUtility || typeof liveAudioUtility.connectConversation !== "function") {
+        throw createMainAIError("Gemini realtime audio conversation is not configured. Configure Google Gemini in Provider Management.", "AI_LIVE_AUDIO_NOT_CONFIGURED", 503);
+      }
+      return liveAudioUtility.connectConversation(options);
+    },
+
+    async connectLiveAudioTranscription(options = {}) {
+      if (!liveAudioUtility || typeof liveAudioUtility.connectTranscription !== "function") {
+        throw createMainAIError("Gemini realtime audio transcription is not configured. Configure Google Gemini in Provider Management.", "AI_LIVE_TRANSCRIPTION_NOT_CONFIGURED", 503);
+      }
+      return liveAudioUtility.connectTranscription(options);
     },
 
     async analyzeVideo({ data, mimeType, responseLanguage = "auto" } = {}) {
