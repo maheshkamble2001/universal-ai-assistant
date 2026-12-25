@@ -945,13 +945,24 @@ export function FacebookSignInAuthorizationPreviewPage() {
 export function FacebookSignInCompletePreviewPage() {
   const location = useLocation();
   const identifier = location.state?.identifier || "";
+
+  if (!location.state?.demo) {
+    return <AuthFrame eyebrow="Facebook sign-in" title="Start with Facebook" description="Complete the Facebook sign-in preview steps before viewing this result." footer={<Link to="/sign-in/facebook" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Back to Facebook sign-in</Link>}>
+      <Link to="/sign-in/facebook" className="flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] text-sm font-semibold text-white">Start Facebook sign-in</Link>
+    </AuthFrame>;
+  }
+
   return <AuthFrame eyebrow="Facebook sign-in · Step 3 of 3" title="Facebook sign-in preview completed" description="You have reviewed the Facebook sign-in steps. No Facebook account was connected and you are not signed in." footer={<>Want another sign-in method? <Link to="/login/continue" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">View sign-in options</Link></>}>
     <div className="mb-6 flex items-center gap-2" aria-label="Facebook sign-in progress"><span className="h-1.5 flex-1 rounded-full bg-emerald-600" /><span className="h-1.5 flex-1 rounded-full bg-emerald-600" /><span className="h-1.5 flex-1 rounded-full bg-emerald-600" /><span className="ml-1 text-[10px] font-semibold text-muted-foreground">3 / 3</span></div>
     <div className="rounded-2xl border border-emerald-800/15 bg-emerald-50/60 p-5 text-center dark:border-emerald-300/15 dark:bg-emerald-950/20">
       <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#1877F2] text-3xl font-bold text-white shadow-sm" aria-hidden="true">f</div>
       <h2 className="mt-4 text-sm font-semibold text-foreground">Preview complete</h2>
       {identifier ? <p className="mt-2 break-all text-sm font-semibold text-emerald-800 dark:text-emerald-200">{identifier}</p> : null}
-      <p className="mt-2 text-xs leading-5 text-muted-foreground">Real sign-in requires a Meta developer app, valid app domains and redirect URI, configured OAuth settings, state validation, secure code exchange, token handling and session creation.</p>
+      <p className="mt-2 text-xs leading-5 text-muted-foreground">Real sign-in requires a Meta developer app, valid app domains and exact redirect URI, configured Facebook Login settings, unpredictable state validation, server-side authorization-code exchange, token validation, and secure Aether session creation.</p>
+      <div className="mt-4 space-y-2 border-t border-emerald-800/10 pt-4 text-left dark:border-emerald-300/10">
+        <p className="text-xs font-semibold text-foreground">Security requirements</p>
+        <p className="text-[11px] leading-5 text-muted-foreground">Keep app secrets on the server, validate state on every callback, use HTTPS and exact redirect URI matching, request only public_profile and email when needed, and verify the returned user identity before creating a session. Never request unrelated permissions for basic sign-in.</p>
+      </div>
     </div>
     <Link to="/login" className="mt-5 flex h-12 w-full items-center justify-center rounded-xl border border-border text-sm font-semibold text-foreground transition hover:bg-muted/50">Return to login</Link>
   </AuthFrame>;
