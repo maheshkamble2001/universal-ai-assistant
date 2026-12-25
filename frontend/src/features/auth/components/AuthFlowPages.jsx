@@ -1408,7 +1408,7 @@ export function MicrosoftSignInAuthorizationPreviewPage() {
         <p className="text-[10px] leading-5 text-muted-foreground">No Outlook, OneDrive, Teams or other Microsoft data access is requested in this preview.</p>
       </div>
     </div>
-    <button type="button" onClick={() => navigate("/sign-in/microsoft/complete", { state: { email, demo: true } })} className="mt-5 flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#075f3f]">Continue to preview result <span className="ml-2" aria-hidden="true">→</span></button>
+    <button type="button" onClick={() => navigate("/sign-in/microsoft/complete", { state: { email, demo: true, authorizationPreviewComplete: true } })} className="mt-5 flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#075f3f]">Continue to preview result <span className="ml-2" aria-hidden="true">→</span></button>
     <p className="mt-3 text-center text-[11px] leading-5 text-muted-foreground">Demo only. No Microsoft redirect, OAuth consent or token exchange occurs.</p>
   </AuthFrame>;
 }
@@ -1416,7 +1416,7 @@ export function MicrosoftSignInAuthorizationPreviewPage() {
 export function MicrosoftSignInCompletePreviewPage() {
   const location = useLocation();
   const email = location.state?.email || "";
-  if (!location.state?.demo) {
+  if (!location.state?.demo || !location.state?.authorizationPreviewComplete) {
     return <AuthFrame eyebrow="Microsoft sign-in" title="Preview not started" description="Complete the Microsoft account preview steps first." footer={<Link to="/sign-in/microsoft" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Start Microsoft sign-in</Link>}>
       <Link to="/sign-in/microsoft" className="flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] text-sm font-semibold text-white">Start Microsoft preview</Link>
     </AuthFrame>;
