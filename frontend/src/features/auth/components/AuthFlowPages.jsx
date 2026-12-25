@@ -733,6 +733,90 @@ export function GitHubSignInCompletePreviewPage() {
   </AuthFrame>;
 }
 
+
+export function FacebookSignInEntryPage() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [identifier, setIdentifier] = useState(location.state?.identifier || "");
+  const [error, setError] = useState("");
+
+  function handleContinue(event) {
+    event.preventDefault();
+    const value = identifier.trim();
+    if (value && value.includes("@") && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/.test(value)) {
+      setError("Enter a valid email address or leave this field empty.");
+      return;
+    }
+    if (value && !value.includes("@") && !/^\\+?[0-9][0-9\\s().-]{6,18}$/.test(value)) {
+      setError("Enter a valid phone number with 7 to 15 digits, or use an email address.");
+      return;
+    }
+    const digits = value.replace(/\\D/g, "");
+    if (value && !value.includes("@") && (digits.length < 7 || digits.length > 15)) {
+      setError("Phone number must contain between 7 and 15 digits.");
+      return;
+    }
+    navigate("/sign-in/facebook/authorize", { state: { identifier: value, demo: true } });
+  }
+
+  return <AuthFrame eyebrow="Facebook sign-in · Step 1 of 3" title="Continue with Facebook" description="Optionally enter the email address or mobile number associated with the Facebook account you want to use.">
+    <div className="mb-6 flex items-center gap-2" aria-label="Facebook sign-in progress"><span className="h-1.5 flex-1 rounded-full bg-emerald-600" /><span className="h-1.5 flex-1 rounded-full bg-muted" /><span className="h-1.5 flex-1 rounded-full bg-muted" /><span className="ml-1 text-[10px] font-semibold text-muted-foreground">1 / 3</span></div>
+    <div className="mb-5 flex items-center gap-3 rounded-2xl border border-border bg-muted/30 p-4">
+      <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#1877F2] text-2xl font-bold text-white" aria-hidden="true">f</span>
+      <div><p className="text-sm font-semibold text-foreground">Facebook account</p><p className="mt-0.5 text-xs text-muted-foreground">Social identity connection</p></div>
+    </div>
+    <form className="space-y-4" onSubmit={handleContinue} noValidate>
+      <label className="block space-y-2"><span className="text-sm font-semibold text-foreground">Email or mobile number <span className="font-normal text-muted-foreground">(optional)</span></span><input value={identifier} onChange={event => { setIdentifier(event.target.value); setError(""); }} autoComplete="username" placeholder="you@example.com or +91 98765 43210" className="h-12 w-full rounded-xl border border-border bg-background px-4 text-sm text-foreground outline-none transition placeholder:text-muted-foreground/65 focus:border-emerald-700 focus:ring-4 focus:ring-emerald-700/10" /></label>
+      {error ? <p role="alert" className="rounded-lg border border-red-300/60 bg-red-50 px-3 py-2.5 text-xs text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300">{error}</p> : null}
+      <button type="submit" className="flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#075f3f]">Continue <span className="ml-2" aria-hidden="true">→</span></button>
+      <p className="text-center text-[11px] leading-5 text-muted-foreground">UI preview only. Facebook will not be contacted and no account data will be accessed.</p>
+    </form>
+  </AuthFrame>;
+}
+
+export function FacebookSignInAuthorizationPreviewPage() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const identifier = location.state?.identifier || "";
+
+  if (!location.state?.demo) {
+    return <AuthFrame eyebrow="Facebook sign-in" title="Start with Facebook" description="Begin the Facebook sign-in flow from its first step." footer={<Link to="/sign-in/facebook" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Back to Facebook sign-in</Link>}>
+      <Link to="/sign-in/facebook" className="flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] text-sm font-semibold text-white">Continue</Link>
+    </AuthFrame>;
+  }
+
+  return <AuthFrame eyebrow="Facebook sign-in · Step 2 of 3" title="Review Facebook access" description="A real Facebook Login flow would redirect to Meta's authorization screen so you can review and approve the requested information. This screen is a local preview only.">
+    <div className="mb-6 flex items-center gap-2" aria-label="Facebook sign-in progress"><span className="h-1.5 flex-1 rounded-full bg-emerald-600" /><span className="h-1.5 flex-1 rounded-full bg-emerald-600" /><span className="h-1.5 flex-1 rounded-full bg-muted" /><span className="ml-1 text-[10px] font-semibold text-muted-foreground">2 / 3</span></div>
+    <div className="rounded-2xl border border-border bg-card p-5">
+      <div className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#1877F2] text-xl font-bold text-white" aria-hidden="true">f</span><div><p className="text-sm font-semibold text-foreground">Continue to Aether</p><p className="text-xs text-muted-foreground">Facebook identity connection preview</p></div></div>
+      {identifier ? <div className="mt-4 rounded-xl bg-muted/50 px-3 py-3"><p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Account identifier (preview)</p><p className="mt-1 break-all text-sm font-semibold text-foreground">{identifier}</p></div> : <p className="mt-4 rounded-xl bg-muted/50 px-3 py-3 text-xs leading-5 text-muted-foreground">No account identifier selected. Facebook would let you sign in to the account you choose.</p>}
+      <div className="mt-4 space-y-3 border-t border-border pt-4">
+        <p className="text-xs font-semibold text-foreground">Basic identity permissions planned</p>
+        <div className="flex items-start gap-2 text-xs leading-5 text-muted-foreground"><span className="text-emerald-700 dark:text-emerald-300">✓</span><span>Public profile basics (public_profile).</span></div>
+        <div className="flex items-start gap-2 text-xs leading-5 text-muted-foreground"><span className="text-emerald-700 dark:text-emerald-300">✓</span><span>Email address, if available and granted (email).</span></div>
+        <p className="text-[10px] leading-5 text-muted-foreground">Friends, posts, photos, pages, advertising and other Facebook data are not part of this sign-in design.</p>
+      </div>
+    </div>
+    <button type="button" onClick={() => navigate("/sign-in/facebook/complete", { state: { identifier, demo: true } })} className="mt-5 flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#075f3f]">Continue to preview result <span className="ml-2" aria-hidden="true">→</span></button>
+    <p className="mt-3 text-center text-[11px] leading-5 text-muted-foreground">Demo only. No Meta redirect, consent, access token or identity verification occurs.</p>
+  </AuthFrame>;
+}
+
+export function FacebookSignInCompletePreviewPage() {
+  const location = useLocation();
+  const identifier = location.state?.identifier || "";
+  return <AuthFrame eyebrow="Facebook sign-in · Step 3 of 3" title="Facebook sign-in preview completed" description="You have reviewed the Facebook sign-in steps. No Facebook account was connected and you are not signed in." footer={<>Want another sign-in method? <Link to="/login/continue" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">View sign-in options</Link></>}>
+    <div className="mb-6 flex items-center gap-2" aria-label="Facebook sign-in progress"><span className="h-1.5 flex-1 rounded-full bg-emerald-600" /><span className="h-1.5 flex-1 rounded-full bg-emerald-600" /><span className="h-1.5 flex-1 rounded-full bg-emerald-600" /><span className="ml-1 text-[10px] font-semibold text-muted-foreground">3 / 3</span></div>
+    <div className="rounded-2xl border border-emerald-800/15 bg-emerald-50/60 p-5 text-center dark:border-emerald-300/15 dark:bg-emerald-950/20">
+      <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#1877F2] text-3xl font-bold text-white shadow-sm" aria-hidden="true">f</div>
+      <h2 className="mt-4 text-sm font-semibold text-foreground">Preview complete</h2>
+      {identifier ? <p className="mt-2 break-all text-sm font-semibold text-emerald-800 dark:text-emerald-200">{identifier}</p> : null}
+      <p className="mt-2 text-xs leading-5 text-muted-foreground">Real sign-in requires a Meta developer app, valid app domains and redirect URI, configured OAuth settings, state validation, secure code exchange, token handling and session creation.</p>
+    </div>
+    <Link to="/login" className="mt-5 flex h-12 w-full items-center justify-center rounded-xl border border-border text-sm font-semibold text-foreground transition hover:bg-muted/50">Return to login</Link>
+  </AuthFrame>;
+}
+
 export function AppleSignInEntryPage() {
   const location = useLocation();
   const navigate = useNavigate();
