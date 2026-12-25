@@ -59,6 +59,49 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
       }
     },
 
+    async listGitHubRepositoryBranches(req, res) {
+      if (!githubRepositoryRuntime?.enabled || typeof githubRepositoryRuntime.listBranches !== "function") {
+        return res.status(503).json({
+          success: false,
+          code: "GITHUB_REPOSITORY_UNAVAILABLE",
+          message: "GitHub repository reading is not configured on this server.",
+        });
+      }
+      const owner = typeof req.query?.owner === "string" ? req.query.owner.trim() : "";
+      const repo = typeof req.query?.repo === "string" ? req.query.repo.trim() : "";
+      if (!owner || !repo) {
+        return res.status(400).json({
+          success: false,
+          code: "GITHUB_REPOSITORY_SELECTOR_REQUIRED",
+          message: "Repository owner and repository name are required.",
+        });
+      }
+      try {
+        const branches = await githubRepositoryRuntime.listBranches({ owner, repo });
+        try {
+          await activityService?.record?.({
+            actorUserId: req.auth?.userId,
+            actorType: "USER",
+            module: "AI",
+            action: "ai.chat.github_repository.branches_listed",
+            entityType: "github_repository",
+            outcome: "SUCCESS",
+            requestId: req.requestId || null,
+            details: { repository: `${owner}/${repo}`, branchCount: branches.length },
+          });
+        } catch { /* audit failures must not change branch listing results */ }
+        return res.status(200).json({ success: true, data: { owner, repo, branches } });
+      } catch (error) {
+        const status = Number(error?.statusCode);
+        const safeStatus = status >= 400 && status <= 499 ? status : 502;
+        return res.status(safeStatus).json({
+          success: false,
+          code: error?.code || "GITHUB_BRANCH_LIST_FAILED",
+          message: safeStatus < 500 ? error.message : "GitHub repository branches could not be listed.",
+        });
+      }
+    },
+
     async readGitHubRepository(req, res) {
       if (!githubRepositoryRuntime?.enabled || typeof githubRepositoryRuntime.readRepository !== "function") {
         return res.status(503).json({
