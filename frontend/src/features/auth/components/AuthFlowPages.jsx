@@ -965,7 +965,7 @@ export function PhoneOtpVerificationPage() {
       setError("Enter all 6 digits of the verification code.");
       return;
     }
-    navigate("/sign-in/phone-otp/complete", { state: { phone, demo: true } });
+    navigate("/sign-in/phone-otp/complete", { state: { phone, demo: true, verificationStepComplete: true } });
   }
 
   if (!location.state?.demo || !phone) {
@@ -996,7 +996,7 @@ export function PhoneOtpVerificationPage() {
 export function PhoneOtpCompletePreviewPage() {
   const location = useLocation();
   const phone = location.state?.phone || "";
-  if (!location.state?.demo || !phone) {
+  if (!location.state?.demo || !phone || location.state?.verificationStepComplete !== true) {
     return <AuthFrame eyebrow="Phone verification" title="Verification not started" description="Complete the mobile number and code preview steps first." footer={<Link to="/sign-in/phone-otp" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Start phone sign-in</Link>}>
       <Link to="/sign-in/phone-otp" className="flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] text-sm font-semibold text-white">Enter mobile number</Link>
     </AuthFrame>;
