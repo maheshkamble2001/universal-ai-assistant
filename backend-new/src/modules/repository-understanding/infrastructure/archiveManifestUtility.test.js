@@ -40,11 +40,19 @@ test("rejects symbolic links and non-directory roots", async () => {
   const outside = path.join(root, "..", "outside-manifest-target");
   await fs.writeFile(outside, "outside");
   try {
-    await fs.symlink(outside, path.join(root, "linked-file"));
-    await assert.rejects(
-      createArchiveManifestUtility().build({ extractionPath: root }),
-      (error) => error.code === "ARCHIVE_MANIFEST_SYMLINK_BLOCKED"
-    );
+    let symlinkCreated = false;
+    try {
+      await fs.symlink(outside, path.join(root, "linked-file"));
+      symlinkCreated = true;
+    } catch (error) {
+      if (!["EPERM", "EACCES", "ENOTSUP"].includes(error.code)) throw error;
+    }
+    if (symlinkCreated) {
+      await assert.rejects(
+        createArchiveManifestUtility().build({ extractionPath: root }),
+        (error) => error.code === "ARCHIVE_MANIFEST_SYMLINK_BLOCKED"
+      );
+    }
     await assert.rejects(
       createArchiveManifestUtility().build({ extractionPath: path.join(root, "README.md") }),
       /real directory/
