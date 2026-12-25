@@ -54,7 +54,7 @@ export async function resolveChatStorageAttachments({
     // omits contentType or reports WebM/MP4 using its generic video MIME type.
     const inferredMimeType = mimeFor(fileName, field === "audio" ? "audio" : null);
     const storedMimeType = typeof storedFile?.contentType === "string" ? storedFile.contentType : null;
-    const isAudioContainer = field === "audio" && /\\.(?:webm|mp4)$/i.test(fileName);
+    const isAudioContainer = field === "audio" && /\.(?:webm|mp4)$/i.test(fileName);
     const mimeType = isAudioContainer ? inferredMimeType : storedMimeType || inferredMimeType;
     const attachment = { fileName, dataUrl: "data:" + mimeType + ";base64," + bytes.toString("base64") };
     if (index !== null) {
