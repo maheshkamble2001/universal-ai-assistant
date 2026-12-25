@@ -22,7 +22,7 @@ function fail(message, code, statusCode = 400) {
 }
 
 function shouldSkipPath(relativePath) {
-  const normalized = relativePath.replace(/\\\\/g, "/");
+  const normalized = relativePath.replace(/\\/g, "/");
   const parts = normalized.split("/");
   const baseName = parts.at(-1) || "";
   return SECRET_FILE.test(normalized)
