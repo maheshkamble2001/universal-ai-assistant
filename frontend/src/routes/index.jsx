@@ -17,6 +17,9 @@ const AlternativeSignInPage = lazy(() => import("../features/auth/components/Aut
 const EmailOtpEntryPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.EmailOtpEntryPage })));
 const EmailOtpVerificationPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.EmailOtpVerificationPage })));
 const EmailOtpCompletePreviewPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.EmailOtpCompletePreviewPage })));
+const PasskeyEntryPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.PasskeyEntryPage })));
+const PasskeyVerificationPreviewPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.PasskeyVerificationPreviewPage })));
+const PasskeyCompletePreviewPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.PasskeyCompletePreviewPage })));
 const PhoneOtpEntryPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.PhoneOtpEntryPage })));
 const PhoneOtpVerificationPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.PhoneOtpVerificationPage })));
 const PhoneOtpCompletePreviewPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.PhoneOtpCompletePreviewPage })));
@@ -92,6 +95,9 @@ export default function AppRoutes() {
       <Route path="/sign-in/email-otp" element={<EmailOtpEntryPage />} />
       <Route path="/sign-in/email-otp/verify" element={<EmailOtpVerificationPage />} />
       <Route path="/sign-in/email-otp/complete" element={<EmailOtpCompletePreviewPage />} />
+      <Route path="/sign-in/passkey" element={<PasskeyEntryPage />} />
+      <Route path="/sign-in/passkey/verify" element={<PasskeyVerificationPreviewPage />} />
+      <Route path="/sign-in/passkey/complete" element={<PasskeyCompletePreviewPage />} />
       <Route path="/sign-in/phone-otp" element={<PhoneOtpEntryPage />} />
       <Route path="/sign-in/phone-otp/verify" element={<PhoneOtpVerificationPage />} />
       <Route path="/sign-in/phone-otp/complete" element={<PhoneOtpCompletePreviewPage />} />
