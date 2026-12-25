@@ -78,10 +78,15 @@ test("lists branches for the selected repository through the GitHub App runtime"
     fetchImpl,
   });
   const branches = await runtime.listBranches({ owner: "acme", repo: "widget" });
-  assert.deepEqual(branches, [
-    { name: "main", commitSha: "main-sha", protected: true },
-    { name: "feature/reader", commitSha: "feature-sha", protected: false },
-  ]);
+  assert.deepEqual(branches, {
+    branches: [
+      { name: "main", commitSha: "main-sha", protected: true },
+      { name: "feature/reader", commitSha: "feature-sha", protected: false },
+    ],
+    page: 1,
+    perPage: 100,
+    hasNextPage: false,
+  });
   assert.deepEqual(calls.map((call) => call.method), ["GET", "POST", "GET"]);
 });
 
