@@ -101,7 +101,7 @@
     "test:google-gemini-task-utilities": "node --test src/shared/utilities/googleGeminiTaskUtilities.test.js",
     "test:groq-task-utilities": "node --test src/shared/utilities/groqTaskUtilities.test.js",
     "test:groq-audio-transcription": "node --test src/modules/ai/providers/groq/tests/audioTranscriptionUtility.test.js src/modules/ai/providers/groq/tests/audioTranslationUtility.test.js src/modules/ai/providers/groq/tests/groqModelSetupFactory.test.js tests/unit/modules/ai/application/transcribeChatAudio.test.js tests/unit/modules/ai/application/createMainAIService.test.js",
-    "test:video-understanding": "node --test src/modules/ai/application/processChatVideo.test.js src/modules/ai/application/analyzeChatVideo.test.js src/modules/ai/infrastructure/chat-parsers/videoParser.test.js"
+    "test:video-understanding": "node --test src/modules/ai/application/processChatVideo.test.js src/modules/ai/application/analyzeChatVideo.test.js src/modules/ai/infrastructure/chat-parsers/videoParser.test.js tests/unit/modules/ai/api/createMainAIController.test.js"
   },
   "engines": {
     "node": ">=20.9.0"
