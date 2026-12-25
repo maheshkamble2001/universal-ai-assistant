@@ -12,6 +12,9 @@ import {createDatabaseManagementRouter} from "../modules/databases/api/createDat
 import {createInfrastructureRouter} from "../modules/infrastructure/api/createInfrastructureRouter.js";
 import {createPromptProviderSetupRouter} from "../modules/ai/api/createPromptProviderSetupRouter.js";
 import {createMainAIRouter} from "../modules/ai/api/createMainAIRouter.js";
+import {createZipExtractionUtility} from "../modules/repository-understanding/infrastructure/zipExtractionUtility.js";
+import {createRepositoryContentReader} from "../modules/repository-understanding/infrastructure/repositoryContentReader.js";
+import {createRepositoryArchiveUnderstandingService} from "../modules/repository-understanding/application/repositoryArchiveUnderstandingService.js";
 import {createChatDataRouter} from "../modules/ai/api/createChatDataRouter.js";
 import {createChatDataService} from "../modules/ai/application/createChatDataService.js";
 import {registerApplicationModels} from "../database/models/registerApplicationModels.js";
@@ -354,7 +357,11 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
     message:"User Settings could not initialize. Check database connectivity and backend startup logs."
    }));
   }
-  api.use("/ai",createMainAIRouter({authenticate:identityRuntime.authenticate,mainAIService,chatAIUtilityService,progressService:aiProgressService,chatDataService,activityService,serverStorageRoot:config.serverStorageRoot,providerManager:storageRuntime.providerManager,knowledgeAcquisitionAbility,knowledgeDraftService,ideaGenerationAbility,problemSolvingAbility,researchAbility,criticalThinkingAbility,goalPlanningAbility,progressTrackingAbility,communicationAbility,toolUsageAbility,selfImprovementEvolutionAbility,liveAudioSessionService}));
+  const repositoryArchiveUnderstandingService=createRepositoryArchiveUnderstandingService({
+   zipExtractionUtility:createZipExtractionUtility(),
+   contentReader:createRepositoryContentReader(),
+  });
+  api.use("/ai",createMainAIRouter({authenticate:identityRuntime.authenticate,mainAIService,chatAIUtilityService,progressService:aiProgressService,chatDataService,activityService,serverStorageRoot:config.serverStorageRoot,providerManager:storageRuntime.providerManager,knowledgeAcquisitionAbility,knowledgeDraftService,ideaGenerationAbility,problemSolvingAbility,researchAbility,criticalThinkingAbility,goalPlanningAbility,progressTrackingAbility,communicationAbility,toolUsageAbility,selfImprovementEvolutionAbility,liveAudioSessionService,repositoryArchiveUnderstandingService}));
   api.use("/admin/ai-utilities",createAdminAIUtilityRouter({authenticate:identityRuntime.authenticate,utilityService:aiUtilityService,logger}));
   api.use("/ai/utilities",createChatAIUtilityRouter({authenticate:identityRuntime.authenticate,utilityService:chatAIUtilityService,promptOptimizerService}));
   api.use("/ai/google-models",createGoogleAIModelRouter({authenticate:identityRuntime.authenticate}));
