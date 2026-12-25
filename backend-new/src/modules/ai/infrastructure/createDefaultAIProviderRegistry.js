@@ -10,6 +10,7 @@ import { createOpenAIModelRegistry, resolveOpenAICredentials } from "../provider
 import { createDeepSeekModelRegistry, resolveDeepSeekCredentials } from "../providers/deepseek/utility.js";
 import { createAnthropicModelRegistry, resolveAnthropicCredentials } from "../providers/anthropic/utility.js";
 import { createNvidiaNimModelRegistry, resolveNvidiaNimCredentials } from "../providers/nvidia-nim/utility.js";
+import { createOllamaModelRegistry, resolveOllamaCredentials } from "../providers/ollama/utility.js";
 import { createAIProviderRegistry } from "../application/createAIProviderRegistry.js";
 
 /**
@@ -17,13 +18,14 @@ import { createAIProviderRegistry } from "../application/createAIProviderRegistr
  * are available in backend-new. New providers can be registered without changing
  * the provider-independent registry implementation.
  */
-export function createDefaultAIProviderRegistry({ env = process.env, groqClient, GroqClient, GeminiClient, openAIClient, deepSeekClient, anthropicClient, nvidiaNimClient, credentialResolver = null, rateLimitTelemetry = null } = {}) {
+export function createDefaultAIProviderRegistry({ env = process.env, groqClient, GroqClient, GeminiClient, openAIClient, deepSeekClient, anthropicClient, nvidiaNimClient, ollamaClient, credentialResolver = null, rateLimitTelemetry = null } = {}) {
   const googleGeminiModels = createGoogleGeminiModelRegistry({ env, GeminiClient, credentialResolver });
   const groqModels = createGroqModelRegistry({ env, client: groqClient, GroqClient, credentialResolver, onRateLimitHeaders: rateLimitTelemetry?.record });
   const openAIModels = createOpenAIModelRegistry({ env, client: openAIClient, credentialResolver });
   const deepSeekModels = createDeepSeekModelRegistry({ env, client: deepSeekClient, credentialResolver });
   const anthropicModels = createAnthropicModelRegistry({ env, client: anthropicClient, credentialResolver });
   const nvidiaNimModels = createNvidiaNimModelRegistry({ env, client: nvidiaNimClient, credentialResolver });
+  const ollamaModels = createOllamaModelRegistry({ env, client: ollamaClient });
 
   const resolveCredentialStatus = (providerId, envNames, environmentResolver) => async () => {
     if (!credentialResolver) return environmentResolver({ env });
@@ -61,6 +63,10 @@ export function createDefaultAIProviderRegistry({ env = process.env, groqClient,
       {
         id: "nvidia-nim", name: "NVIDIA NIM", category: "cloud", websiteUrl: "https://www.nvidia.com/en-us/ai/", documentationUrl: "https://docs.nvidia.com/nim/",
         modelRegistry: nvidiaNimModels, getCredentials: () => resolveNvidiaNimCredentials({ env }), resolveCredentials: resolveCredentialStatus("nvidia-nim", ["NVIDIA_API_KEY", "NVIDIA_NIM_API_KEY"], resolveNvidiaNimCredentials),
+      },
+      {
+        id: "ollama", name: "Ollama (Local)", category: "local", websiteUrl: "https://ollama.com/", documentationUrl: "https://docs.ollama.com/",
+        modelRegistry: ollamaModels, getCredentials: () => resolveOllamaCredentials({ env }), resolveCredentials: async () => resolveOllamaCredentials({ env }),
       },
       {
         id: "groq",
