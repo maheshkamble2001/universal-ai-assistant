@@ -1,0 +1,136 @@
+import { useMemo, useRef, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { adminNavigation } from "../../../config/adminNavigation";
+
+const COL = 1000;
+const STEP = 58;
+
+function makeGraph(expanded, query, groupFilter, focusId) {
+  const groups = [...new Set(adminNavigation.map((item) => item.group || "Administration"))];
+  const nodes = [], edges = [], heights = [28, 28, 28], visibleGroups = [];
+  groups.forEach((group, index) => {
+    if (groupFilter !== "all" && groupFilter !== group) return;
+    const sections = adminNavigation.filter((item) => (item.group || "Administration") === group)
+      .filter((section) => !focusId || section.id === focusId)
+      .filter((section) => !query || section.label.toLowerCase().includes(query) || section.children?.some((child) => child.label.toLowerCase().includes(query)));
+    if (!sections.length) return;
+    const col = index % 3, x = 32 + col * COL, y = heights[col], groupId = `group-${index}`;
+    nodes.push({ id: groupId, type: "group", label: group, x, y, w: 270, h: 54 });
+    visibleGroups.push({ label: group, x, y });
+    let sy = y + 78;
+    sections.forEach((section) => {
+      const sectionMatch = query && section.label.toLowerCase().includes(query);
+      const children = (section.children || []).filter((child) => !query || sectionMatch || child.label.toLowerCase().includes(query));
+      const open = expanded.has(section.id) || Boolean(query);
+      const sn = { id: section.id, type: "section", label: section.label, x: x + 28, y: sy, w: 300, h: 54, open, count: section.children?.length || 0, path: section.path };
+      nodes.push(sn);
+      edges.push({ id: `e-${groupId}-${section.id}`, x1: x + 135, y1: y + 54, x2: sn.x + 150, y2: sy });
+      let cy = sy + 70;
+      if (open) children.forEach((child) => {
+        const cn = { id: child.id, type: "child", label: child.label, x: x + 390, y: cy, w: 310, h: 48, path: child.path, status: child.path ? "ACTIVE" : "PLANNED", sectionId: section.id };
+        nodes.push(cn);
+        edges.push({ id: `e-${section.id}-${child.id}`, x1: sn.x + sn.w, y1: sy + 27, x2: cn.x, y2: cy + 24 });
+        cy += STEP;
+      });
+      sy += (open ? 78 + Math.max(0, children.length - 1) * STEP : 86) + 30;
+    });
+    heights[col] = sy + 24;
+  });
+  return { nodes, edges, groups: visibleGroups, width: 3040, height: Math.max(900, ...heights) + 30 };
+}
+
+export default function AdminNavigationExplorerPage() {
+  const navigate = useNavigate(), location = useLocation(), drag = useRef(null);
+  const [search, setSearch] = useState("");
+  const [groupFilter, setGroupFilter] = useState("all");
+  const [expanded, setExpanded] = useState(() => new Set(adminNavigation.filter((item) => item.children?.length).map((item) => item.id)));
+  const [zoom, setZoom] = useState(0.72), [pan, setPan] = useState({ x: 0, y: 0 });
+  const [selectedSection, setSelectedSection] = useState("");
+  const [selectedNode, setSelectedNode] = useState("");
+  const [focusId, setFocusId] = useState("");
+  const groups = useMemo(() => [...new Set(adminNavigation.map((item) => item.group || "Administration"))], []);
+  const graph = useMemo(() => makeGraph(expanded, search.trim().toLowerCase(), groupFilter, focusId), [expanded, search, groupFilter, focusId]);
+  const active = useMemo(() => {
+    for (const section of adminNavigation) {
+      if (section.path === location.pathname) return { group: section.group, section: section.label, page: section.label };
+      const child = section.children?.find((item) => item.path === location.pathname);
+      if (child) return { group: section.group, section: section.label, page: child.label };
+    }
+    return null;
+  }, [location.pathname]);
+
+  function clickNode(node) {
+    setSelectedNode(node.id);
+    if (node.type === "group") { setGroupFilter(node.label); setFocusId(""); return; }
+    if (node.type === "section") {
+      setSelectedSection(node.id);
+      if (node.path) navigate(node.path);
+      else setExpanded((current) => { const next = new Set(current); next.has(node.id) ? next.delete(node.id) : next.add(node.id); return next; });
+      return;
+    }
+    setSelectedSection(node.sectionId);
+    if (node.path) navigate(node.path);
+  }
+  function beginPan(event) {
+    if (event.button !== 0 || event.target.closest("button,input,select")) return;
+    drag.current = { x: event.clientX - pan.x, y: event.clientY - pan.y };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+  function movePan(event) { if (drag.current) setPan({ x: event.clientX - drag.current.x, y: event.clientY - drag.current.y }); }
+  function zoomBy(delta) { setZoom((value) => Math.min(1.2, Math.max(0.38, Number((value + delta).toFixed(2))))); }
+  function focusSelected() {
+    if (!selectedSection) return;
+    setFocusId(selectedSection); setGroupFilter("all"); setSearch("");
+    setExpanded((current) => new Set([...current, selectedSection])); setPan({ x: 0, y: 0 });
+  }
+  function reset() { setZoom(0.72); setPan({ x: 0, y: 0 }); setGroupFilter("all"); setSearch(""); setFocusId(""); }
+
+  return <div className="space-y-4">
+    <section className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-5 lg:flex-row lg:items-center lg:justify-between">
+      <div><p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-emerald-700 dark:text-emerald-400"><span className="h-2 w-2 rounded-full bg-emerald-500"/>Admin architecture explorer</p>
+        <h2 className="mt-1 text-xl font-bold text-foreground sm:text-2xl">Navigation Tree & Graph</h2>
+        <p className="mt-1 text-sm text-muted-foreground">Explore Admin sections, expand their pages and navigate directly to active routes.</p>
+      </div>
+      <div className="flex flex-wrap gap-2 text-[11px] font-semibold"><span className="rounded-full border border-emerald-600/30 bg-emerald-600/10 px-3 py-1.5 text-emerald-700 dark:text-emerald-300">Active route</span><span className="rounded-full border border-border px-3 py-1.5 text-muted-foreground">Planned page</span><span className="rounded-full border border-border px-3 py-1.5 text-muted-foreground">Drag to pan</span></div>
+    </section>
+
+    <section className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-3 shadow-sm lg:flex-row lg:items-center">
+      <label className="relative min-w-0 flex-1"><span className="sr-only">Search navigation</span><span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">⌕</span>
+        <input value={search} onChange={(event) => { setSearch(event.target.value); setFocusId(""); }} placeholder="Search Admin pages and sections..." className="h-10 w-full rounded-xl border border-border bg-background pl-9 pr-3 text-sm text-foreground outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/15"/>
+      </label>
+      <select aria-label="Filter navigation group" value={groupFilter} onChange={(event) => { setGroupFilter(event.target.value); setFocusId(""); }} className="h-10 rounded-xl border border-border bg-background px-3 text-sm text-foreground sm:min-w-52"><option value="all">All Admin areas</option>{groups.map((group) => <option key={group} value={group}>{group}</option>)}</select>
+      <div className="flex flex-wrap gap-1.5">
+        <button type="button" onClick={() => setExpanded(new Set(adminNavigation.map((item) => item.id)))} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold text-foreground hover:bg-background">Expand all</button>
+        <button type="button" onClick={() => setExpanded(new Set())} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold text-foreground hover:bg-background">Collapse all</button>
+        <button type="button" disabled={!selectedSection} onClick={focusSelected} className="rounded-lg border border-emerald-700/30 px-3 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-700/10 disabled:opacity-40 dark:text-emerald-300">Focus selected</button>
+      </div>
+    </section>
+
+    <section className="overflow-hidden rounded-2xl border border-border bg-background shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-card/90 px-3 py-2.5 sm:px-4">
+        <div className="min-w-0 text-xs text-muted-foreground">{active ? <span className="flex flex-wrap gap-1.5"><span>Admin</span><span>/</span><span>{active.group}</span><span>/</span><span>{active.section}</span><span>/</span><strong className="text-foreground">{active.page}</strong></span> : "Admin / Navigation overview"}{focusId && <span className="ml-2 font-semibold text-emerald-700">Focus mode</span>}</div>
+        <div className="flex items-center gap-1.5"><button type="button" onClick={() => zoomBy(-0.08)} aria-label="Zoom out" className="h-8 w-8 rounded-lg border border-border font-bold">−</button><span className="w-12 text-center text-xs font-semibold tabular-nums text-muted-foreground">{Math.round(zoom * 100)}%</span><button type="button" onClick={() => zoomBy(0.08)} aria-label="Zoom in" className="h-8 w-8 rounded-lg border border-border font-bold">+</button><button type="button" onClick={reset} className="ml-1 rounded-lg border border-border px-3 py-2 text-xs font-semibold">Reset view</button></div>
+      </div>
+      <div className="relative h-[68vh] min-h-[520px] cursor-grab overflow-hidden bg-[radial-gradient(circle,hsl(var(--border))_1px,transparent_1px)] [background-size:22px_22px] active:cursor-grabbing" onPointerDown={beginPan} onPointerMove={movePan} onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}>
+        <div className="absolute left-0 top-0 origin-top-left will-change-transform" style={{ width: graph.width, height: graph.height, transform: `translate(${pan.x}px,${pan.y}px) scale(${zoom})` }}>
+          <svg className="pointer-events-none absolute inset-0 overflow-visible" width={graph.width} height={graph.height} aria-hidden="true">{graph.edges.map((edge) => <path key={edge.id} d={`M ${edge.x1} ${edge.y1} C ${edge.x1 + 65} ${edge.y1}, ${edge.x2 - 65} ${edge.y2}, ${edge.x2} ${edge.y2}`} fill="none" stroke="currentColor" strokeOpacity=".22" strokeWidth="1.5"/>)}</svg>
+          {graph.nodes.map((node) => {
+            const planned = node.type === "child" && node.status === "PLANNED";
+            const current = node.path === location.pathname;
+            const selected = selectedNode === node.id;
+            return <button key={node.id} type="button" disabled={planned} onClick={() => clickNode(node)} title={planned ? "Planned for a future development phase" : node.path || node.label}
+              className={`absolute flex items-center gap-3 rounded-xl border px-3 text-left shadow-sm transition-all ${node.type === "group" ? "border-slate-700 bg-slate-900 text-white hover:bg-slate-800" : node.type === "section" ? "border-emerald-700/30 bg-emerald-700/10 text-foreground hover:border-emerald-600" : planned ? "cursor-not-allowed border-border/70 bg-card/60 text-muted-foreground/60" : "border-border bg-card text-foreground hover:border-emerald-600 hover:bg-emerald-700/5"} ${current || selected ? "ring-2 ring-emerald-500 ring-offset-2 ring-offset-background" : ""}`}
+              style={{ left: node.x, top: node.y, width: node.w, height: node.h }}>
+              <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-xs font-bold ${node.type === "group" ? "bg-white/10 text-emerald-300" : "bg-background text-emerald-700 dark:text-emerald-300"}`}>{node.type === "group" ? "⌘" : node.type === "section" ? (node.open ? "−" : "+") : planned ? "·" : "↗"}</span>
+              <span className="min-w-0 flex-1"><span className="block truncate text-xs font-semibold">{node.label}</span>{node.type === "section" && <span className="mt-0.5 block text-[10px] text-muted-foreground">{node.count} pages · {node.open ? "expanded" : "collapsed"}</span>}{node.type === "child" && <span className={`mt-0.5 block text-[9px] font-bold uppercase tracking-wider ${planned ? "text-muted-foreground/60" : "text-emerald-700 dark:text-emerald-400"}`}>{planned ? "Planned" : "Open page"}</span>}</span>
+              {node.type === "group" && <span className="text-[9px] font-bold uppercase tracking-wider text-emerald-300">Group</span>}
+            </button>;
+          })}
+        </div>
+        <div className="absolute bottom-3 left-3 rounded-lg border border-border bg-card/90 px-3 py-2 text-[10px] text-muted-foreground shadow-sm backdrop-blur">{graph.nodes.filter((n) => n.type === "section").length} sections · {graph.nodes.filter((n) => n.type === "child").length} pages shown</div>
+        <div className="absolute bottom-3 right-3 max-h-36 w-56 overflow-auto rounded-xl border border-border bg-card/95 p-2 shadow-lg backdrop-blur"><p className="mb-1.5 px-1 text-[9px] font-bold uppercase tracking-[0.14em] text-muted-foreground">Navigation minimap</p><div className="grid grid-cols-2 gap-1">{groups.map((group) => <button key={group} type="button" onClick={() => { const target = graph.groups.find((item) => item.label === group); if (target) { setGroupFilter(group); setFocusId(""); setPan({ x: -target.x * zoom + 40, y: -target.y * zoom + 60 }); } }} className={`truncate rounded-md px-2 py-1.5 text-left text-[9px] font-semibold ${groupFilter === group ? "bg-emerald-700 text-white" : "bg-background text-muted-foreground hover:bg-emerald-700/10"}`}>{group}</button>)}</div></div>
+      </div>
+    </section>
+    <p className="text-xs leading-relaxed text-muted-foreground">Graph data comes from the existing Admin navigation configuration. Active pages open their existing routes; planned items remain visible but are disabled. No backend or database changes are required.</p>
+  </div>;
+}

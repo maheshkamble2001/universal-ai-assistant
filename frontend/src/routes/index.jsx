@@ -73,6 +73,7 @@ const ChatPage = lazy(() => import("../features/chat"));
 const StorageManagementPage = lazy(() => import("../features/storage/pages/StorageManagementPage.jsx"));
 const AdminDashboard = lazy(() => import("../features/admin-shell/dashboard"));
 const WorkflowManagementPage = lazy(() => import("../features/admin-shell/pages/WorkflowManagementPage"));
+const AdminNavigationExplorerPage = lazy(() => import("../features/admin-shell/pages/AdminNavigationExplorerPage"));
 const AIIoManagementPage = lazy(() => import("../features/admin-shell/pages/AIIoManagementPage"));
 const AetherManagementCataloguePage = lazy(() => import("../features/admin-shell/pages/AetherManagementCataloguePage"));
 const AetherManagementDetailPage = lazy(() => import("../features/admin-shell/pages/AetherManagementDetailPage"));
@@ -206,6 +207,7 @@ export default function AppRoutes() {
         <Route element={<AdminLayout />}>
           <Route index element={<AdminDashboard />} />
           <Route path="workflow-management" element={<WorkflowManagementPage />} />
+          <Route path="navigation-explorer" element={<AdminNavigationExplorerPage />} />
           <Route path="ai-io-management" element={<AIIoManagementPage />} />
           <Route path="aether-management" element={<AetherManagementCataloguePage />} />
           <Route path="aether-management/:managementId" element={<AetherManagementDetailPage />} />

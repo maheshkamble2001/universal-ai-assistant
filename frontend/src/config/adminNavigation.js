@@ -407,12 +407,21 @@ export const adminNavigation = [
       (item) => item.id === "workflow-builder", "project-mapping");
     return section ? {
       ...section,
-      children: section.children.map((item) => ({
-        ...item,
-        label: "Project Mapping & Relationships",
-        pageTitle: "Aether Project Mapping & Relationships",
-        description: "Static project architecture, relationships and change impact analysis.",
-      })),
+      children: [
+        ...section.children.map((item) => ({
+          ...item,
+          label: "Project Mapping & Relationships",
+          pageTitle: "Aether Project Mapping & Relationships",
+          description: "Static project architecture, relationships and change impact analysis.",
+        })),
+        {
+          id: "admin-navigation-explorer",
+          label: "Admin Navigation Explorer",
+          path: "/admin/navigation-explorer",
+          pageTitle: "Admin Navigation Explorer",
+          description: "Interactive tree and graph explorer for all Admin navigation areas.",
+        },
+      ],
     } : null;
   })(),
   takeSection("workflow-automation", "Platform & Integrations", "Workflow Automation",
