@@ -65,7 +65,7 @@ export function createRepositoryContentReader({
     let textCharacters = 0;
 
     for (const entry of candidates) {
-      if (included.length >= limits.maxFiles) {
+      if (processedFiles >= limits.maxFiles) {
         skipped.push({ path: entry.path, reason: "file-count-limit" });
         continue;
       }
@@ -78,7 +78,7 @@ export function createRepositoryContentReader({
         continue;
       }
 
-      const absolutePath = path.resolve(manifest.rootPath, entry.path);
+      processedFiles += 1;\n      const absolutePath = path.resolve(manifest.rootPath, entry.path);
       const relative = path.relative(manifest.rootPath, absolutePath);
       if (relative.startsWith("..") || path.isAbsolute(relative)) {
         throw fail("A manifest entry resolved outside the extracted repository.", "REPOSITORY_CONTENT_PATH_UNSAFE");
