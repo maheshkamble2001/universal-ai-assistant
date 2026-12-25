@@ -118,7 +118,7 @@ export function getAIUtilityDefinition(scope, key) {
 }
 
 export const AI_UTILITY_LIMITS = Object.freeze({
-  maxInputLength: 12000,
+  maxInputLength: 120_000,
   maxConversationMessages: 20,
   maxConversationMessageLength: 8000,
   responseLanguages: ["auto", "en", "mr", "hi"],
