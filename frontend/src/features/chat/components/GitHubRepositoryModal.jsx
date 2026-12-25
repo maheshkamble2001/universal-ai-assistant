@@ -197,6 +197,13 @@ export default function GitHubRepositoryModal({ onUseInChat, disabled = false })
             </header>
 
             <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
+              <label className="grid gap-1.5">
+                <span className="text-xs font-medium text-gray-300">Search repositories</span>
+                <div className="relative">
+                  <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
+                  <input value={repositorySearch} onChange={(event) => setRepositorySearch(event.target.value)} placeholder="Filter by repository name..." className="w-full rounded-xl border border-gray-700 bg-gray-900 py-2.5 pl-9 pr-3 text-sm text-gray-100 outline-none placeholder:text-gray-600 focus:border-emerald-700" />
+                </div>
+              </label>
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="grid min-w-0 gap-1.5">
                   <span className="flex items-center gap-2 text-xs font-medium text-gray-300"><FolderGit2 size={14} /> Repository</span>
