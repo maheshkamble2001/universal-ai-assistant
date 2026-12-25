@@ -26,6 +26,9 @@ const SecurityKeyCompletePreviewPage = lazy(() => import("../features/auth/compo
 const GoogleSignInEntryPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.GoogleSignInEntryPage })));
 const GoogleSignInAuthorizationPreviewPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.GoogleSignInAuthorizationPreviewPage })));
 const GoogleSignInCompletePreviewPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.GoogleSignInCompletePreviewPage })));
+const MicrosoftSignInEntryPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.MicrosoftSignInEntryPage })));
+const MicrosoftSignInAuthorizationPreviewPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.MicrosoftSignInAuthorizationPreviewPage })));
+const MicrosoftSignInCompletePreviewPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.MicrosoftSignInCompletePreviewPage })));
 const PhoneOtpEntryPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.PhoneOtpEntryPage })));
 const PhoneOtpVerificationPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.PhoneOtpVerificationPage })));
 const PhoneOtpCompletePreviewPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.PhoneOtpCompletePreviewPage })));
@@ -110,6 +113,9 @@ export default function AppRoutes() {
       <Route path="/sign-in/google" element={<GoogleSignInEntryPage />} />
       <Route path="/sign-in/google/authorize" element={<GoogleSignInAuthorizationPreviewPage />} />
       <Route path="/sign-in/google/complete" element={<GoogleSignInCompletePreviewPage />} />
+      <Route path="/sign-in/microsoft" element={<MicrosoftSignInEntryPage />} />
+      <Route path="/sign-in/microsoft/authorize" element={<MicrosoftSignInAuthorizationPreviewPage />} />
+      <Route path="/sign-in/microsoft/complete" element={<MicrosoftSignInCompletePreviewPage />} />
       <Route path="/sign-in/phone-otp" element={<PhoneOtpEntryPage />} />
       <Route path="/sign-in/phone-otp/verify" element={<PhoneOtpVerificationPage />} />
       <Route path="/sign-in/phone-otp/complete" element={<PhoneOtpCompletePreviewPage />} />
