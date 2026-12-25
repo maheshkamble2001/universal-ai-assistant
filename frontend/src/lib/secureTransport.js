@@ -67,6 +67,8 @@ async function createSession(token = null, { anonymousSession = false } = {}) {
       !result?.data?.serverPublicKey || !result?.data?.salt) {
     const error = new Error(result?.message || 'Unable to establish an encrypted API session.');
     error.status = response.status;
+    error.code = result?.code || null;
+    error.data = result;
     throw error;
   }
 
@@ -235,6 +237,7 @@ export async function secureApiRequest(endpoint, options = {}) {
     if (!response.ok) {
       const error = new Error(result?.message || 'Request failed (' + response.status + ').');
       error.status = response.status;
+      error.code = result?.code || null;
       error.data = result;
       throw error;
     }
@@ -265,6 +268,7 @@ export async function secureApiBlobRequest(endpoint, options = {}) {
     if (!response.ok) {
       const error = new Error(result?.message || 'Binary request failed (' + response.status + ').');
       error.status = response.status;
+      error.code = result?.code || null;
       error.data = result;
       throw error;
     }
@@ -369,6 +373,7 @@ export async function secureApiStreamRequest(endpoint, options = {}) {
       if (!response.ok || payload?.success === false) {
         const error = new Error(payload?.message || "Live event stream request failed (" + response.status + ").");
         error.status = response.status;
+        error.code = payload?.code || null;
         error.data = payload;
         throw error;
       }
