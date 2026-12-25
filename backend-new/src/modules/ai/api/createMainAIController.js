@@ -35,6 +35,69 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
   }
 
   return Object.freeze({
+    async transcribeAudio(req, res) {
+      if (typeof mainAIService.transcribeAudio !== "function") {
+        return res.status(503).json({
+          success: false,
+          code: "AI_AUDIO_TRANSCRIPTION_UNAVAILABLE",
+          message: "Voice transcription is not configured.",
+        });
+      }
+      const responseLanguage = req.body?.responseLanguage ?? "auto";
+      if (!["auto", "en", "mr", "hi"].includes(responseLanguage)) {
+        return res.status(400).json({
+          success: false,
+          code: "CHAT_LANGUAGE_INVALID",
+          message: "Supported response languages are auto, en, mr and hi.",
+        });
+      }
+      const actorUserId = req.auth?.userId ?? null;
+      const requestId = req.requestId || req.id || req.headers?.["x-request-id"] || null;
+      const recordAudioEvent = async (action, outcome, details = {}) => {
+        try {
+          await activityService?.record?.({
+            actorUserId,
+            actorType: ["ai.chat.audio.received", "ai.chat.audio.validated"].includes(action) ? "USER" : "AI",
+            module: "AI",
+            action,
+            entityType: "voice_transcription",
+            outcome,
+            requestId,
+            details,
+          });
+        } catch { /* voice transcription audit must never interrupt the request */ }
+      };
+      try {
+        const audio = await processChatAudio({
+          rawAudio: req.body?.audio,
+          canTranscribe: true,
+          recordEvent: recordAudioEvent,
+        });
+        if (!audio) {
+          return res.status(400).json({
+            success: false,
+            code: "CHAT_AUDIO_REQUIRED",
+            message: "Record or provide an audio clip to transcribe.",
+          });
+        }
+        const result = await transcribeChatAudio({
+          audio,
+          mainAIService,
+          responseLanguage,
+          recordEvent: recordAudioEvent,
+        });
+        return res.status(200).json({ success: true, data: { transcript: result.transcript } });
+      } catch (error) {
+        const status = Number(error?.statusCode);
+        return res.status(status >= 400 && status <= 599 ? status : 502).json({
+          success: false,
+          code: error?.code || "AI_AUDIO_TRANSCRIPTION_FAILED",
+          message: error?.message || "Voice input could not be transcribed.",
+          ...(requestId ? { requestId } : {}),
+        });
+      }
+    },
+
     async status(_req, res) {
       try {
         return res.status(200).json({ success: true, data: await mainAIService.getStatus() });
