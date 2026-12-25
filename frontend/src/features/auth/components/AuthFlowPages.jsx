@@ -1248,7 +1248,7 @@ export function SecurityKeyVerificationPreviewPage() {
         <li className="flex gap-2"><span className="font-semibold text-emerald-700">3.</span> The server validates the signature, credential and relying-party details.</li>
       </ol>
     </div>
-    <button type="button" onClick={() => navigate("/sign-in/security-key/complete", { state: { email, demo: true } })} className="mt-5 flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#075f3f]">Continue to preview result <span className="ml-2" aria-hidden="true">→</span></button>
+    <button type="button" onClick={() => navigate("/sign-in/security-key/complete", { state: { email, demo: true, verificationStepComplete: true } })} className="mt-5 flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#075f3f]">Continue to preview result <span className="ml-2" aria-hidden="true">→</span></button>
     <p className="mt-4 text-center text-[11px] leading-5 text-muted-foreground">Demo only. No WebAuthn request, hardware access, key challenge, cryptographic validation or session creation occurs.</p>
   </AuthFrame>;
 }
@@ -1256,7 +1256,7 @@ export function SecurityKeyVerificationPreviewPage() {
 export function SecurityKeyCompletePreviewPage() {
   const location = useLocation();
   const email = location.state?.email || "";
-  if (!location.state?.demo) {
+  if (!location.state?.demo || location.state?.verificationStepComplete !== true) {
     return <AuthFrame eyebrow="Security key sign-in" title="Preview not started" description="Complete the account and security key preview steps first." footer={<Link to="/sign-in/security-key" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Start security key sign-in</Link>}>
       <Link to="/sign-in/security-key" className="flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] text-sm font-semibold text-white">Start security key preview</Link>
     </AuthFrame>;
