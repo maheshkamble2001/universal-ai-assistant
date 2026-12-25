@@ -106,6 +106,70 @@ export function SignupEmailDetailsPage() {
   </AuthFrame>;
 }
 
+
+export function SignupEmailPasswordPage() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const name = location.state?.name || "";
+  const email = location.state?.email || "";
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState("");
+
+  if (!location.state?.demo || !name || !email) {
+    return <AuthFrame eyebrow="Email registration" title="Start with your details" description="Complete the basic details step before creating your password." footer={<Link to="/signup" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Back to sign up</Link>}>
+      <Link to="/signup/email/details" className="flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] text-sm font-semibold text-white">Enter your details</Link>
+    </AuthFrame>;
+  }
+
+  function handleContinue(event) {
+    event.preventDefault();
+    if (password.length < 8) {
+      setError("Use at least 8 characters for your password.");
+      return;
+    }
+    if (!/[A-Za-z]/.test(password) || !/[0-9]/.test(password)) {
+      setError("Include at least one letter and one number.");
+      return;
+    }
+    if (password !== confirmPassword) {
+      setError("Your passwords do not match.");
+      return;
+    }
+    navigate("/verify-email", { state: { name, email, demo: true, passwordConfigured: true } });
+  }
+
+  return <AuthFrame eyebrow="Email registration · Step 3" title="Create your password" description="Choose a strong password to protect your Aether account.">
+    <div className="mb-6 flex items-center gap-2" aria-label="Email registration progress">
+      <span className="h-1.5 flex-1 rounded-full bg-emerald-600" />
+      <span className="h-1.5 flex-1 rounded-full bg-emerald-600" />
+      <span className="h-1.5 flex-1 rounded-full bg-emerald-600" />
+      <span className="h-1.5 flex-1 rounded-full bg-muted" />
+      <span className="ml-1 text-[10px] font-semibold text-muted-foreground">3 / 4</span>
+    </div>
+    <div className="mb-4 rounded-xl border border-border bg-muted/20 px-3 py-2.5">
+      <p className="text-[11px] text-muted-foreground">Creating account for</p>
+      <p className="mt-0.5 break-all text-sm font-semibold text-foreground">{email}</p>
+    </div>
+    <form className="space-y-4" onSubmit={handleContinue} noValidate>
+      <label className="block space-y-2">
+        <span className="text-sm font-medium text-foreground">Password</span>
+        <div className="relative">
+          <input type={showPassword ? "text" : "password"} value={password} onChange={event => { setPassword(event.target.value); setError(""); }} autoComplete="new-password" required placeholder="At least 8 characters" className="h-12 w-full rounded-xl border border-border bg-background px-4 pr-20 text-sm text-foreground outline-none transition focus:border-emerald-700 focus:ring-4 focus:ring-emerald-700/10" />
+          <button type="button" onClick={() => setShowPassword(value => !value)} className="absolute inset-y-0 right-3 my-auto h-8 rounded-md px-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-950/40">{showPassword ? "Hide" : "Show"}</button>
+        </div>
+        <span className="block text-[11px] text-muted-foreground">At least 8 characters, including a letter and a number.</span>
+      </label>
+      <label className="block space-y-2"><span className="text-sm font-medium text-foreground">Confirm password</span><input type="password" value={confirmPassword} onChange={event => { setConfirmPassword(event.target.value); setError(""); }} autoComplete="new-password" required placeholder="Re-enter your password" className="h-12 w-full rounded-xl border border-border bg-background px-4 text-sm text-foreground outline-none transition focus:border-emerald-700 focus:ring-4 focus:ring-emerald-700/10" /></label>
+      {error ? <p role="alert" className="rounded-lg border border-red-300/60 bg-red-50 px-3 py-2.5 text-xs text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300">{error}</p> : null}
+      <button type="submit" className="flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#075f3f] focus:outline-none focus:ring-2 focus:ring-emerald-600/40">Continue to email verification <span className="ml-2" aria-hidden="true">→</span></button>
+      <Link to="/signup/email/details" state={{ name, email, demo: true }} className="flex h-11 w-full items-center justify-center rounded-xl border border-border text-sm font-semibold text-foreground transition hover:bg-muted/50">Back to basic details</Link>
+      <p className="text-center text-[11px] leading-5 text-muted-foreground">UI preview only. Your password is validated in this screen but is not saved or sent to a server.</p>
+    </form>
+  </AuthFrame>;
+}
+
 export function SignupMethodPage() {
   const { method } = useParams();
   const selected = signupMethods.find(item => item.id === method);
