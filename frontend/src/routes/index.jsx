@@ -23,6 +23,9 @@ const PasskeyCompletePreviewPage = lazy(() => import("../features/auth/component
 const SecurityKeyEntryPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.SecurityKeyEntryPage })));
 const SecurityKeyVerificationPreviewPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.SecurityKeyVerificationPreviewPage })));
 const SecurityKeyCompletePreviewPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.SecurityKeyCompletePreviewPage })));
+const GoogleSignInEntryPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.GoogleSignInEntryPage })));
+const GoogleSignInAuthorizationPreviewPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.GoogleSignInAuthorizationPreviewPage })));
+const GoogleSignInCompletePreviewPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.GoogleSignInCompletePreviewPage })));
 const PhoneOtpEntryPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.PhoneOtpEntryPage })));
 const PhoneOtpVerificationPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.PhoneOtpVerificationPage })));
 const PhoneOtpCompletePreviewPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.PhoneOtpCompletePreviewPage })));
@@ -104,6 +107,9 @@ export default function AppRoutes() {
       <Route path="/sign-in/security-key" element={<SecurityKeyEntryPage />} />
       <Route path="/sign-in/security-key/verify" element={<SecurityKeyVerificationPreviewPage />} />
       <Route path="/sign-in/security-key/complete" element={<SecurityKeyCompletePreviewPage />} />
+      <Route path="/sign-in/google" element={<GoogleSignInEntryPage />} />
+      <Route path="/sign-in/google/authorize" element={<GoogleSignInAuthorizationPreviewPage />} />
+      <Route path="/sign-in/google/complete" element={<GoogleSignInCompletePreviewPage />} />
       <Route path="/sign-in/phone-otp" element={<PhoneOtpEntryPage />} />
       <Route path="/sign-in/phone-otp/verify" element={<PhoneOtpVerificationPage />} />
       <Route path="/sign-in/phone-otp/complete" element={<PhoneOtpCompletePreviewPage />} />
