@@ -27,14 +27,14 @@ function makeGraph(expanded, query, groupFilter, focusId) {
       const sectionX = x + 12, sectionY = y;
       const sn = { id: section.id, type: "section", label: section.label, icon: section.icon || "▦", x: sectionX, y: sectionY, w: 440, h: 46, open, count: section.children?.length || 0, visibleCount: children.length, path: section.path };
       nodes.push(sn);
-      edges.push({ id: `e-${groupId}-${section.id}`, x1: x + 220, y1: groupY + 38, x2: sectionX + 220, y2: sectionY });
+      edges.push({ id: `e-${groupId}-${section.id}`, from: groupId, to: section.id, x1: x + 220, y1: groupY + 38, x2: sectionX + 220, y2: sectionY });
       y += 66;
       if (open && children.length) {
         const child = children[0];
         const childX = sectionX + 28, childY = y;
         const cn = { id: child.id, type: "child", label: child.label, icon: child.icon || "↳", x: childX, y: childY, w: 412, h: 40, path: child.path, status: child.path ? "ACTIVE" : "PLANNED", sectionId: section.id };
         nodes.push(cn);
-        edges.push({ id: `e-${section.id}-${child.id}`, x1: sectionX + 220, y1: sectionY + 46, x2: childX + 206, y2: childY });
+        edges.push({ id: `e-${section.id}-${child.id}`, from: section.id, to: child.id, x1: sectionX + 220, y1: sectionY + 46, x2: childX + 206, y2: childY });
         y += 58;
       } else {
         y += 14;
@@ -119,7 +119,7 @@ export default function AdminNavigationExplorerPage() {
       </div>
       <div className="relative min-h-0 flex-1 cursor-grab overflow-auto bg-[radial-gradient(circle,hsl(var(--border))_1px,transparent_1px)] [background-size:22px_22px] active:cursor-grabbing" onPointerDown={beginPan} onPointerMove={movePan} onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}>
         <div className="absolute left-0 top-0 origin-top-left will-change-transform" style={{ width: graph.width, height: graph.height, transform: `translate(${pan.x}px,${pan.y}px) scale(${zoom})` }}>
-          <svg className="pointer-events-none absolute inset-0 overflow-visible" width={graph.width} height={graph.height} aria-hidden="true">{graph.edges.map((edge) => { const midY = edge.y1 + (edge.y2 - edge.y1) / 2; return <g key={edge.id}><path d={`M ${edge.x1} ${edge.y1} V ${midY} H ${edge.x2} V ${edge.y2}`} fill="none" stroke="currentColor" strokeOpacity=".28" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/><circle cx={edge.x2} cy={edge.y2} r="3.5" fill="#10b981" fillOpacity=".85"/><circle cx={edge.x1} cy={edge.y1} r="2.5" fill="currentColor" fillOpacity=".35"/></g>; })}</svg>
+          <svg className="pointer-events-none absolute inset-0 overflow-visible" width={graph.width} height={graph.height} aria-hidden="true"><defs><linearGradient id="pipeline-rail-gradient" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stopColor="#64748b" stopOpacity=".42"/><stop offset="48%" stopColor="#10b981" stopOpacity=".9"/><stop offset="100%" stopColor="#64748b" stopOpacity=".48"/></linearGradient><filter id="pipeline-rail-glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="3" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>{graph.edges.map((edge) => { const midY = edge.y1 + (edge.y2 - edge.y1) / 2; const d = `M ${edge.x1} ${edge.y1} V ${midY} H ${edge.x2} V ${edge.y2}`; const emphasized = selectedNode === edge.from || selectedNode === edge.to; return <g key={edge.id} className="transition-opacity duration-300" opacity={selectedNode && !emphasized ? 0.38 : 1}><path d={d} fill="none" stroke="#020617" strokeOpacity=".18" strokeWidth="9" strokeLinecap="round" strokeLinejoin="round" transform="translate(0 2)"/><path d={d} fill="none" stroke="url(#pipeline-rail-gradient)" strokeOpacity={emphasized ? "1" : ".78"} strokeWidth={emphasized ? "4.5" : "3.5"} strokeLinecap="round" strokeLinejoin="round" filter={emphasized ? "url(#pipeline-rail-glow)" : undefined}/><path d={d} fill="none" stroke="#ffffff" strokeOpacity={emphasized ? ".58" : ".28"} strokeWidth="1" strokeLinecap="round" strokeLinejoin="round"/><circle cx={edge.x2} cy={edge.y2} r={emphasized ? "7" : "5.5"} fill="#064e3b" fillOpacity=".2"/><circle cx={edge.x2} cy={edge.y2} r={emphasized ? "4.5" : "3.5"} fill="#10b981" stroke="#d1fae5" strokeWidth="1.2"/><circle cx={edge.x1} cy={edge.y1} r="3.5" fill="#64748b" stroke="#e2e8f0" strokeWidth="1"/></g>; })}</svg>
           {graph.nodes.map((node) => {
             const planned = node.type === "child" && node.status === "PLANNED";
             const current = node.path === location.pathname;
