@@ -287,7 +287,7 @@ export function PhoneOtpCompletePreviewPage() {
       <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-2xl text-emerald-700 shadow-sm dark:bg-emerald-900/40 dark:text-emerald-200">✓</div>
       <h2 className="mt-4 text-sm font-semibold text-foreground">Demo verification complete</h2>
       <p className="mt-2 text-sm font-semibold text-emerald-800 dark:text-emerald-200">{phone}</p>
-      <p className="mt-2 text-xs leading-5 text-muted-foreground">Real SMS delivery, server-side OTP validation, expiry/rate limits and session creation must be connected before this can sign you in.</p>
+      <p className="mt-2 text-xs leading-5 text-muted-foreground">Real sign-in requires server-generated cryptographically random OTPs, short expiry, single-use server-side verification, attempt and resend rate limits, SMS abuse/cost controls, generic responses that avoid account enumeration, and secure session creation only after successful validation. Never log or expose OTP values.</p>
     </div>
     <Link to="/login" className="mt-5 flex h-12 w-full items-center justify-center rounded-xl border border-border text-sm font-semibold text-foreground transition hover:bg-muted/50">Return to login</Link>
   </AuthFrame>;
@@ -366,13 +366,20 @@ export function EmailOtpVerificationPage() {
 export function EmailOtpCompletePreviewPage() {
   const location = useLocation();
   const email = location.state?.email || "";
+
+  if (!location.state?.demo || !email) {
+    return <AuthFrame eyebrow="Email verification" title="Verification not started" description="Complete the email address and code preview steps first." footer={<Link to="/sign-in/email-otp" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Start email sign-in</Link>}>
+      <Link to="/sign-in/email-otp" className="flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] text-sm font-semibold text-white">Enter email address</Link>
+    </AuthFrame>;
+  }
+
   return <AuthFrame eyebrow="Email verification · Step 3 of 3" title="Verification step completed" description="The six-digit code was accepted by this UI demonstration. Your account has not been signed in." footer={<>Ready to choose another method? <Link to="/login/continue" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Back to sign-in options</Link></>}>
     <div className="mb-6 flex items-center gap-2" aria-label="Email sign-in progress"><span className="h-1.5 flex-1 rounded-full bg-emerald-600" /><span className="h-1.5 flex-1 rounded-full bg-emerald-600" /><span className="h-1.5 flex-1 rounded-full bg-emerald-600" /><span className="ml-1 text-[10px] font-semibold text-muted-foreground">3 / 3</span></div>
     <div className="rounded-2xl border border-emerald-800/15 bg-emerald-50/60 p-5 text-center dark:border-emerald-300/15 dark:bg-emerald-950/20">
       <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-2xl text-emerald-700 shadow-sm dark:bg-emerald-900/40 dark:text-emerald-200">✓</div>
       <h2 className="mt-4 text-sm font-semibold text-foreground">Demo verification complete</h2>
       <p className="mt-2 break-all text-sm font-semibold text-emerald-800 dark:text-emerald-200">{email}</p>
-      <p className="mt-2 text-xs leading-5 text-muted-foreground">Real email delivery, server-side OTP validation, expiry/rate limits and session creation must be connected before this can sign you in.</p>
+      <p className="mt-2 text-xs leading-5 text-muted-foreground">Real sign-in requires server-generated cryptographically random OTPs, secure OTP storage (hashed where appropriate), short expiry, single-use verification, attempt and resend rate limits, abuse protection, generic responses that avoid account enumeration, and secure session creation only after successful server-side validation. Never log or expose OTP values.</p>
     </div>
     <Link to="/login" className="mt-5 flex h-12 w-full items-center justify-center rounded-xl border border-border text-sm font-semibold text-foreground transition hover:bg-muted/50">Return to login</Link>
   </AuthFrame>;
