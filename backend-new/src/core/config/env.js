@@ -9,7 +9,7 @@ export function loadConfig(env=process.env){
  const nodeEnv=env.NODE_ENV||DEFAULTS.NODE_ENV,githubAppId=String(env.GITHUB_APP_ID??"").trim()||null,githubPrivateKeyPath=String(env.GITHUB_PRIVATE_KEY_PATH??"").trim()||null,encryptionEnabled=parseBoolean(env.ENCRYPTION_ENABLED??DEFAULTS.ENCRYPTION_ENABLED),encryptionTestEnabled=parseBoolean(env.ENCRYPTION_TEST_API_ENABLED??DEFAULTS.ENCRYPTION_TEST_API_ENABLED,"ENCRYPTION_TEST_API_ENABLED"),redisUrl=String(env.REDIS_URL??"").trim(),jwtSecret=String(env.JWT_SECRET??""),encryptionKey=parseEncryptionKey(env.ENCRYPTION_KEY),providerCredentialKeyring=parseProviderCredentialKeyring(env,encryptionKey),encryptionContext=String(env.VITE_ENCRYPTION_KEY??DEFAULTS.VITE_ENCRYPTION_KEY).trim();
  if(Boolean(githubAppId)!==Boolean(githubPrivateKeyPath))throw new Error("GITHUB_APP_ID and GITHUB_PRIVATE_KEY_PATH must be configured together.");
  if(githubAppId&&!/^[0-9]{1,20}$/.test(githubAppId))throw new Error("GITHUB_APP_ID must contain only digits.");
- if(githubPrivateKeyPath&&/[\\r\\n\\0]/.test(githubPrivateKeyPath))throw new Error("GITHUB_PRIVATE_KEY_PATH contains invalid characters.");
+ if(githubPrivateKeyPath&&/[\r\n\0]/.test(githubPrivateKeyPath))throw new Error("GITHUB_PRIVATE_KEY_PATH contains invalid characters.");
  if(nodeEnv==="production"&&!redisUrl)throw new Error("REDIS_URL is required in production.");
  if(encryptionEnabled&&!redisUrl)throw new Error("REDIS_URL is required when ENCRYPTION_ENABLED=true.");
  if(encryptionEnabled&&!encryptionKey)throw new Error("ENCRYPTION_KEY is required when ENCRYPTION_ENABLED=true.");
