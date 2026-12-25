@@ -10,7 +10,7 @@ test("transcribes audio and preserves document shape and lifecycle metadata", as
     audio,
     mainAIService: { transcribeAudio: async (input) => {
       assert.deepEqual(input, { data: audio.data, mimeType: audio.mimeType, fileName: audio.fileName, responseLanguage: "mr" });
-      return { transcript: "नमस्कार", provider: "anthropic", model: "claude-haiku-5-5" };
+      return { transcript: "नमस्कार", provider: "Groq", model: "whisper-large-v3" };
     } },
     responseLanguage: "mr",
     recordEvent: async (...args) => events.push(args),
@@ -24,8 +24,8 @@ test("transcribes audio and preserves document shape and lifecycle metadata", as
     ["ai.chat.audio.transcription_started", "STARTED"],
     ["ai.chat.audio.transcription_completed", "SUCCESS"],
   ]);
-  assert.equal(events[1][2].provider, "anthropic");
-  assert.equal(events[1][2].model, "claude-haiku-5-5");
+  assert.equal(events[1][2].provider, "Groq");
+  assert.equal(events[1][2].model, "whisper-large-v3");
 });
 
 test("returns null without audio", async () => {
