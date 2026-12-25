@@ -57,6 +57,7 @@ export function createGitHubRepositoryReader({
   const limits = Object.freeze({
     maxDepth: 10,
     maxEntries: 1000,
+    maxDirectoryReads: 100,
     maxFileBytes: 512 * 1024,
     maxTextCharacters: 100_000,
     ...customLimits,
@@ -78,9 +79,15 @@ export function createGitHubRepositoryReader({
     const queue = [{ path: "", depth: 0 }];
     const entries = [];
     let truncated = false;
+    let directoryReads = 0;
 
     while (queue.length > 0) {
+      if (directoryReads >= limits.maxDirectoryReads) {
+        truncated = true;
+        break;
+      }
       const current = queue.shift();
+      directoryReads += 1;
       const children = await githubClient.listRepositoryContents({
         owner,
         repo,
