@@ -690,7 +690,12 @@ test("lists branches for an explicitly selected GitHub repository", async () => 
       enabled: true,
       listBranches: async (input) => {
         received = input;
-        return [{ name: "main", commitSha: "main-sha", protected: true }, { name: "feature/reader", commitSha: "feature-sha", protected: false }];
+        return {
+          branches: [{ name: "main", commitSha: "main-sha", protected: true }, { name: "feature/reader", commitSha: "feature-sha", protected: false }],
+          page: input.page,
+          perPage: input.perPage,
+          hasNextPage: false,
+        };
       },
     },
   });
@@ -698,11 +703,14 @@ test("lists branches for an explicitly selected GitHub repository", async () => 
   await controller.listGitHubRepositoryBranches({
     auth: { userId: 42 },
     requestId: "github-branches-1",
-    query: { owner: "acme", repo: "widget" },
+    query: { owner: "acme", repo: "widget", page: "2", perPage: "50" },
   }, res);
   assert.equal(res.statusCode, 200, JSON.stringify(res.body));
-  assert.deepEqual(received, { owner: "acme", repo: "widget" });
+  assert.deepEqual(received, { owner: "acme", repo: "widget", page: 2, perPage: 50 });
   assert.deepEqual(res.body.data.branches.map((branch) => branch.name), ["main", "feature/reader"]);
+  assert.equal(res.body.data.page, 2);
+  assert.equal(res.body.data.perPage, 50);
+  assert.equal(res.body.data.hasNextPage, false);
 });
 
 test("reads an explicitly selected GitHub repository through the injected read-only runtime", async () => {
