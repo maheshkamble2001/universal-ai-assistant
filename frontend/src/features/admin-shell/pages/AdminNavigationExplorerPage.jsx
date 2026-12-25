@@ -24,20 +24,21 @@ function makeGraph(expanded, query, groupFilter, focusId, viewportWidth) {
     sections.forEach((section) => {
       const sectionMatch = query && section.label.toLowerCase().includes(query);
       const matchingChildren = (section.children || []).filter((child) => !query || sectionMatch || child.label.toLowerCase().includes(query));
-      const children = matchingChildren.slice(0, 1);
       const open = expanded.has(section.id) || Boolean(query);
       const sectionX = x + 12, sectionY = y;
-      const sn = { id: section.id, type: "section", label: section.label, icon: section.icon || "▦", x: sectionX, y: sectionY, w: nodeWidth - 12, h: 54, open, count: section.children?.length || 0, visibleCount: children.length, path: section.path };
+      const sn = { id: section.id, type: "section", label: section.label, icon: section.icon || "▦", x: sectionX, y: sectionY, w: nodeWidth - 12, h: 54, open, count: section.children?.length || 0, visibleCount: matchingChildren.length, path: section.path };
       nodes.push(sn);
       edges.push({ id: `e-${groupId}-${section.id}`, from: groupId, to: section.id, x1: x + nodeWidth / 2, y1: groupY + 42, x2: sectionX + (nodeWidth - 12) / 2, y2: sectionY });
       y += 74;
-      if (open && children.length) {
-        const child = children[0];
-        const childX = sectionX + 28, childY = y;
-        const cn = { id: child.id, type: "child", label: child.label, icon: child.icon || "↳", x: childX, y: childY, w: nodeWidth - 56, h: 48, path: child.path, status: child.path ? "ACTIVE" : "PLANNED", sectionId: section.id };
-        nodes.push(cn);
-        edges.push({ id: `e-${section.id}-${child.id}`, from: section.id, to: child.id, x1: sectionX + (nodeWidth - 12) / 2, y1: sectionY + 54, x2: childX + (nodeWidth - 56) / 2, y2: childY });
-        y += 66;
+      if (open && matchingChildren.length) {
+        matchingChildren.forEach((child) => {
+          const childX = sectionX + 28, childY = y;
+          const cn = { id: child.id, type: "child", label: child.label, icon: child.icon || "↳", x: childX, y: childY, w: nodeWidth - 56, h: 48, path: child.path, status: child.path ? "ACTIVE" : "PLANNED", sectionId: section.id };
+          nodes.push(cn);
+          edges.push({ id: `e-${section.id}-${child.id}`, from: section.id, to: child.id, x1: sectionX + (nodeWidth - 12) / 2, y1: sectionY + 54, x2: childX + (nodeWidth - 56) / 2, y2: childY });
+          y += 62;
+        });
+        y += 4;
       } else {
         y += 14;
       }
