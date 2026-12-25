@@ -22,6 +22,7 @@ import ChatMessageEnvironment from "./ChatMessageEnvironment.jsx";
 import MarkdownMessage from "./MarkdownMessage.jsx";
 import InputAttachmentActions from "./input-environments/shared/InputAttachmentActions.jsx";
 import AudioInputEnvironment from "./input-environments/shared/AudioInputEnvironment.jsx";
+import LiveAudioPanel from "./LiveAudioPanel.jsx";
 import AttachmentPreviewContent from "./input-environments/shared/AttachmentPreviewContent.jsx";
 import VersionComparison from "./input-environments/shared/VersionComparison.jsx";
 import ScreenInputEnvironment from "./input-environments/shared/ScreenInputEnvironment.jsx";
@@ -2690,6 +2691,7 @@ export default function ChatPage() {
                     <button type="button" onClick={() => setAudioWorkspaceOpen(false)} disabled={!selectedAudio || audioRecording} className="min-h-11 rounded-xl bg-emerald-600 px-5 text-sm font-semibold text-white shadow-lg shadow-emerald-950/40 transition hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-40">Use audio in chat</button>
                   </div>
                 </section>
+              <section className="lg:col-span-2"><LiveAudioPanel /></section>
               </main>
             </div>
           ), document.body)}
