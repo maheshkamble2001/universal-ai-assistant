@@ -77,7 +77,7 @@ export function createFileTypeDetectionUtility() {
     if (bytes.subarray(0, 5).toString("ascii") === "%PDF-") {
       detected = { category: "document", parser: "pdf-parser", mimeType: "application/pdf" };
       confidence = "signature"; evidence = "pdf-signature";
-    } else if (hasPrefix(bytes, ["\\x89PNG\\r\\n\\x1a\\n"])) {
+    } else if (hasPrefix(bytes, ["\x89PNG\r\n\x1a\n"])) {
       detected = { category: "image", parser: "image-parser", mimeType: "image/png" };
       confidence = "signature"; evidence = "png-signature";
     } else if (prefix.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff]))) {
