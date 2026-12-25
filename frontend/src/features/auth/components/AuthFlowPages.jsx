@@ -1055,7 +1055,7 @@ export function EmailOtpVerificationPage() {
       setError("Enter all 6 digits of the verification code.");
       return;
     }
-    navigate("/sign-in/email-otp/complete", { state: { email, demo: true } });
+    navigate("/sign-in/email-otp/complete", { state: { email, demo: true, verificationStepComplete: true } });
   }
 
   if (!location.state?.demo || !email) {
@@ -1087,7 +1087,7 @@ export function EmailOtpCompletePreviewPage() {
   const location = useLocation();
   const email = location.state?.email || "";
 
-  if (!location.state?.demo || !email) {
+  if (!location.state?.demo || !email || location.state?.verificationStepComplete !== true) {
     return <AuthFrame eyebrow="Email verification" title="Verification not started" description="Complete the email address and code preview steps first." footer={<Link to="/sign-in/email-otp" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Start email sign-in</Link>}>
       <Link to="/sign-in/email-otp" className="flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] text-sm font-semibold text-white">Enter email address</Link>
     </AuthFrame>;
