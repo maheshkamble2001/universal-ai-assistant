@@ -59,6 +59,50 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
       }
     },
 
+    async listGitHubRepositories(req, res) {
+      if (!githubRepositoryRuntime?.enabled || typeof githubRepositoryRuntime.listRepositories !== "function") {
+        return res.status(503).json({
+          success: false,
+          code: "GITHUB_REPOSITORY_UNAVAILABLE",
+          message: "GitHub repository reading is not configured on this server.",
+        });
+      }
+      const page = Number(req.query?.page ?? 1);
+      const perPage = Number(req.query?.perPage ?? 100);
+      if (!Number.isSafeInteger(page) || page < 1
+        || !Number.isSafeInteger(perPage) || perPage < 1 || perPage > 100) {
+        return res.status(400).json({
+          success: false,
+          code: "GITHUB_REPOSITORY_PAGINATION_INVALID",
+          message: "Repository page must be a positive integer and perPage must be between 1 and 100.",
+        });
+      }
+      try {
+        const result = await githubRepositoryRuntime.listRepositories({ page, perPage });
+        try {
+          await activityService?.record?.({
+            actorUserId: req.auth?.userId,
+            actorType: "USER",
+            module: "AI",
+            action: "ai.chat.github_repository.listed",
+            entityType: "github_repository",
+            outcome: "SUCCESS",
+            requestId: req.requestId || null,
+            details: { repositoryCount: result.repositories.length, page, perPage },
+          });
+        } catch { /* audit failures must not change repository listing results */ }
+        return res.status(200).json({ success: true, data: result });
+      } catch (error) {
+        const status = Number(error?.statusCode);
+        const safeStatus = status >= 400 && status <= 499 ? status : 502;
+        return res.status(safeStatus).json({
+          success: false,
+          code: error?.code || "GITHUB_REPOSITORY_LIST_FAILED",
+          message: safeStatus < 500 ? error.message : "GitHub repositories could not be listed.",
+        });
+      }
+    },
+
     async listGitHubRepositoryBranches(req, res) {
       if (!githubRepositoryRuntime?.enabled || typeof githubRepositoryRuntime.listBranches !== "function") {
         return res.status(503).json({
