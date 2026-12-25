@@ -71,7 +71,7 @@ export function createMainAIRouter({ authenticate, mainAIService = createMainAIS
         after: Number(req.get("Last-Event-ID") || req.query.after || 0),
         listener: (event) => {
           if (res.writableEnded) return;
-          res.write(`id: ${event.id}\nevent: ${event.type}\ndata: ${JSON.stringify(event.data)}\n\n`);
+          res.write(`id: ${event.id}\nevent: ${event.type}\ndata: ${JSON.stringify(event.data)}\n\n`); res.flush?.();
           if (event.type === "closed") { if (heartbeat) clearInterval(heartbeat); unsubscribe(); res.end(); }
         },
       });
@@ -79,7 +79,7 @@ export function createMainAIRouter({ authenticate, mainAIService = createMainAIS
       res.write(`event: error\ndata: ${JSON.stringify({ code: error?.code || "LIVE_AUDIO_EVENTS_FAILED", message: error?.message || "Live Audio events are unavailable." })}\n\n`);
       return res.end();
     }
-    heartbeat = setInterval(() => { if (!res.writableEnded) res.write(": keep-alive\n\n"); }, 15000);
+    heartbeat = setInterval(() => { if (!res.writableEnded) { res.write(": keep-alive\n\n"); res.flush?.(); } }, 15000);
     res.on("close", () => { if (heartbeat) clearInterval(heartbeat); unsubscribe(); });
   });
 
