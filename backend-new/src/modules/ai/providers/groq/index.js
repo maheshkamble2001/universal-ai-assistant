@@ -8,3 +8,5 @@ export {
   normalizeGroqProviderError,
   resolveGroqCredentials,
 } from "./utility.js";
+
+export { createGroqAudioTranscriptionUtility } from "./audioTranscriptionUtility.js";
