@@ -88,13 +88,20 @@ test("lists repository branches across pages using read-only GET requests", asyn
       };
     },
   });
-  const branches = await client.listRepositoryBranches({
-    owner: "owner", repo: "demo", perPage: 1, maxPages: 2,
+  const firstPage = await client.listRepositoryBranches({
+    owner: "owner", repo: "demo", perPage: 1, page: 1,
   });
-  assert.deepEqual(branches, [
+  const secondPage = await client.listRepositoryBranches({
+    owner: "owner", repo: "demo", perPage: 1, page: 2,
+  });
+  assert.deepEqual(firstPage.branches, [
     { name: "main", commitSha: "sha-main", protected: true },
+  ]);
+  assert.equal(firstPage.hasNextPage, true);
+  assert.deepEqual(secondPage.branches, [
     { name: "feature/nested", commitSha: "sha-feature", protected: false },
   ]);
+  assert.equal(secondPage.hasNextPage, true);
   assert.match(calls[0].url, /\/repos\/owner\/demo\/branches\?per_page=1&page=1$/);
   assert.match(calls[1].url, /\/repos\/owner\/demo\/branches\?per_page=1&page=2$/);
   assert.deepEqual(calls.map((call) => call.method), ["GET", "GET"]);
