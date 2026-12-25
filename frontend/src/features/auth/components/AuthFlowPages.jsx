@@ -1760,7 +1760,7 @@ export function AppleSignInAuthorizationPreviewPage() {
         <p className="text-[10px] leading-5 text-muted-foreground">This preview does not request access to iCloud, Photos, Mail or other Apple services.</p>
       </div>
     </div>
-    <button type="button" onClick={() => navigate("/sign-in/apple/complete", { state: { email, demo: true } })} className="mt-5 flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#075f3f]">Continue to preview result <span className="ml-2" aria-hidden="true">→</span></button>
+    <button type="button" onClick={() => navigate("/sign-in/apple/complete", { state: { email, demo: true, authorizationPreviewComplete: true } })} className="mt-5 flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#075f3f]">Continue to preview result <span className="ml-2" aria-hidden="true">→</span></button>
     <p className="mt-3 text-center text-[11px] leading-5 text-muted-foreground">Demo only. No Apple redirect, consent or identity token verification occurs.</p>
   </AuthFrame>;
 }
@@ -1768,7 +1768,7 @@ export function AppleSignInAuthorizationPreviewPage() {
 export function AppleSignInCompletePreviewPage() {
   const location = useLocation();
   const email = location.state?.email || "";
-  if (!location.state?.demo) {
+  if (!location.state?.demo || location.state?.authorizationPreviewComplete !== true) {
     return <AuthFrame eyebrow="Apple sign-in" title="Preview not started" description="Complete the Apple Account preview steps first." footer={<Link to="/sign-in/apple" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Start Apple sign-in</Link>}>
       <Link to="/sign-in/apple" className="flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] text-sm font-semibold text-white">Start Apple preview</Link>
     </AuthFrame>;
