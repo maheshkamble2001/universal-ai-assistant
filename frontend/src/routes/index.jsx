@@ -30,6 +30,9 @@ const SignupGitHubCompletePreviewPage = lazy(() => import("../features/auth/comp
 const SignupFacebookEntryPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.SignupFacebookEntryPage })));
 const SignupFacebookAuthorizationPreviewPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.SignupFacebookAuthorizationPreviewPage })));
 const SignupFacebookCompletePreviewPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.SignupFacebookCompletePreviewPage })));
+const SignupLinkedInEntryPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.SignupLinkedInEntryPage })));
+const SignupLinkedInAuthorizationPreviewPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.SignupLinkedInAuthorizationPreviewPage })));
+const SignupLinkedInCompletePreviewPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.SignupLinkedInCompletePreviewPage })));
 const ForgotPasswordPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.ForgotPasswordPage })));
 const PasswordRecoverySentPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.PasswordRecoverySentPage })));
 const ResetPasswordPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.ResetPasswordPage })));
@@ -151,6 +154,9 @@ export default function AppRoutes() {
       <Route path="/signup/facebook" element={<SignupFacebookEntryPage />} />
       <Route path="/signup/facebook/authorize" element={<SignupFacebookAuthorizationPreviewPage />} />
       <Route path="/signup/facebook/complete" element={<SignupFacebookCompletePreviewPage />} />
+      <Route path="/signup/linkedin" element={<SignupLinkedInEntryPage />} />
+      <Route path="/signup/linkedin/authorize" element={<SignupLinkedInAuthorizationPreviewPage />} />
+      <Route path="/signup/linkedin/complete" element={<SignupLinkedInCompletePreviewPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/forgot-password/check-email" element={<PasswordRecoverySentPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
