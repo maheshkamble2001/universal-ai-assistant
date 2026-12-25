@@ -78,8 +78,9 @@ export async function processChatDeveloperProjects({
       developerProjects.push({
         fileName, mimeType, text: extracted.text, sizeBytes: bytes.length,
         includedFiles: extracted.includedFiles, skippedEntries: extracted.skippedEntries,
-        expandedBytes: extracted.expandedBytes, fileTree: extracted.fileTree || null,
-        repositorySummary: extracted.repositorySummary || null, inputType: "developer_project", archiveType,
+        expandedBytes: extracted.expandedBytes,
+        ...(extracted.fileTree ? { fileTree: extracted.fileTree, repositorySummary: extracted.repositorySummary } : {}),
+        inputType: "developer_project", archiveType,
       });
       await record("ai.chat.developer_project.extracted", "SUCCESS", {
         fileName, includedFiles: extracted.includedFiles, skippedEntries: extracted.skippedEntries,
