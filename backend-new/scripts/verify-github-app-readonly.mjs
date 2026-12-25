@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import jwt from "jsonwebtoken";
+import { createSign } from "node:crypto";
 
 const API_BASE = "https://api.github.com";
 const API_VERSION = "2022-11-28";
@@ -65,11 +65,15 @@ async function main() {
   }
 
   const now = Math.floor(Date.now() / 1000);
-  const appJwt = jwt.sign(
-    { iat: now - 60, exp: now + 8 * 60, iss: appId },
-    privateKey,
-    { algorithm: "RS256" },
-  );
+  const encode = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
+  const unsignedJwt = [
+    encode({ alg: "RS256", typ: "JWT" }),
+    encode({ iat: now - 60, exp: now + 8 * 60, iss: appId }),
+  ].join(".");
+  const signer = createSign("RSA-SHA256");
+  signer.update(unsignedJwt);
+  signer.end();
+  const appJwt = `${unsignedJwt}.${signer.sign(privateKey).toString("base64url")}`;
 
   console.log("1/3 GitHub App JWT created locally. The JWT will not be printed.");
 
