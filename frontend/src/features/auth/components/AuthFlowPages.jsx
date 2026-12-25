@@ -300,6 +300,40 @@ export function SignupEmailReviewPage() {
   </AuthFrame>;
 }
 
+
+export function SignupEmailCompletionPage() {
+  const location = useLocation();
+  const name = location.state?.name || "";
+  const email = location.state?.email || "";
+  const validPreview = location.state?.demo === true && Boolean(name) && Boolean(email);
+
+  if (!validPreview) {
+    return <AuthFrame eyebrow="Email registration" title="Registration preview not found" description="Open the email signup flow and complete the review step first." footer={<Link to="/signup" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Back to sign up</Link>}>
+      <Link to="/signup/email/details" className="flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] text-sm font-semibold text-white">Start email registration</Link>
+    </AuthFrame>;
+  }
+
+  return <AuthFrame eyebrow="Email registration · Final step" title="You’re all set to get started" description={`Thanks, ${name}. You have completed the Aether email signup walkthrough.`}>
+    <div className="mb-6 flex items-center gap-2" aria-label="Registration progress">
+      {[1, 2, 3, 4, 5, 6].map(step => <span key={step} className="h-1.5 flex-1 rounded-full bg-emerald-600" />)}
+      <span className="ml-1 text-[10px] font-semibold text-muted-foreground">Complete</span>
+    </div>
+    <div className="rounded-2xl border border-emerald-800/15 bg-emerald-50/60 p-5 text-center dark:border-emerald-300/15 dark:bg-emerald-950/20">
+      <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-2xl text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-200" aria-hidden="true">✓</div>
+      <h3 className="mt-3 text-base font-semibold text-foreground">Signup walkthrough completed</h3>
+      <p className="mt-1 break-all text-sm text-muted-foreground">{email}</p>
+    </div>
+    <div className="mt-5 rounded-xl border border-amber-300/70 bg-amber-50/70 p-4 dark:border-amber-800/50 dark:bg-amber-950/20">
+      <p className="text-xs font-semibold text-amber-900 dark:text-amber-200">Demo status — no account created</p>
+      <p className="mt-1 text-xs leading-5 text-amber-900/80 dark:text-amber-200/80">This is a frontend-only walkthrough. Your email was not verified by a server, no account or session was created, and your details and preferences were not saved.</p>
+    </div>
+    <div className="mt-5 space-y-3">
+      <Link to="/login" className="flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#075f3f]">Return to sign in</Link>
+      <Link to="/signup" className="flex h-11 w-full items-center justify-center rounded-xl border border-border text-sm font-semibold text-foreground transition hover:bg-muted/50">Explore other sign-up methods</Link>
+    </div>
+  </AuthFrame>;
+}
+
 export function SignupMethodPage() {
   const { method } = useParams();
   const selected = signupMethods.find(item => item.id === method);
