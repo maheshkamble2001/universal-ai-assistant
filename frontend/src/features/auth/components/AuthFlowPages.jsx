@@ -187,3 +187,46 @@ export function AlternativeSignInPage() {
     </div>
   </AuthFrame>;
 }
+
+
+export function PhoneOtpEntryPage() {
+  const navigate = useNavigate();
+  const [countryCode, setCountryCode] = useState("+91");
+  const [phone, setPhone] = useState("");
+  const [error, setError] = useState("");
+
+  function handleContinue(event) {
+    event.preventDefault();
+    const digits = phone.replace(/\\D/g, "");
+    if (digits.length < 7 || digits.length > 15) {
+      setError("Enter a valid mobile number (7–15 digits).");
+      return;
+    }
+    navigate("/sign-in/phone-otp/verify", {
+      state: { phone: `${countryCode} ${digits}`, demo: true },
+    });
+  }
+
+  return <AuthFrame eyebrow="Phone verification · Step 1 of 2" title="Enter your mobile number" description="Choose your country code and enter the phone number you want to use for sign-in." footer={<>Prefer another option? <Link to="/login/continue" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Choose a different method</Link></>}>
+    <div className="mb-6 flex items-center gap-2" aria-label="Phone sign-in progress"><span className="h-1.5 flex-1 rounded-full bg-emerald-600" /><span className="h-1.5 flex-1 rounded-full bg-muted" /><span className="ml-1 text-[10px] font-semibold text-muted-foreground">1 / 2</span></div>
+    <form className="space-y-4" onSubmit={handleContinue} noValidate>
+      <div className="space-y-2">
+        <label htmlFor="phone-country-code" className="block text-sm font-semibold text-foreground">Country code</label>
+        <select id="phone-country-code" value={countryCode} onChange={event => { setCountryCode(event.target.value); setError(""); }} className="h-12 w-full rounded-xl border border-border bg-background px-4 text-sm text-foreground outline-none transition focus:border-emerald-700 focus:ring-4 focus:ring-emerald-700/10">
+          <option value="+91">India (+91)</option>
+          <option value="+1">United States / Canada (+1)</option>
+          <option value="+44">United Kingdom (+44)</option>
+          <option value="+971">United Arab Emirates (+971)</option>
+          <option value="+61">Australia (+61)</option>
+        </select>
+      </div>
+      <label className="block space-y-2">
+        <span className="text-sm font-semibold text-foreground">Mobile number</span>
+        <input type="tel" inputMode="tel" autoComplete="tel-national" value={phone} onChange={event => { setPhone(event.target.value); setError(""); }} placeholder="98765 43210" className="h-12 w-full rounded-xl border border-border bg-background px-4 text-sm text-foreground outline-none transition placeholder:text-muted-foreground/65 focus:border-emerald-700 focus:ring-4 focus:ring-emerald-700/10" />
+      </label>
+      {error ? <p role="alert" className="rounded-lg border border-red-300/60 bg-red-50 px-3 py-2.5 text-xs text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300">{error}</p> : null}
+      <button type="submit" className="flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#075f3f]">Continue <span className="ml-2" aria-hidden="true">→</span></button>
+      <p className="text-center text-[11px] leading-5 text-muted-foreground">UI demo only. No SMS will be sent at this stage.</p>
+    </form>
+  </AuthFrame>;
+}
