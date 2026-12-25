@@ -60,7 +60,7 @@ test("Gemini Live session sends validated audio, text, video frames and stream-e
     { text: "नमस्कार" },
     { video: { data: frame, mimeType: "video/webm" } },
     { audioStreamEnd: true },
-    { type: "content", input: { turns: [{ role: "user", parts: [{ text: "hello" }] }] } },
+    { turns: [{ role: "user", parts: [{ text: "hello" }] }] },
   ]);
 });
 
