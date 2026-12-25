@@ -14,6 +14,7 @@ const SignupEmailDetailsPage = lazy(() => import("../features/auth/components/Au
 const SignupEmailPasswordPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.SignupEmailPasswordPage })));
 const SignupEmailPreferencesPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.SignupEmailPreferencesPage })));
 const SignupEmailReviewPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.SignupEmailReviewPage })));
+const SignupEmailCompletionPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.SignupEmailCompletionPage })));
 const ForgotPasswordPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.ForgotPasswordPage })));
 const PasswordRecoverySentPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.PasswordRecoverySentPage })));
 const ResetPasswordPage = lazy(() => import("../features/auth/components/AuthFlowPages.jsx").then((module) => ({ default: module.ResetPasswordPage })));
@@ -119,6 +120,7 @@ export default function AppRoutes() {
       <Route path="/signup/email/password" element={<SignupEmailPasswordPage />} />
       <Route path="/signup/email/preferences" element={<SignupEmailPreferencesPage />} />
       <Route path="/signup/email/review" element={<SignupEmailReviewPage />} />
+      <Route path="/signup/email/complete" element={<SignupEmailCompletionPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/forgot-password/check-email" element={<PasswordRecoverySentPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
