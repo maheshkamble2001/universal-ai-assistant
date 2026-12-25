@@ -1675,7 +1675,7 @@ export function FacebookSignInAuthorizationPreviewPage() {
         <p className="text-[10px] leading-5 text-muted-foreground">Friends, posts, photos, pages, advertising and other Facebook data are not part of this sign-in design.</p>
       </div>
     </div>
-    <button type="button" onClick={() => navigate("/sign-in/facebook/complete", { state: { identifier, demo: true } })} className="mt-5 flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#075f3f]">Continue to preview result <span className="ml-2" aria-hidden="true">→</span></button>
+    <button type="button" onClick={() => navigate("/sign-in/facebook/complete", { state: { identifier, demo: true, authorizationPreviewComplete: true } })} className="mt-5 flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#075f3f]">Continue to preview result <span className="ml-2" aria-hidden="true">→</span></button>
     <p className="mt-3 text-center text-[11px] leading-5 text-muted-foreground">Demo only. No Meta redirect, consent, access token or identity verification occurs.</p>
   </AuthFrame>;
 }
@@ -1684,7 +1684,7 @@ export function FacebookSignInCompletePreviewPage() {
   const location = useLocation();
   const identifier = location.state?.identifier || "";
 
-  if (!location.state?.demo) {
+  if (!location.state?.demo || location.state?.authorizationPreviewComplete !== true) {
     return <AuthFrame eyebrow="Facebook sign-in" title="Start with Facebook" description="Complete the Facebook sign-in preview steps before viewing this result." footer={<Link to="/sign-in/facebook" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Back to Facebook sign-in</Link>}>
       <Link to="/sign-in/facebook" className="flex h-12 w-full items-center justify-center rounded-xl bg-[#08734b] text-sm font-semibold text-white">Start Facebook sign-in</Link>
     </AuthFrame>;
