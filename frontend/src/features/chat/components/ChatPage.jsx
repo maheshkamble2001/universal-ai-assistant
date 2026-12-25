@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { LoaderCircle, Mic, Paperclip, Send, Square, X } from "lucide-react";
+import { LoaderCircle, Mic, Paperclip, Pause, Play, Send, Square, X } from "lucide-react";
 import { secureApiRequest, secureApiBlobRequest, resetSecureTransportSession } from "../../../lib/secureTransport.js";
 import { persistChatAttachmentsToLocalStorage } from "../../storage/application/localStorageAdapter.js";
 import { uploadChatAttachmentsToServerStorage } from "../../storage/application/serverStorageUpload.js";
@@ -175,6 +175,10 @@ export default function ChatPage() {
   });
   const [websiteUrl, setWebsiteUrl] = useState("");
   const [audioRecording, setAudioRecording] = useState(false);
+  const [audioRecordingPaused, setAudioRecordingPaused] = useState(false);
+  const [audioRecordingElapsed, setAudioRecordingElapsed] = useState(0);
+  const audioRecordingStartedAtRef = useRef(0);
+  const audioRecordingAccumulatedMsRef = useRef(0);
   const [screenInputOpen, setScreenInputOpen] = useState(false);
   const imageInputRef = useRef(null);
   const documentInputRef = useRef(null);
@@ -201,6 +205,34 @@ export default function ChatPage() {
     if (recorder) { recorder.onstop = null; recorder.ondataavailable = null; if (recorder.state !== "inactive") recorder.stop(); }
     audioStreamRef.current?.getTracks?.().forEach((track) => track.stop());
   }, []);
+  useEffect(() => {
+    if (!audioRecording || audioRecordingPaused) return undefined;
+    const updateElapsed = () => {
+      const liveElapsed = audioRecordingStartedAtRef.current ? Date.now() - audioRecordingStartedAtRef.current : 0;
+      setAudioRecordingElapsed(Math.floor((audioRecordingAccumulatedMsRef.current + liveElapsed) / 1000));
+    };
+    updateElapsed();
+    const intervalId = window.setInterval(updateElapsed, 250);
+    return () => window.clearInterval(intervalId);
+  }, [audioRecording, audioRecordingPaused]);
+
+  function toggleAudioRecordingPause() {
+    const recorder = audioRecorderRef.current;
+    if (!recorder || !audioRecording) return;
+    if (recorder.state === "recording" && typeof recorder.pause === "function") {
+      recorder.pause();
+      audioRecordingAccumulatedMsRef.current += audioRecordingStartedAtRef.current ? Date.now() - audioRecordingStartedAtRef.current : 0;
+      audioRecordingStartedAtRef.current = 0;
+      setAudioRecordingPaused(true);
+      setVoiceStatus("Recording paused. Resume when you are ready.");
+    } else if (recorder.state === "paused" && typeof recorder.resume === "function") {
+      recorder.resume();
+      audioRecordingStartedAtRef.current = Date.now();
+      setAudioRecordingPaused(false);
+      setVoiceStatus("Recording audio…");
+    }
+  }
+
   const cameraInputRef = useRef(null);
   const cameraVideoRef = useRef(null);
   const cameraStreamRef = useRef(null);
@@ -913,6 +945,10 @@ export default function ChatPage() {
       audioStreamRef.current = stream;
       audioRecorderRef.current = recorder;
       audioChunksRef.current = [];
+      audioRecordingAccumulatedMsRef.current = 0;
+      audioRecordingStartedAtRef.current = Date.now();
+      setAudioRecordingElapsed(0);
+      setAudioRecordingPaused(false);
       recorder.ondataavailable = (event) => {
         if (event.data?.size) audioChunksRef.current.push(event.data);
         const total = audioChunksRef.current.reduce((sum, chunk) => sum + chunk.size, 0);
@@ -934,6 +970,9 @@ export default function ChatPage() {
         audioRecorderRef.current = null;
         audioChunksRef.current = [];
         setAudioRecording(false);
+        setAudioRecordingPaused(false);
+        audioRecordingStartedAtRef.current = 0;
+        audioRecordingAccumulatedMsRef.current = 0;
         setVoiceStatus("Recording ready. Send it to transcribe and analyze.");
       };
       recorder.start(1000);
@@ -2529,6 +2568,33 @@ export default function ChatPage() {
               disabled={loading}
               maxLength={4000}
             />
+            {audioRecording && (
+              <section className="chat-audio-recording-panel mb-2 flex w-full min-w-0 flex-wrap items-center gap-3 rounded-2xl border border-emerald-700/40 bg-gradient-to-r from-emerald-950/70 via-gray-900 to-gray-950 px-3 py-3 shadow-[0_12px_34px_rgba(5,150,105,0.12)] sm:px-4" aria-label="Audio recording controls">
+                <span className={`chat-audio-recording-indicator ${audioRecordingPaused ? "is-paused" : ""}`} aria-hidden="true" />
+                <div className="min-w-[5.2rem]">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-emerald-300">{audioRecordingPaused ? "Paused" : "Recording"}</p>
+                  <p className="mt-0.5 font-mono text-lg font-semibold tabular-nums text-white" aria-live="off">
+                    {String(Math.floor(audioRecordingElapsed / 60)).padStart(2, "0")}:{String(audioRecordingElapsed % 60).padStart(2, "0")}
+                  </p>
+                </div>
+                <div className={`chat-audio-waveform flex h-10 min-w-[7rem] flex-1 items-center justify-center gap-[3px] overflow-hidden rounded-xl px-2 ${audioRecordingPaused ? "is-paused" : ""}`} aria-label={audioRecordingPaused ? "Waveform paused" : "Audio waveform animation"} role="img">
+                  {Array.from({ length: 32 }, (_, index) => <span key={index} />)}
+                </div>
+                <div className="ml-auto flex shrink-0 items-center gap-2">
+                  <button type="button" onClick={toggleAudioRecordingPause} disabled={!audioRecording || loading}
+                    aria-label={audioRecordingPaused ? "Resume audio recording" : "Pause audio recording"}
+                    title={audioRecordingPaused ? "Resume recording" : "Pause recording"}
+                    className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-emerald-600/50 bg-emerald-900/50 text-emerald-200 transition hover:bg-emerald-800/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400">
+                    {audioRecordingPaused ? <Play size={16} fill="currentColor" aria-hidden="true" /> : <Pause size={16} fill="currentColor" aria-hidden="true" />}
+                  </button>
+                  <button type="button" onClick={toggleAudioRecording} disabled={!audioRecording || loading}
+                    aria-label="Stop and attach audio recording" title="Finish recording"
+                    className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-rose-500/40 bg-rose-600/15 px-3 text-xs font-semibold text-rose-200 transition hover:bg-rose-600/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400">
+                    <Square size={13} fill="currentColor" aria-hidden="true" /> Stop
+                  </button>
+                </div>
+              </section>
+            )}
             <div className="chat-composer-toolbar flex w-full min-w-0 flex-wrap items-center gap-2 border-t border-gray-700/60 pt-2">
               <button type="button" onClick={() => setInputPickerOpen((open) => !open)} disabled={loading}
                 aria-expanded={inputPickerOpen} aria-controls="chat-input-options" title="Attach files and open more options"
